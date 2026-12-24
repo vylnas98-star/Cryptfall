@@ -1,0 +1,133 @@
+{
+  "relics": [
+    {
+      "id": "iron_spurs",
+      "name": "Iron Spurs",
+      "trigger": "on_combat_start",
+      "trigger_label": "Combat Start",
+      "description": "At the start of each combat, all heroes gain 6 Block.",
+      "effect": {
+        "type": "block",
+        "target": "all_heroes",
+        "value": 6
+      }
+    },
+    {
+      "id": "cracked_hourglass",
+      "name": "Cracked Hourglass",
+      "trigger": "on_combat_start",
+      "trigger_label": "Combat Start",
+      "description": "At the start of each combat, the party gains +1 AP on Turn 1.",
+      "effect": {
+        "type": "gain_ap",
+        "target": "party",
+        "value": 1
+      }
+    },
+    {
+      "id": "ember_shard",
+      "name": "Ember Shard",
+      "trigger": "on_combat_start",
+      "trigger_label": "Combat Start",
+      "description": "At the start of each combat, apply 2 Burn to all enemies.",
+      "effect": {
+        "type": "apply_status",
+        "target": "all_enemies",
+        "status": "burn",
+        "value": 2
+      }
+    },
+    {
+      "id": "venom_vial",
+      "name": "Venom Vial",
+      "trigger": "on_status_applied",
+      "trigger_label": "On Poison",
+      "condition": {
+        "status": "poison"
+      },
+      "description": "Whenever a hero applies Poison, apply +1 extra Poison to that target.",
+      "effect": {
+        "type": "apply_status",
+        "target": "same_target",
+        "status": "poison",
+        "value": 1
+      }
+    },
+    {
+      "id": "thorn_mantle",
+      "name": "Thorn Mantle",
+      "trigger": "on_block_gained",
+      "trigger_label": "On Block",
+      "description": "Whenever a hero gains Block, deal 2 damage to a random enemy.",
+      "effect": {
+        "type": "damage",
+        "target": "random_enemy",
+        "value": 2
+      }
+    },
+    {
+      "id": "blood_chalice",
+      "name": "Blood Chalice",
+      "trigger": "on_kill",
+      "trigger_label": "On Kill",
+      "description": "Whenever a hero kills an enemy, heal that hero for 5 HP.",
+      "effect": {
+        "type": "heal",
+        "target": "killer",
+        "value": 5
+      }
+    },
+    {
+      "id": "necrotic_bell",
+      "name": "Necrotic Bell",
+      "trigger": "on_combat_start",
+      "trigger_label": "Combat Start",
+      "description": "At the start of each combat, summon 1 Skeleton (4 ATK).",
+      "effect": {
+        "type": "summon",
+        "unit": "skeleton",
+        "name": "Skeleton",
+        "attack": 4,
+        "max_count": 3
+      }
+    },
+    {
+      "id": "bone_polish",
+      "name": "Bone Polish",
+      "trigger": "passive_modifier",
+      "trigger_label": "Passive Aura",
+      "description": "All summoned Skeletons gain +2 ATK.",
+      "modifier": {
+        "stat": "minion_attack",
+        "unit": "skeleton",
+        "flat_bonus": 2
+      }
+    },
+    {
+      "id": "sunstone_idol",
+      "name": "Sunstone Idol",
+      "trigger": "on_turn_start",
+      "trigger_label": "Turn Start",
+      "description": "At the start of each turn, grant 1 Bless to a random living hero.",
+      "effect": {
+        "type": "apply_status",
+        "target": "random_ally",
+        "status": "bless",
+        "value": 1
+      }
+    },
+    {
+      "id": "whetstone",
+      "name": "Whetstone",
+      "trigger": "on_turn_start",
+      "trigger_label": "Turn Start",
+      "description": "At the start of each turn, apply 1 Vulnerable to a random living enemy.",
+      "effect": {
+        "type": "apply_status",
+        "target": "random_enemy",
+        "status": "vulnerable",
+        "value": 1
+      }
+    }
+  ]
+}

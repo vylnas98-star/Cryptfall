@@ -95,7 +95,7 @@ button:disabled {
   padding: 10px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
   min-height: 100vh;
 }
 
@@ -108,12 +108,12 @@ button:disabled {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-panel);
-  padding: 10px 12px;
+  padding: 9px 12px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 9px;
 }
 
 .brand-cluster {
@@ -143,6 +143,7 @@ button:disabled {
   display: flex;
   align-items: baseline;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .brand-title {
@@ -157,13 +158,13 @@ button:disabled {
 
 .turn-badge {
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: var(--accent-bronze-strong);
   background: var(--surface-inset);
   border: 1px solid var(--border-subtle);
   border-radius: 999px;
-  padding: 2px 8px;
+  padding: 2px 9px;
 }
 
 .phase-tracker {
@@ -208,6 +209,289 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+/* ============================================================================
+   DUNGEON PROGRESS BAR & RELIC TRAY STRIP
+   ============================================================================ */
+
+.run-status-strip {
+  background: linear-gradient(180deg, var(--surface-2) 0%, var(--surface-1) 100%);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-panel);
+  padding: 8px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dungeon-map-bar {
+  width: 100%;
+}
+
+.dungeon-map-nodes {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+}
+
+.map-node {
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.map-node-index {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.map-node-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  min-width: 0;
+}
+
+.map-node-name {
+  font-family: var(--font-display);
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.map-node-type {
+  font-family: var(--font-mono);
+  font-size: 0.59rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.85;
+}
+
+/* Completed Room Node */
+.map-node.is-completed {
+  background: var(--accent-moss-soft);
+  border-color: hsla(152, 45%, 52%, 0.42);
+  color: hsl(152, 54%, 74%);
+}
+
+.map-node.is-completed .map-node-index {
+  background: var(--accent-moss);
+  border-color: hsl(152, 52%, 58%);
+  color: hsl(220, 25%, 7%);
+}
+
+/* Upcoming Boss Node (before active/cleared) */
+.map-node.is-boss:not(.is-completed):not(.is-active) {
+  border-color: hsla(4, 64%, 54%, 0.35);
+  color: hsl(12, 45%, 74%);
+}
+
+.map-node.is-boss:not(.is-completed):not(.is-active) .map-node-index {
+  background: var(--accent-crimson-soft);
+  border-color: hsla(4, 64%, 54%, 0.5);
+  color: hsl(4, 82%, 74%);
+}
+
+/* Active Current Room Node */
+.map-node.is-active {
+  background: var(--accent-bronze-soft);
+  border-color: var(--accent-bronze-strong);
+  color: var(--text-primary);
+}
+
+.map-node.is-active .map-node-index {
+  background: var(--accent-bronze);
+  border-color: var(--accent-bronze-strong);
+  color: hsl(220, 25%, 8%);
+}
+
+.map-node.is-active .map-node-type {
+  color: var(--accent-bronze-strong);
+}
+
+.map-connector {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  user-select: none;
+}
+
+.map-connector.is-completed {
+  color: hsl(152, 48%, 60%);
+}
+
+/* Relic Tray */
+.relic-tray {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.relic-tray-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.relic-tray-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.relic-count-pill {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  color: var(--accent-bronze-strong);
+}
+
+.relic-tray-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.relic-empty-hint {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+@keyframes relicPulse {
+  0%, 100% { transform: scale(1); }
+  45% {
+    transform: scale(1.07);
+    border-color: var(--accent-bronze-strong);
+    background-color: hsla(38, 68%, 58%, 0.28);
+  }
+}
+
+.relic-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-strong);
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.relic-chip:hover,
+.relic-chip:focus-visible,
+.relic-chip.is-inspected {
+  background: var(--accent-bronze-soft);
+  border-color: var(--accent-bronze-strong);
+  outline: none;
+}
+
+.relic-chip.is-pulsing {
+  animation: relicPulse 0.5s ease-out;
+}
+
+.relic-chip-icon {
+  width: 14px;
+  height: 14px;
+  color: var(--accent-bronze-strong);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.relic-chip-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Hover / Focus Popover Tooltip on Desktop */
+.relic-chip-tooltip {
+  display: none;
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  width: 230px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: hsl(222, 20%, 8%);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.72);
+  text-align: left;
+  font-weight: 400;
+  font-size: 0.72rem;
+  line-height: 1.38;
+  color: var(--text-secondary);
+  pointer-events: none;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.relic-chip-tooltip strong {
+  font-family: var(--font-display);
+  color: var(--accent-bronze-strong);
+  font-size: 0.75rem;
+}
+
+@media (hover: hover) {
+  .relic-chip:hover .relic-chip-tooltip,
+  .relic-chip:focus-visible .relic-chip-tooltip {
+    display: flex;
+  }
+}
+
+.relic-inspected-tip {
+  font-size: 0.73rem;
+  color: var(--text-secondary);
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 5px 9px;
+}
+
+.relic-inspected-tip strong {
+  color: var(--accent-bronze-strong);
 }
 
 /* ============================================================================
@@ -406,6 +690,25 @@ button:disabled {
   border-radius: var(--radius-md);
   padding: 10px;
   transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+}
+
+.enemy-card.is-boss-card {
+  border-color: hsla(22, 72%, 54%, 0.42);
+  background: linear-gradient(180deg, hsla(22, 65%, 24%, 0.14) 0%, var(--surface-1) 60%);
+}
+
+.boss-badge {
+  font-family: var(--font-mono);
+  font-size: 0.63rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: hsl(22, 88%, 74%);
+  background: var(--accent-ember-soft);
+  border: 1px solid hsla(22, 76%, 56%, 0.48);
+  border-radius: 4px;
+  padding: 1px 5px;
+  flex-shrink: 0;
 }
 
 .hero-card {
@@ -795,6 +1098,11 @@ button:disabled {
   color: var(--accent-bronze-strong);
 }
 
+.minion-atk.is-boosted {
+  color: hsl(152, 58%, 70%);
+  font-weight: 700;
+}
+
 /* ============================================================================
    ACTION BAR (HERO TABS, TARGETING HINT, SKILLS & END PLAYER TURN)
    ============================================================================ */
@@ -804,10 +1112,10 @@ button:disabled {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-panel);
-  padding: 12px;
+  padding: 11px 12px;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
 }
 
 .action-bar-header {
@@ -1056,7 +1364,7 @@ button:disabled {
 }
 
 .combat-log {
-  height: 124px;
+  height: 116px;
   overflow-y: auto;
   background: var(--surface-inset);
   border: 1px solid var(--border-subtle);
@@ -1110,6 +1418,7 @@ button:disabled {
 }
 
 .log-passive,
+.log-relic,
 .log-ap {
   color: hsl(42, 88%, 74%);
 }
@@ -1200,14 +1509,14 @@ button:disabled {
 .floating-poison { color: hsl(152, 58%, 68%); }
 
 /* ============================================================================
-   MODALS ("CHOOSE 3 HEROES" & VICTORY/DEFEAT)
+   MODALS (REWARD DRAFT, CHOOSE 3 HEROES & RUN SUMMARY)
    ============================================================================ */
 
 .modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(6, 8, 12, 0.82);
+  background: rgba(6, 8, 12, 0.84);
   backdrop-filter: blur(4px);
   padding: 14px;
   display: flex;
@@ -1217,7 +1526,7 @@ button:disabled {
 
 .modal-card {
   width: 100%;
-  max-height: 90vh;
+  max-height: 92vh;
   overflow-y: auto;
   background: linear-gradient(180deg, var(--surface-2) 0%, var(--surface-1) 100%);
   border: 1px solid var(--border-strong);
@@ -1226,15 +1535,15 @@ button:disabled {
   padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 13px;
 }
 
 .modal-wide {
   max-width: 780px;
 }
 
-.modal-narrow {
-  max-width: 420px;
+.modal-medium {
+  max-width: 500px;
   text-align: center;
 }
 
@@ -1282,6 +1591,193 @@ button:disabled {
   color: var(--text-primary);
 }
 
+/* Post-Combat Reward Draft Modal */
+.reward-party-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.reward-hero-pill {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+.reward-hero-pill strong {
+  color: hsl(152, 54%, 70%);
+}
+
+.reward-relics-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 9px;
+}
+
+.reward-relic-card {
+  text-align: left;
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+}
+
+.reward-relic-card:hover {
+  background: var(--surface-3);
+  border-color: var(--accent-bronze-strong);
+  transform: translateY(-1px);
+}
+
+.reward-relic-header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.reward-relic-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-bronze-soft);
+  border: 1px solid var(--border-strong);
+  color: var(--accent-bronze-strong);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.reward-relic-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.reward-relic-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.reward-relic-name {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.reward-relic-trigger {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent-bronze-strong);
+}
+
+.reward-relic-desc {
+  margin: 0;
+  font-size: 0.77rem;
+  color: var(--text-secondary);
+  flex: 1;
+}
+
+.reward-relic-cta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent-bronze-strong);
+}
+
+.reward-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.reward-divider::before,
+.reward-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border-subtle);
+}
+
+.campfire-card-btn {
+  width: 100%;
+  text-align: left;
+  background: linear-gradient(90deg, hsla(22, 76%, 52%, 0.14) 0%, var(--surface-1) 70%);
+  border: 1px solid hsla(22, 76%, 56%, 0.42);
+  border-radius: var(--radius-md);
+  padding: 11px 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 11px;
+  flex-wrap: wrap;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.campfire-card-btn:hover {
+  border-color: hsl(24, 84%, 64%);
+  background: linear-gradient(90deg, hsla(22, 76%, 52%, 0.22) 0%, var(--surface-3) 75%);
+}
+
+.campfire-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-ember-soft);
+  border: 1px solid hsla(22, 76%, 56%, 0.48);
+  color: hsl(24, 88%, 70%);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.campfire-icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+.campfire-copy {
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.campfire-title {
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.campfire-desc {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.campfire-cta {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: hsl(24, 88%, 72%);
+  white-space: nowrap;
+}
+
+/* Party Selection Modal */
 .party-classes-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -1366,6 +1862,78 @@ button:disabled {
   color: var(--accent-bronze-strong);
 }
 
+/* Run Victory / Defeat Summary Modal */
+.run-summary-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.summary-stat-box {
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.summary-stat-label {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.summary-stat-value {
+  font-family: var(--font-mono);
+  font-size: 1.08rem;
+  color: var(--accent-bronze-strong);
+}
+
+.summary-relics-block {
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.summary-relics-heading {
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.summary-relics-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.summary-relic-pill {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: var(--accent-bronze-soft);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+.summary-no-relics {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
 .modal-footer {
   display: flex;
   align-items: center;
@@ -1399,8 +1967,32 @@ button:disabled {
 
 @media (min-width: 640px) {
   .app-container {
-    padding: 16px;
-    gap: 12px;
+    padding: 14px 16px;
+    gap: 10px;
+  }
+
+  .dungeon-map-bar {
+    width: auto;
+  }
+
+  .dungeon-map-nodes {
+    width: auto;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .map-node {
+    flex: 0 0 auto;
+    gap: 7px;
+    padding: 5px 10px;
+  }
+
+  .map-node-name {
+    font-size: 0.74rem;
+  }
+
+  .map-node-type {
+    font-size: 0.62rem;
   }
 
   .skills-grid {
@@ -1410,12 +2002,29 @@ button:disabled {
   .party-classes-grid {
     grid-template-columns: repeat(2, 1fr);
   }
+
+  .reward-relics-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
 
-@media (min-width: 900px) {
+@media (min-width: 920px) {
   .phase-tracker {
     order: 0;
     width: auto;
+  }
+
+  .run-status-strip {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .relic-tray {
+    padding-top: 0;
+    border-top: none;
+    align-items: flex-end;
   }
 
   .battlefield {
