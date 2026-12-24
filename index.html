@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta
     name="description"
-    content="Cryptfall — A data-driven, turn-based dark-fantasy roguelike combat prototype built with vanilla HTML, CSS, and JavaScript."
+    content="Cryptfall — A data-driven, turn-based dark-fantasy roguelike with a 3-room dungeon run and passive relic drafting."
   />
   <title>Cryptfall — Tactical Dark-Fantasy Roguelike</title>
   <link
@@ -34,7 +34,7 @@
         </div>
         <div class="brand-copy">
           <h1 class="brand-title">Cryptfall</h1>
-          <span id="turn-badge" class="turn-badge">Turn 1</span>
+          <span id="turn-badge" class="turn-badge">Room 1/3 &bull; Turn 1</span>
         </div>
       </div>
 
@@ -58,6 +58,24 @@
       </div>
     </header>
 
+    <!-- DUNGEON PROGRESS BAR & RELIC TRAY -->
+    <section class="run-status-strip" aria-label="Dungeon Run Progress and Relics">
+      <div class="dungeon-map-bar" aria-label="Dungeon Progress">
+        <div id="dungeon-map-nodes" class="dungeon-map-nodes"></div>
+      </div>
+
+      <div class="relic-tray" aria-label="Collected Relics">
+        <div class="relic-tray-row">
+          <div class="relic-tray-label">
+            <span>Relics</span>
+            <span id="relic-tray-count" class="relic-count-pill">0</span>
+          </div>
+          <div id="relic-tray-list" class="relic-tray-list"></div>
+        </div>
+        <div id="relic-inspected-tip" class="relic-inspected-tip" hidden></div>
+      </div>
+    </section>
+
     <!-- BATTLEFIELD: PARTY PANEL & ENEMY PANEL -->
     <main class="battlefield" aria-label="Battlefield">
       <!-- PARTY PANEL -->
@@ -65,7 +83,7 @@
         <div class="panel-header">
           <div class="panel-title-wrap">
             <h2 id="party-heading" class="panel-title">Party Vanguard</h2>
-            <span class="panel-sub">Tap a hero to view skills</span>
+            <span class="panel-sub">HP persists across rooms &bull; Tap a hero to view skills</span>
           </div>
           <div class="ap-cluster" aria-live="polite">
             <div id="ap-pips" class="ap-pips"></div>
@@ -79,7 +97,7 @@
         <div class="minion-bar" aria-label="Active Summons">
           <div class="minion-bar-header">
             <span class="minion-bar-title">Active Skeletons</span>
-            <span class="minion-bar-rule">Auto-attack random enemy (4 ATK)</span>
+            <span id="minion-bar-rule" class="minion-bar-rule">Auto-attack random enemy (4 ATK)</span>
             <span id="minion-count" class="minion-count-badge">0 / 3</span>
           </div>
           <div id="minion-slots" class="minion-slots"></div>
@@ -90,10 +108,10 @@
       <section class="arena-panel enemy-panel" aria-labelledby="enemy-heading">
         <div class="panel-header">
           <div class="panel-title-wrap">
-            <h2 id="enemy-heading" class="panel-title">Crypt Denizens</h2>
+            <h2 id="enemy-heading" class="panel-title">Crypt Entrance</h2>
             <span class="panel-sub">Telegraphed intents execute in Enemy phase</span>
           </div>
-          <span id="enemy-count-badge" class="count-pill">3 / 3 Alive</span>
+          <span id="enemy-count-badge" class="count-pill">2 / 2 Alive</span>
         </div>
 
         <div id="enemies-list" class="units-stack"></div>
@@ -133,6 +151,51 @@
     </section>
   </div>
 
+  <!-- MODAL: POST-COMBAT REWARD DRAFT (3 RELICS OR CAMPFIRE) -->
+  <div
+    id="reward-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="reward-modal-title"
+    hidden
+  >
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="reward-modal-title" class="modal-title outcome-victory">Spoils of the Crypt</h2>
+          <p id="reward-modal-subtitle" class="modal-subtitle">
+            Room cleared! Choose 1 Relic to empower your run, or Rest at Campfire.
+          </p>
+        </div>
+      </div>
+
+      <div id="reward-party-status" class="reward-party-status" aria-label="Party Current HP"></div>
+
+      <div id="reward-relics-grid" class="reward-relics-grid"></div>
+
+      <div class="reward-divider">
+        <span>OR</span>
+      </div>
+
+      <button type="button" id="campfire-rest-btn" class="campfire-card-btn">
+        <div class="campfire-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M12 3C15 7 18 9.5 18 13.5C18 16.8 15.3 19.5 12 19.5C8.7 19.5 6 16.8 6 13.5C6 10.5 7.8 8.4 9.5 6.3C9.8 8.2 10.8 9 12 3Z"/>
+            <path d="M5 21L19 18M5 18L19 21" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="campfire-copy">
+          <span class="campfire-title">Rest at Campfire</span>
+          <span id="campfire-heal-preview" class="campfire-desc">
+            Heal all heroes for 40% Max HP before entering the next chamber.
+          </span>
+        </div>
+        <span class="campfire-cta">Rest &amp; Continue &rarr;</span>
+      </button>
+    </div>
+  </div>
+
   <!-- MODAL: CHOOSE 3 HEROES -->
   <div
     id="party-modal"
@@ -147,7 +210,7 @@
         <div>
           <h2 id="party-modal-title" class="modal-title">Choose 3 Heroes</h2>
           <p class="modal-subtitle">
-            Assemble any 3 of the 5 classes. Order sets front-line priority when no hero has Taunt.
+            Assemble any 3 of the 5 classes to start a fresh 3-room run. Order sets front-line priority.
           </p>
         </div>
         <button type="button" id="close-party-btn" class="icon-close-btn" aria-label="Close modal">
@@ -162,14 +225,14 @@
         <div class="modal-footer-actions">
           <button type="button" id="cancel-party-btn" class="btn btn-ghost">Cancel</button>
           <button type="button" id="confirm-party-btn" class="btn btn-primary">
-            Deploy Party
+            Start New Run
           </button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: VICTORY / DEFEAT -->
+  <!-- MODAL: RUN VICTORY / DEFEAT SUMMARY -->
   <div
     id="outcome-modal"
     class="modal-backdrop"
@@ -178,12 +241,35 @@
     aria-labelledby="outcome-title"
     hidden
   >
-    <div class="modal-card modal-narrow">
-      <h2 id="outcome-title" class="modal-title">Crypt Cleared</h2>
-      <p id="outcome-message" class="modal-subtitle"></p>
+    <div class="modal-card modal-medium">
+      <div>
+        <h2 id="outcome-title" class="modal-title">Sanctum Conquered</h2>
+        <p id="outcome-message" class="modal-subtitle"></p>
+      </div>
+
+      <div class="run-summary-stats">
+        <div class="summary-stat-box">
+          <span class="summary-stat-label">Rooms Cleared</span>
+          <strong id="summary-rooms-cleared" class="summary-stat-value">3 / 3</strong>
+        </div>
+        <div class="summary-stat-box">
+          <span class="summary-stat-label">Total Turns</span>
+          <strong id="summary-total-turns" class="summary-stat-value">0</strong>
+        </div>
+        <div class="summary-stat-box">
+          <span class="summary-stat-label">Relics Collected</span>
+          <strong id="summary-relics-count" class="summary-stat-value">0</strong>
+        </div>
+      </div>
+
+      <div class="summary-relics-block">
+        <span class="summary-relics-heading">Run Relics</span>
+        <div id="summary-relics-list" class="summary-relics-list"></div>
+      </div>
+
       <div class="modal-footer-actions outcome-actions">
         <button type="button" id="outcome-replay-btn" class="btn btn-primary">
-          Fight Again
+          Start New Run
         </button>
         <button type="button" id="outcome-party-btn" class="btn btn-secondary">
           Choose 3 Heroes

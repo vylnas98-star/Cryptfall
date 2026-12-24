@@ -52,6 +52,56 @@
           ]
         }
       ]
+    },
+    {
+      "id": "crypt_lord",
+      "name": "Crypt Lord",
+      "is_boss": true,
+      "max_hp": 95,
+      "intent_pattern": [
+        {
+          "name": "Dark Bulwark",
+          "intent_type": "defend",
+          "summary": "+15 Block + 2 Bless",
+          "effects": [
+            { "type": "block", "target": "self", "value": 15 },
+            {
+              "type": "apply_status",
+              "target": "self",
+              "status": "bless",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "name": "Soul Rend",
+          "intent_type": "debuff_attack",
+          "summary": "12 dmg + 2 Vulnerable to front hero",
+          "effects": [
+            { "type": "damage", "target": "front_hero", "value": 12 },
+            {
+              "type": "apply_status",
+              "target": "same_target",
+              "status": "vulnerable",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "name": "Ash Storm",
+          "intent_type": "aoe_attack",
+          "summary": "10 dmg + 2 Burn to all heroes",
+          "effects": [
+            { "type": "damage", "target": "all_heroes", "value": 10 },
+            {
+              "type": "apply_status",
+              "target": "all_heroes",
+              "status": "burn",
+              "value": 2
+            }
+          ]
+        }
+      ]
     }
   ]
 }
