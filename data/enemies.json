@@ -1,0 +1,57 @@
+{
+  "default_encounter": ["goblin_raider", "goblin_raider", "crypt_knight"],
+  "enemies": [
+    {
+      "id": "goblin_raider",
+      "name": "Goblin Raider",
+      "max_hp": 22,
+      "intent_pattern": [
+        {
+          "name": "Rusty Shiv",
+          "intent_type": "attack",
+          "summary": "7 dmg to front hero",
+          "effects": [
+            { "type": "damage", "target": "front_hero", "value": 7 }
+          ]
+        },
+        {
+          "name": "Dirty Trick",
+          "intent_type": "debuff_attack",
+          "summary": "4 dmg + 2 Poison to random hero",
+          "effects": [
+            { "type": "damage", "target": "random_hero", "value": 4 },
+            {
+              "type": "apply_status",
+              "target": "same_target",
+              "status": "poison",
+              "value": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "crypt_knight",
+      "name": "Crypt Knight",
+      "max_hp": 55,
+      "intent_pattern": [
+        {
+          "name": "Raise Shield",
+          "intent_type": "defend",
+          "summary": "+12 Block",
+          "effects": [
+            { "type": "block", "target": "self", "value": 12 }
+          ]
+        },
+        {
+          "name": "Cleave",
+          "intent_type": "aoe_attack",
+          "summary": "9 dmg to all heroes",
+          "effects": [
+            { "type": "damage", "target": "all_heroes", "value": 9 }
+          ]
+        }
+      ]
+    }
+  ]
+}

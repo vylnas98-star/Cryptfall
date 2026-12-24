@@ -1,0 +1,145 @@
+{
+  "skills": [
+    {
+      "id": "shield_bash",
+      "name": "Shield Bash",
+      "class_id": "fighter",
+      "ap_cost": 1,
+      "cooldown": 0,
+      "target": "single_enemy",
+      "description": "Deal 6 damage, gain 6 Block, and apply 2 Vulnerable.",
+      "effects": [
+        { "type": "damage", "value": 6 },
+        { "type": "block", "target": "self", "value": 6 },
+        { "type": "apply_status", "status": "vulnerable", "value": 2 }
+      ]
+    },
+    {
+      "id": "iron_wall",
+      "name": "Iron Wall",
+      "class_id": "fighter",
+      "ap_cost": 1,
+      "cooldown": 2,
+      "target": "self",
+      "description": "Gain 12 Block and 2 Taunt.",
+      "effects": [
+        { "type": "block", "target": "self", "value": 12 },
+        { "type": "apply_status", "target": "self", "status": "taunt", "value": 2 }
+      ]
+    },
+    {
+      "id": "venom_shiv",
+      "name": "Venom Shiv",
+      "class_id": "rogue",
+      "ap_cost": 1,
+      "cooldown": 0,
+      "target": "single_enemy",
+      "description": "Deal 5 damage and apply 3 Poison.",
+      "effects": [
+        { "type": "damage", "value": 5 },
+        { "type": "apply_status", "status": "poison", "value": 3 }
+      ]
+    },
+    {
+      "id": "backstab",
+      "name": "Backstab",
+      "class_id": "rogue",
+      "ap_cost": 1,
+      "cooldown": 1,
+      "target": "single_enemy",
+      "description": "Deal 8 damage. Deals 2x damage if target is Vulnerable or Poisoned.",
+      "effects": [
+        {
+          "type": "damage",
+          "value": 8,
+          "bonus_if_target_has": ["vulnerable", "poison"],
+          "bonus_multiplier": 2
+        }
+      ]
+    },
+    {
+      "id": "firebolt",
+      "name": "Firebolt",
+      "class_id": "wizard",
+      "ap_cost": 1,
+      "cooldown": 0,
+      "target": "single_enemy",
+      "description": "Deal 6 damage and apply 2 Burn.",
+      "effects": [
+        { "type": "damage", "value": 6 },
+        { "type": "apply_status", "status": "burn", "value": 2 }
+      ]
+    },
+    {
+      "id": "arcane_detonation",
+      "name": "Arcane Detonation",
+      "class_id": "wizard",
+      "ap_cost": 2,
+      "cooldown": 2,
+      "target": "all_enemies",
+      "description": "Deal 5 damage to all enemies and detonate Burn for 4 damage per stack.",
+      "effects": [
+        { "type": "damage", "value": 5 },
+        { "type": "detonate_status", "status": "burn", "damage_per_stack": 4 }
+      ]
+    },
+    {
+      "id": "radiant_mend",
+      "name": "Radiant Mend",
+      "class_id": "cleric",
+      "ap_cost": 1,
+      "cooldown": 0,
+      "target": "single_ally",
+      "description": "Heal an ally for 10 HP and apply 2 Bless.",
+      "effects": [
+        { "type": "heal", "value": 10 },
+        { "type": "apply_status", "status": "bless", "value": 2 }
+      ]
+    },
+    {
+      "id": "smite",
+      "name": "Smite",
+      "class_id": "cleric",
+      "ap_cost": 1,
+      "cooldown": 0,
+      "target": "single_enemy",
+      "description": "Deal 7 damage and apply 1 Vulnerable.",
+      "effects": [
+        { "type": "damage", "value": 7 },
+        { "type": "apply_status", "status": "vulnerable", "value": 1 }
+      ]
+    },
+    {
+      "id": "raise_skeleton",
+      "name": "Raise Skeleton",
+      "class_id": "necromancer",
+      "ap_cost": 1,
+      "cooldown": 0,
+      "target": "self",
+      "description": "Summon a Skeleton minion (4 ATK, max 3).",
+      "effects": [
+        {
+          "type": "summon",
+          "unit": "skeleton",
+          "name": "Skeleton",
+          "attack": 4,
+          "max_count": 3
+        }
+      ]
+    },
+    {
+      "id": "bone_shatter",
+      "name": "Bone Shatter",
+      "class_id": "necromancer",
+      "ap_cost": 1,
+      "cooldown": 1,
+      "target": "all_enemies",
+      "requires_minions": 1,
+      "description": "Sacrifice 1 Skeleton to deal 14 damage to all enemies.",
+      "effects": [
+        { "type": "sacrifice_minion", "value": 1 },
+        { "type": "damage", "value": 14 }
+      ]
+    }
+  ]
+}

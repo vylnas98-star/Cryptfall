@@ -1,1785 +1,197 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cryptfall — Data-Driven Fantasy Roguelike Prototype</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <meta
+    name="description"
+    content="Cryptfall — A data-driven, turn-based dark-fantasy roguelike combat prototype built with vanilla HTML, CSS, and JavaScript."
+  />
+  <title>Cryptfall — Tactical Dark-Fantasy Roguelike</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d6a24a' stroke-width='2'%3E%3Cpath d='M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2'/%3E%3C/svg%3E"
+  />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg-obsidian: #0b0d12;
-      --panel-slate: #141822;
-      --panel-elevated: #1b2130;
-      --gold-accent: #d4a84f;
-      --gold-glow: rgba(212, 168, 79, 0.35);
-    }
-
-    body {
-      font-family: 'Inter', sans-serif;
-      background: radial-gradient(circle at 50% 0%, #1c2233 0%, #0b0d12 70%);
-      color: #e5e7eb;
-      min-height: 100vh;
-      overflow-x: hidden;
-    }
-
-    .font-fantasy {
-      font-family: 'Cinzel', serif;
-    }
-
-    /* Dark fantasy panel styling */
-    .fantasy-panel {
-      background: linear-gradient(180deg, rgba(27, 33, 48, 0.95) 0%, rgba(17, 21, 31, 0.98) 100%);
-      border: 1px solid rgba(212, 168, 79, 0.25);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    }
-
-    .fantasy-border-gold {
-      border-color: rgba(212, 168, 79, 0.65);
-      box-shadow: 0 0 18px rgba(212, 168, 79, 0.2);
-    }
-
-    /* AP Orbs */
-    .ap-orb {
-      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-    .ap-orb.active {
-      background: radial-gradient(circle at 35% 35%, #fef08a, #eab308 55%, #a16207 100%);
-      box-shadow: 0 0 14px rgba(234, 179, 8, 0.8), inset 0 0 6px rgba(255, 255, 255, 0.6);
-      transform: scale(1.08);
-    }
-    .ap-orb.bonus {
-      background: radial-gradient(circle at 35% 35%, #c4b5fd, #8b5cf6 55%, #4c1d95 100%);
-      box-shadow: 0 0 14px rgba(139, 92, 246, 0.85), inset 0 0 6px rgba(255, 255, 255, 0.6);
-      transform: scale(1.12);
-    }
-    .ap-orb.spent {
-      background: radial-gradient(circle at 35% 35%, #374151, #1f2937 60%, #111827 100%);
-      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.8);
-      opacity: 0.55;
-      transform: scale(0.92);
-    }
-
-    /* Targeting highlight */
-    @keyframes targetPulseEnemy {
-      0%, 100% { box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.85), 0 0 22px rgba(239, 68, 68, 0.45); }
-      50% { box-shadow: 0 0 0 4px rgba(248, 113, 113, 1), 0 0 32px rgba(239, 68, 68, 0.75); }
-    }
-    @keyframes targetPulseAlly {
-      0%, 100% { box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.85), 0 0 22px rgba(16, 185, 129, 0.45); }
-      50% { box-shadow: 0 0 0 4px rgba(52, 211, 153, 1), 0 0 32px rgba(16, 185, 129, 0.75); }
-    }
-    .valid-target-enemy {
-      animation: targetPulseEnemy 1.2s infinite ease-in-out;
-      cursor: crosshair !important;
-      border-color: #ef4444 !important;
-    }
-    .valid-target-ally {
-      animation: targetPulseAlly 1.2s infinite ease-in-out;
-      cursor: pointer !important;
-      border-color: #10b981 !important;
-    }
-
-    /* Card shake & hit flash */
-    @keyframes cardShake {
-      0%, 100% { transform: translateX(0); }
-      20% { transform: translateX(-7px) rotate(-1deg); }
-      40% { transform: translateX(7px) rotate(1deg); }
-      60% { transform: translateX(-4px); }
-      80% { transform: translateX(4px); }
-    }
-    .animate-hit {
-      animation: cardShake 0.35s ease-out;
-    }
-    .hit-flash {
-      position: relative;
-    }
-    .hit-flash::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      background: rgba(239, 68, 68, 0.38);
-      pointer-events: none;
-      animation: flashFade 0.35s ease-out forwards;
-    }
-    @keyframes flashFade {
-      0% { opacity: 1; }
-      100% { opacity: 0; }
-    }
-
-    /* Subtle screen shake for big hits */
-    @keyframes screenShake {
-      0%, 100% { transform: translate(0, 0); }
-      20% { transform: translate(-5px, 3px); }
-      40% { transform: translate(5px, -3px); }
-      60% { transform: translate(-3px, -2px); }
-      80% { transform: translate(3px, 2px); }
-    }
-    .animate-screen-shake {
-      animation: screenShake 0.35s ease-out;
-    }
-
-    /* Floating combat text */
-    @keyframes floatUp {
-      0% { opacity: 0; transform: translate(-50%, 6px) scale(0.8); }
-      15% { opacity: 1; transform: translate(-50%, -6px) scale(1.15); }
-      80% { opacity: 1; transform: translate(-50%, -34px) scale(1); }
-      100% { opacity: 0; transform: translate(-50%, -48px) scale(0.9); }
-    }
-    .floating-popup {
-      position: absolute;
-      left: 50%;
-      top: 22%;
-      pointer-events: none;
-      z-index: 40;
-      font-weight: 800;
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
-      animation: floatUp 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-      white-space: nowrap;
-    }
-
-    /* Attack lunge */
-    @keyframes lungeRight {
-      0%, 100% { transform: translateX(0); }
-      40% { transform: translateX(18px); }
-    }
-    @keyframes lungeLeft {
-      0%, 100% { transform: translateX(0); }
-      40% { transform: translateX(-18px); }
-    }
-    .animate-lunge-right { animation: lungeRight 0.32s ease-out; }
-    .animate-lunge-left { animation: lungeLeft 0.32s ease-out; }
-
-    /* Custom scrollbar for combat log */
-    .custom-scroll::-webkit-scrollbar {
-      width: 6px;
-    }
-    .custom-scroll::-webkit-scrollbar-track {
-      background: rgba(15, 23, 42, 0.6);
-      border-radius: 999px;
-    }
-    .custom-scroll::-webkit-scrollbar-thumb {
-      background: rgba(212, 168, 79, 0.35);
-      border-radius: 999px;
-    }
-    .custom-scroll::-webkit-scrollbar-thumb:hover {
-      background: rgba(212, 168, 79, 0.6);
-    }
-  </style>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./style.css" />
 </head>
-<body class="antialiased selection:bg-amber-500/30 selection:text-amber-200">
-
-  <!-- Main Wrapper (receives screen shake on big hits) -->
-  <div id="app-shell" class="max-w-7xl mx-auto px-3 sm:px-5 py-3 sm:py-4 flex flex-col gap-3 min-h-screen">
-
-    <!-- TOP BAR: Title, Phase Tracker, Utility Buttons -->
-    <header class="fantasy-panel rounded-xl px-4 py-3 flex flex-col lg:flex-row items-center justify-between gap-3">
-      <div class="flex items-center gap-3 w-full lg:w-auto justify-between lg:justify-start">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M14.5 17.5L3 6V3h3l11.5 11.5" />
-              <path d="M13 19l6-6" />
-              <path d="M16 16l4 4" />
-              <path d="M19 21l2-2" />
-            </svg>
-          </div>
-          <div>
-            <h1 class="font-fantasy text-lg sm:text-xl font-bold tracking-wider text-amber-300 leading-none">CRYPTFALL</h1>
-            <p class="text-[11px] text-slate-400 tracking-wide">Turn <span id="turn-counter" class="text-amber-300 font-semibold">1</span> &bull; Data-Driven Combat</p>
-          </div>
+<body>
+  <div class="app-container">
+    <!-- TOP BAR: Title, 4-Phase Indicator, Party Picker & Restart -->
+    <header class="top-bar" role="banner">
+      <div class="brand-cluster">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M14.5 17.5L3 6V3h3l11.5 11.5" />
+            <path d="M13 19l6-6M16 16l4 4M19 21l2-2" />
+          </svg>
         </div>
-        <!-- Mobile action buttons -->
-        <div class="flex lg:hidden items-center gap-1.5">
-          <button onclick="openPartyModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-medium text-slate-200 transition">Party</button>
-          <button onclick="openJsonModal()" class="px-2.5 py-1.5 rounded-lg bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-500/40 text-xs font-medium text-indigo-200 transition">JSON</button>
+        <div class="brand-copy">
+          <h1 class="brand-title">Cryptfall</h1>
+          <span id="turn-badge" class="turn-badge">Turn 1</span>
         </div>
       </div>
 
-      <!-- STRICT 4-PHASE TRACKER -->
-      <nav aria-label="Combat Phases" class="flex items-center gap-1 sm:gap-1.5 bg-slate-950/70 px-2 py-1.5 rounded-lg border border-slate-800 w-full lg:w-auto justify-center overflow-x-auto">
-        <div id="phase-upkeep" class="phase-pill px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-bold tracking-wider transition-all whitespace-nowrap">1. UPKEEP</div>
-        <span class="text-slate-600 text-xs">&rarr;</span>
-        <div id="phase-player" class="phase-pill px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-bold tracking-wider transition-all whitespace-nowrap">2. PLAYER</div>
-        <span class="text-slate-600 text-xs">&rarr;</span>
-        <div id="phase-minion" class="phase-pill px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-bold tracking-wider transition-all whitespace-nowrap">3. MINION</div>
-        <span class="text-slate-600 text-xs">&rarr;</span>
-        <div id="phase-enemy" class="phase-pill px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-bold tracking-wider transition-all whitespace-nowrap">4. ENEMY</div>
+      <nav class="phase-tracker" aria-label="Combat Phase">
+        <span id="phase-pill-upkeep" class="phase-pill is-active">UPKEEP</span>
+        <span class="phase-sep" aria-hidden="true">&rsaquo;</span>
+        <span id="phase-pill-player" class="phase-pill">PLAYER</span>
+        <span class="phase-sep" aria-hidden="true">&rsaquo;</span>
+        <span id="phase-pill-minion" class="phase-pill">MINION</span>
+        <span class="phase-sep" aria-hidden="true">&rsaquo;</span>
+        <span id="phase-pill-enemy" class="phase-pill">ENEMY</span>
       </nav>
 
-      <!-- Desktop Action Buttons -->
-      <div class="hidden lg:flex items-center gap-2">
-        <button onclick="openPartyModal()" class="px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600/80 text-xs font-semibold text-slate-200 transition flex items-center gap-1.5">
-          <span>Change Party</span>
+      <div class="top-actions">
+        <button type="button" id="open-party-btn" class="btn btn-secondary">
+          Choose 3 Heroes
         </button>
-        <button onclick="openJsonModal()" class="px-3 py-1.5 rounded-lg bg-indigo-950/90 hover:bg-indigo-900 border border-indigo-500/50 text-xs font-semibold text-indigo-200 transition flex items-center gap-1.5">
-          <span>{ } JSON Inspector</span>
-        </button>
-        <button onclick="restartCombat()" class="px-3 py-1.5 rounded-lg bg-amber-600/20 hover:bg-amber-600/35 border border-amber-500/40 text-xs font-semibold text-amber-300 transition">
-          Reset Fight
+        <button type="button" id="restart-btn" class="btn btn-ghost">
+          Restart
         </button>
       </div>
     </header>
 
-    <!-- TARGETING BANNER (Shown only when selecting a target) -->
-    <div id="targeting-banner" class="hidden rounded-xl bg-amber-500/15 border border-amber-400/60 px-4 py-2 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2 text-sm text-amber-200 font-medium">
-        <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
-        <span id="targeting-text">Select a target...</span>
-      </div>
-      <button onclick="cancelTargeting()" class="px-3 py-1 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-600 text-xs font-semibold text-slate-200">
-        Cancel (Esc)
-      </button>
-    </div>
-
-    <!-- MAIN BATTLEFIELD -->
-    <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 items-start">
-
-      <!-- LEFT COLUMN: 3-HERO PARTY + MINIONS -->
-      <section class="lg:col-span-7 flex flex-col gap-3">
-        <div class="flex items-center justify-between px-1">
-          <h2 class="font-fantasy text-sm font-bold tracking-widest text-amber-400/90 uppercase">Your Party</h2>
-          <span class="text-xs text-slate-400">Spend shared AP in any order</span>
+    <!-- BATTLEFIELD: PARTY PANEL & ENEMY PANEL -->
+    <main class="battlefield" aria-label="Battlefield">
+      <!-- PARTY PANEL -->
+      <section class="arena-panel party-panel" aria-labelledby="party-heading">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <h2 id="party-heading" class="panel-title">Party Vanguard</h2>
+            <span class="panel-sub">Tap a hero to view skills</span>
+          </div>
+          <div class="ap-cluster" aria-live="polite">
+            <div id="ap-pips" class="ap-pips"></div>
+            <span id="ap-badge-value" class="ap-badge">4 / 4 AP</span>
+          </div>
         </div>
 
-        <!-- Heroes Grid -->
-        <div id="heroes-container" class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <!-- Populated dynamically -->
-        </div>
+        <div id="heroes-list" class="units-stack"></div>
 
-        <!-- Minions Row -->
-        <div class="fantasy-panel rounded-xl p-3">
-          <div class="flex items-center justify-between mb-2">
-            <div class="flex items-center gap-2">
-              <span class="font-fantasy text-xs font-bold tracking-wider text-purple-300 uppercase">Active Minions</span>
-              <span id="minion-count-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-purple-950/80 border border-purple-500/40 text-purple-200 font-semibold">0 / 3</span>
-            </div>
-            <span class="text-[11px] text-slate-400">Auto-attack random enemy for 4 DMG during Minion Phase</span>
+        <!-- MINION BAR -->
+        <div class="minion-bar" aria-label="Active Summons">
+          <div class="minion-bar-header">
+            <span class="minion-bar-title">Active Skeletons</span>
+            <span class="minion-bar-rule">Auto-attack random enemy (4 ATK)</span>
+            <span id="minion-count" class="minion-count-badge">0 / 3</span>
           </div>
-          <div id="minions-container" class="grid grid-cols-3 gap-2 min-h-[58px]">
-            <!-- Populated dynamically -->
-          </div>
+          <div id="minion-slots" class="minion-slots"></div>
         </div>
       </section>
 
-      <!-- RIGHT COLUMN: ENEMIES -->
-      <section class="lg:col-span-5 flex flex-col gap-3">
-        <div class="flex items-center justify-between px-1">
-          <h2 class="font-fantasy text-sm font-bold tracking-widest text-rose-400/90 uppercase">Crypt Encounter</h2>
-          <span class="text-xs text-slate-400">Intents lock during Upkeep</span>
+      <!-- ENEMY PANEL -->
+      <section class="arena-panel enemy-panel" aria-labelledby="enemy-heading">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <h2 id="enemy-heading" class="panel-title">Crypt Denizens</h2>
+            <span class="panel-sub">Telegraphed intents execute in Enemy phase</span>
+          </div>
+          <span id="enemy-count-badge" class="count-pill">3 / 3 Alive</span>
         </div>
 
-        <!-- Enemies Stack -->
-        <div id="enemies-container" class="flex flex-col gap-3">
-          <!-- Populated dynamically -->
-        </div>
+        <div id="enemies-list" class="units-stack"></div>
       </section>
     </main>
 
-    <!-- BOTTOM BAR: AP ORBS, END TURN, COMBAT LOG -->
-    <footer class="grid grid-cols-1 lg:grid-cols-12 gap-3">
-      <!-- AP & End Turn Panel -->
-      <div class="lg:col-span-5 fantasy-panel rounded-xl p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div>
-            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Party AP</div>
-            <div class="font-fantasy text-xl font-bold text-amber-300 leading-tight">
-              <span id="ap-current">4</span><span class="text-slate-500 text-sm"> / 4</span>
-            </div>
-          </div>
-          <div id="ap-orbs-container" class="flex items-center gap-2 pl-2">
-            <!-- AP orbs rendered here -->
-          </div>
-        </div>
+    <!-- ACTION BAR: Active Hero Skills, Targeting Hint & End Player Turn -->
+    <section class="action-bar" aria-label="Hero Command Bar">
+      <div class="action-bar-header">
+        <div id="action-hero-tabs" class="hero-tabs" role="tablist" aria-label="Select Active Hero"></div>
+        <div id="active-hero-passive" class="passive-banner"></div>
+      </div>
 
-        <button id="end-turn-btn" onclick="endPlayerPhase()" class="w-full sm:w-auto px-6 py-2.5 rounded-xl font-fantasy font-bold text-sm tracking-wider uppercase bg-gradient-to-b from-amber-500 to-amber-700 hover:from-amber-400 hover:to-amber-600 text-slate-950 shadow-lg shadow-amber-900/40 border border-amber-300/60 transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
-          End Turn &rarr;
+      <div id="targeting-hint-box" class="targeting-hint" aria-live="polite">
+        <span id="targeting-hint-text">Loading encounter data...</span>
+        <button type="button" id="cancel-target-btn" class="btn btn-compact" hidden>
+          Cancel
         </button>
       </div>
 
-      <!-- Compact Scrollable Combat Log -->
-      <div class="lg:col-span-7 fantasy-panel rounded-xl p-3 flex flex-col">
-        <div class="flex items-center justify-between mb-1.5">
-          <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Combat Log</span>
-          <button onclick="clearLog()" class="text-[11px] text-slate-500 hover:text-slate-300 transition">Clear</button>
-        </div>
-        <div id="combat-log" class="custom-scroll h-24 overflow-y-auto space-y-1 text-xs font-mono pr-1">
-          <!-- Log entries -->
-        </div>
+      <div class="action-controls-row">
+        <div id="active-hero-skills" class="skills-grid"></div>
+        <button type="button" id="end-turn-btn" class="btn btn-primary end-turn-btn">
+          <span>End Player Turn</span>
+          <span class="end-turn-sub">Minions &amp; Enemies Act &rarr;</span>
+        </button>
       </div>
-    </footer>
+    </section>
+
+    <!-- SCROLLABLE COMBAT LOG -->
+    <section class="log-panel" aria-labelledby="log-heading">
+      <div class="log-header">
+        <h2 id="log-heading" class="log-title">Combat Chronicle</h2>
+        <button type="button" id="clear-log-btn" class="btn-link">Clear Log</button>
+      </div>
+      <div id="combat-log" class="combat-log" role="log" aria-live="polite"></div>
+    </section>
   </div>
 
-  <!-- MODAL: 3-HERO PARTY SELECTOR -->
-  <div id="party-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-    <div class="fantasy-panel fantasy-border-gold rounded-2xl max-w-3xl w-full p-5 max-h-[90vh] overflow-y-auto custom-scroll">
-      <div class="flex items-center justify-between mb-3">
+  <!-- MODAL: CHOOSE 3 HEROES -->
+  <div
+    id="party-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="party-modal-title"
+    hidden
+  >
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
         <div>
-          <h3 class="font-fantasy text-xl font-bold text-amber-300">Assemble Your 3-Hero Party</h3>
-          <p class="text-xs text-slate-400">Select exactly 3 heroes. Synergy tip: Fighter + Rogue + Wizard or Fighter + Wizard + Necromancer.</p>
+          <h2 id="party-modal-title" class="modal-title">Choose 3 Heroes</h2>
+          <p class="modal-subtitle">
+            Assemble any 3 of the 5 classes. Order sets front-line priority when no hero has Taunt.
+          </p>
         </div>
-        <button onclick="closePartyModal()" class="text-slate-400 hover:text-white text-xl leading-none px-2">&times;</button>
+        <button type="button" id="close-party-btn" class="icon-close-btn" aria-label="Close modal">
+          &times;
+        </button>
       </div>
 
-      <div id="party-selector-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 my-4">
-        <!-- Populated dynamically -->
-      </div>
+      <div id="party-classes-grid" class="party-classes-grid"></div>
 
-      <div class="flex items-center justify-between pt-3 border-t border-slate-700/70">
-        <span id="party-selection-status" class="text-xs font-semibold text-amber-300">Selected: 3 / 3</span>
-        <div class="flex items-center gap-2">
-          <button onclick="closePartyModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Cancel</button>
-          <button id="confirm-party-btn" onclick="confirmPartySelection()" class="px-5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs uppercase tracking-wider disabled:opacity-40 disabled:cursor-not-allowed">
-            Start Encounter
+      <div class="modal-footer">
+        <span id="party-modal-count" class="party-selection-count">3 / 3 Heroes Selected</span>
+        <div class="modal-footer-actions">
+          <button type="button" id="cancel-party-btn" class="btn btn-ghost">Cancel</button>
+          <button type="button" id="confirm-party-btn" class="btn btn-primary">
+            Deploy Party
           </button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: JSON DATA INSPECTOR -->
-  <div id="json-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-    <div class="fantasy-panel fantasy-border-gold rounded-2xl max-w-4xl w-full p-5 flex flex-col max-h-[90vh]">
-      <div class="flex items-center justify-between mb-3">
-        <div>
-          <h3 class="font-fantasy text-xl font-bold text-indigo-300">Data-Driven JSON Inspector</h3>
-          <p class="text-xs text-slate-400">Edit classes, skills, or enemies live. The combat engine parses these schemas directly via <code class="text-amber-300">resolveEffect()</code>.</p>
-        </div>
-        <button onclick="closeJsonModal()" class="text-slate-400 hover:text-white text-xl leading-none px-2">&times;</button>
-      </div>
-
-      <div class="flex items-center gap-2 mb-3">
-        <button id="tab-classes" onclick="switchJsonTab('classes')" class="json-tab px-3 py-1.5 rounded-lg text-xs font-bold border transition">CLASSES_JSON</button>
-        <button id="tab-skills" onclick="switchJsonTab('skills')" class="json-tab px-3 py-1.5 rounded-lg text-xs font-bold border transition">SKILLS_JSON</button>
-        <button id="tab-enemies" onclick="switchJsonTab('enemies')" class="json-tab px-3 py-1.5 rounded-lg text-xs font-bold border transition">ENEMIES_JSON</button>
-      </div>
-
-      <textarea id="json-editor" spellcheck="false" class="custom-scroll w-full h-80 bg-slate-950 text-emerald-300 font-mono text-xs p-3 rounded-xl border border-slate-700 focus:outline-none focus:border-indigo-400 resize-none"></textarea>
-
-      <div id="json-error" class="hidden mt-2 text-xs text-rose-400 bg-rose-950/60 border border-rose-500/40 rounded-lg px-3 py-2"></div>
-
-      <div class="flex flex-wrap items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-700/70">
-        <button onclick="resetJsonDefaults()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Reset to Defaults</button>
-        <div class="flex items-center gap-2">
-          <button onclick="closeJsonModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Close</button>
-          <button onclick="applyJsonEdits()" class="px-5 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs uppercase tracking-wider">
-            Apply &amp; Restart Fight
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- OVERLAY: VICTORY / DEFEAT -->
-  <div id="endgame-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-4">
-    <div class="fantasy-panel fantasy-border-gold rounded-2xl max-w-md w-full p-6 text-center">
-      <div id="endgame-icon" class="w-16 h-16 mx-auto mb-3 rounded-full flex items-center justify-center border"></div>
-      <h2 id="endgame-title" class="font-fantasy text-3xl font-extrabold tracking-wider mb-2">VICTORY</h2>
-      <p id="endgame-subtitle" class="text-sm text-slate-300 mb-6"></p>
-      <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
-        <button onclick="restartCombat()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-fantasy font-bold text-sm uppercase tracking-wider">
-          Play Again
+  <!-- MODAL: VICTORY / DEFEAT -->
+  <div
+    id="outcome-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="outcome-title"
+    hidden
+  >
+    <div class="modal-card modal-narrow">
+      <h2 id="outcome-title" class="modal-title">Crypt Cleared</h2>
+      <p id="outcome-message" class="modal-subtitle"></p>
+      <div class="modal-footer-actions outcome-actions">
+        <button type="button" id="outcome-replay-btn" class="btn btn-primary">
+          Fight Again
         </button>
-        <button onclick="closeEndgameAndOpenParty()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-semibold text-sm">
-          Change 3-Hero Party
+        <button type="button" id="outcome-party-btn" class="btn btn-secondary">
+          Choose 3 Heroes
         </button>
       </div>
     </div>
   </div>
 
-  <script>
-    /* ==========================================================================
-       1. EMBEDDED DATA-DRIVEN JSON ARCHITECTURE
-       All classes, skills, and enemies live in clean JSON schemas.
-       The combat engine parses these dynamically via resolveEffect().
-       ========================================================================== */
-
-    const CLASSES_JSON = {
-      classes: [
-        {
-          id: "fighter",
-          name: "Fighter",
-          max_hp: 45,
-          accent: "#f59e0b",
-          starting_skills: ["shield_bash", "iron_wall"],
-          passive_desc: "On Block gained: deal 2 DMG to a random enemy.",
-          passive: {
-            trigger: "on_block_gained",
-            effect: { type: "damage", target: "random_enemy", value: 2 }
-          }
-        },
-        {
-          id: "rogue",
-          name: "Rogue",
-          max_hp: 30,
-          accent: "#10b981",
-          starting_skills: ["venom_shiv", "backstab"],
-          passive_desc: "On Kill: party gains +1 AP.",
-          passive: {
-            trigger: "on_kill",
-            effect: { type: "gain_ap", target: "party", value: 1 }
-          }
-        },
-        {
-          id: "wizard",
-          name: "Wizard",
-          max_hp: 26,
-          accent: "#38bdf8",
-          starting_skills: ["firebolt", "arcane_detonation"],
-          passive_desc: "On Status applied: apply +1 extra Burn to same target.",
-          passive: {
-            trigger: "on_status_applied",
-            effect: { type: "apply_status", status: "burn", value: 1, target: "same_target" }
-          }
-        },
-        {
-          id: "cleric",
-          name: "Cleric",
-          max_hp: 34,
-          accent: "#fde047",
-          starting_skills: ["radiant_mend", "smite"],
-          passive_desc: "On Overheal: convert overheal amount into Block.",
-          passive: {
-            trigger: "on_overheal",
-            effect: { type: "block", target: "same_target", value: "overheal_amount" }
-          }
-        },
-        {
-          id: "necromancer",
-          name: "Necromancer",
-          max_hp: 28,
-          accent: "#a855f7",
-          starting_skills: ["raise_skeleton", "bone_shatter"],
-          passive_desc: "On Enemy Death: summon 1 Skeleton (max 3).",
-          passive: {
-            trigger: "on_any_death",
-            effect: { type: "summon", unit_id: "skeleton", max_count: 3 }
-          }
-        }
-      ]
-    };
-
-    const SKILLS_JSON = {
-      skills: [
-        {
-          id: "shield_bash",
-          name: "Shield Bash",
-          class_id: "fighter",
-          ap_cost: 1,
-          cooldown: 0,
-          target: "single_enemy",
-          desc: "Deal 6 DMG, gain 6 Block, apply 2 Vulnerable.",
-          effects: [
-            { type: "damage", value: 6 },
-            { type: "block", target: "self", value: 6 },
-            { type: "apply_status", status: "vulnerable", value: 2 }
-          ]
-        },
-        {
-          id: "iron_wall",
-          name: "Iron Wall",
-          class_id: "fighter",
-          ap_cost: 1,
-          cooldown: 1,
-          target: "self",
-          desc: "Gain 12 Block and 1 Taunt.",
-          effects: [
-            { type: "block", target: "self", value: 12 },
-            { type: "apply_status", target: "self", status: "taunt", value: 1 }
-          ]
-        },
-        {
-          id: "venom_shiv",
-          name: "Venom Shiv",
-          class_id: "rogue",
-          ap_cost: 1,
-          cooldown: 0,
-          target: "single_enemy",
-          desc: "Deal 5 DMG and apply 3 Poison.",
-          effects: [
-            { type: "damage", value: 5 },
-            { type: "apply_status", status: "poison", value: 3 }
-          ]
-        },
-        {
-          id: "backstab",
-          name: "Backstab",
-          class_id: "rogue",
-          ap_cost: 1,
-          cooldown: 1,
-          target: "single_enemy",
-          desc: "Deal 8 DMG. 2x DMG if target has Vulnerable or Poison.",
-          effects: [
-            {
-              type: "damage",
-              value: 8,
-              bonus_if_target_has: ["vulnerable", "poison"],
-              bonus_multiplier: 2.0
-            }
-          ]
-        },
-        {
-          id: "firebolt",
-          name: "Firebolt",
-          class_id: "wizard",
-          ap_cost: 1,
-          cooldown: 0,
-          target: "single_enemy",
-          desc: "Deal 5 DMG and apply 3 Burn.",
-          effects: [
-            { type: "damage", value: 5 },
-            { type: "apply_status", status: "burn", value: 3 }
-          ]
-        },
-        {
-          id: "arcane_detonation",
-          name: "Arcane Detonation",
-          class_id: "wizard",
-          ap_cost: 2,
-          cooldown: 2,
-          target: "all_enemies",
-          desc: "Deal 5 DMG to all enemies & detonate Burn (4 DMG/stack).",
-          effects: [
-            { type: "damage", value: 5 },
-            { type: "detonate_status", status: "burn", damage_per_stack: 4 }
-          ]
-        },
-        {
-          id: "radiant_mend",
-          name: "Radiant Mend",
-          class_id: "cleric",
-          ap_cost: 1,
-          cooldown: 0,
-          target: "single_ally",
-          desc: "Heal ally for 10 HP and apply 2 Bless.",
-          effects: [
-            { type: "heal", value: 10 },
-            { type: "apply_status", status: "bless", value: 2 }
-          ]
-        },
-        {
-          id: "smite",
-          name: "Smite",
-          class_id: "cleric",
-          ap_cost: 1,
-          cooldown: 0,
-          target: "single_enemy",
-          desc: "Deal 7 DMG (+4 bonus DMG if caster has Bless).",
-          effects: [
-            {
-              type: "damage",
-              value: 7,
-              bonus_if_caster_has: "bless",
-              bonus_flat: 4
-            }
-          ]
-        },
-        {
-          id: "raise_skeleton",
-          name: "Raise Skeleton",
-          class_id: "necromancer",
-          ap_cost: 1,
-          cooldown: 0,
-          target: "self",
-          desc: "Summon 1 Skeleton minion (8 HP, max 3).",
-          effects: [
-            { type: "summon", unit_id: "skeleton", max_count: 3 }
-          ]
-        },
-        {
-          id: "bone_shatter",
-          name: "Bone Shatter",
-          class_id: "necromancer",
-          ap_cost: 1,
-          cooldown: 0,
-          target: "all_enemies",
-          requires: { min_minions: 1 },
-          desc: "Sacrifice 1 Skeleton to deal 14 DMG to all enemies.",
-          effects: [
-            { type: "sacrifice_minion", count: 1 },
-            { type: "damage", value: 14 }
-          ]
-        }
-      ]
-    };
-
-    const ENEMIES_JSON = {
-      enemies: [
-        {
-          id: "goblin_raider",
-          name: "Goblin Raider",
-          max_hp: 22,
-          intent_pattern: [
-            {
-              name: "Rusty Shiv",
-              effects: [{ type: "damage", target: "front_hero", value: 7 }]
-            },
-            {
-              name: "Dirty Trick",
-              effects: [
-                { type: "damage", target: "random_hero", value: 4 },
-                { type: "apply_status", target: "same_target", status: "poison", value: 2 }
-              ]
-            }
-          ]
-        },
-        {
-          id: "crypt_knight",
-          name: "Crypt Knight",
-          max_hp: 55,
-          intent_pattern: [
-            {
-              name: "Raise Shield",
-              effects: [{ type: "block", target: "self", value: 12 }]
-            },
-            {
-              name: "Cleave",
-              effects: [{ type: "damage", target: "all_heroes", value: 9 }]
-            }
-          ]
-        }
-      ]
-    };
-
-    // Runtime mutable copies (editable via JSON Inspector)
-    let GAME_DATA = {
-      classes: structuredClone(CLASSES_JSON),
-      skills: structuredClone(SKILLS_JSON),
-      enemies: structuredClone(ENEMIES_JSON)
-    };
-
-    // Status metadata for badges and hover tooltips
-    const STATUS_META = {
-      vulnerable: { label: "Vuln", color: "bg-rose-950/90 text-rose-300 border-rose-500/50", tip: "Vulnerable: Takes +50% incoming damage (rounded down). Decays by 1 each turn." },
-      poison:     { label: "Poison", color: "bg-emerald-950/90 text-emerald-300 border-emerald-500/50", tip: "Poison: Takes damage equal to stacks at start of turn (ignores Block), then -1 stack." },
-      burn:       { label: "Burn", color: "bg-orange-950/90 text-orange-300 border-orange-500/50", tip: "Burn: Takes damage equal to stacks at start of turn (blocked normally), then -1 stack. Can be detonated!" },
-      bless:      { label: "Bless", color: "bg-amber-950/90 text-amber-200 border-amber-400/50", tip: "Bless: Deals +3 flat damage on attacks. Decays by 1 each turn." },
-      taunt:      { label: "Taunt", color: "bg-sky-950/90 text-sky-200 border-sky-400/50", tip: "Taunt: Redirects single-target enemy attacks to this hero. Decays by 1 each turn." }
-    };
-
-    /* ==========================================================================
-       2. INLINE SVG ARTWORK
-       ========================================================================== */
-    function getUnitSVG(id) {
-      const svgs = {
-        fighter: `<svg viewBox="0 0 48 48" class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="2.2">
-          <path d="M24 6L38 11V23C38 32 32 39 24 42C16 39 10 32 10 23V11L24 6Z" fill="rgba(245,158,11,0.16)" stroke="#f59e0b"/>
-          <path d="M24 12V34M16 20H32" stroke="#fcd34d" stroke-linecap="round"/>
-        </svg>`,
-        rogue: `<svg viewBox="0 0 48 48" class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="2.2">
-          <path d="M35 9L17 27L13 35L21 31L39 13L35 9Z" fill="rgba(16,185,129,0.18)" stroke="#10b981"/>
-          <path d="M12 24L24 36" stroke="#6ee7b7" stroke-linecap="round"/>
-          <circle cx="34" cy="14" r="1.5" fill="#6ee7b7"/>
-        </svg>`,
-        wizard: `<svg viewBox="0 0 48 48" class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="2.2">
-          <path d="M24 6L33 28H15L24 6Z" fill="rgba(56,189,248,0.18)" stroke="#38bdf8"/>
-          <path d="M9 32C15 29 33 29 39 32" stroke="#7dd3fc" stroke-linecap="round"/>
-          <circle cx="24" cy="20" r="2.5" fill="#bae6fd"/>
-        </svg>`,
-        cleric: `<svg viewBox="0 0 48 48" class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="2.2">
-          <circle cx="24" cy="24" r="14" fill="rgba(253,224,71,0.14)" stroke="#fde047"/>
-          <path d="M24 13V35M15 22H33" stroke="#fef08a" stroke-width="2.8" stroke-linecap="round"/>
-        </svg>`,
-        necromancer: `<svg viewBox="0 0 48 48" class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="2.2">
-          <path d="M14 23C14 15 18 10 24 10C30 10 34 15 34 23C34 28 31 31 29 33V37H19V33C17 31 14 28 14 23Z" fill="rgba(168,85,247,0.18)" stroke="#a855f7"/>
-          <circle cx="20" cy="22" r="2.5" fill="#d8b4fe"/>
-          <circle cx="28" cy="22" r="2.5" fill="#d8b4fe"/>
-          <path d="M21 31H27" stroke="#d8b4fe" stroke-linecap="round"/>
-        </svg>`,
-        skeleton: `<svg viewBox="0 0 36 36" class="w-7 h-7" fill="none" stroke="#c084fc" stroke-width="2">
-          <circle cx="18" cy="14" r="7" fill="rgba(192,132,252,0.15)"/>
-          <circle cx="15.5" cy="13.5" r="1.4" fill="#e9d5ff"/>
-          <circle cx="20.5" cy="13.5" r="1.4" fill="#e9d5ff"/>
-          <path d="M14 24H22M18 21V29" stroke-linecap="round"/>
-        </svg>`,
-        goblin_raider: `<svg viewBox="0 0 48 48" class="w-11 h-11" fill="none" stroke="currentColor" stroke-width="2.2">
-          <path d="M8 18L16 20C17 14 20 11 24 11C28 11 31 14 32 20L40 18L33 26C32 33 28 37 24 37C20 37 16 33 15 26L8 18Z" fill="rgba(74,222,128,0.14)" stroke="#4ade80"/>
-          <circle cx="20" cy="23" r="2" fill="#f87171"/>
-          <circle cx="28" cy="23" r="2" fill="#f87171"/>
-          <path d="M19 30L22 28L24 30L26 28L29 30" stroke="#bbf7d0" stroke-linecap="round"/>
-        </svg>`,
-        crypt_knight: `<svg viewBox="0 0 48 48" class="w-11 h-11" fill="none" stroke="currentColor" stroke-width="2.2">
-          <path d="M13 15L24 7L35 15V29C35 35 30 39 24 41C18 39 13 35 13 29V15Z" fill="rgba(244,63,94,0.16)" stroke="#fb7185"/>
-          <path d="M17 22H31M24 22V35" stroke="#fda4af" stroke-width="2.4" stroke-linecap="round"/>
-          <path d="M18 18L22 20M30 18L26 20" stroke="#fef08a" stroke-width="2"/>
-        </svg>`
-      };
-      return svgs[id] || svgs.fighter;
-    }
-
-    /* ==========================================================================
-       3. COMBAT STATE & INITIALIZATION
-       ========================================================================== */
-    let selectedPartyIds = ["fighter", "wizard", "necromancer"];
-    let tempPartySelection = [...selectedPartyIds];
-    let activeJsonTab = "classes";
-
-    const state = {
-      turn: 1,
-      phase: "UPKEEP", // UPKEEP | PLAYER | MINION | ENEMY
-      ap: 4,
-      maxAp: 4,
-      heroes: [],
-      minions: [],
-      enemies: [],
-      pendingSkill: null, // { heroUid, skillId }
-      isAnimating: false,
-      gameOver: false
-    };
-
-    const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
-
-    function getSkillData(skillId) {
-      return GAME_DATA.skills.skills.find((s) => s.id === skillId);
-    }
-
-    function getClassData(classId) {
-      return GAME_DATA.classes.classes.find((c) => c.id === classId);
-    }
-
-    function getEnemyData(enemyId) {
-      return GAME_DATA.enemies.enemies.find((e) => e.id === enemyId);
-    }
-
-    function initCombat() {
-      state.turn = 1;
-      state.phase = "UPKEEP";
-      state.ap = state.maxAp;
-      state.pendingSkill = null;
-      state.isAnimating = false;
-      state.gameOver = false;
-      state.minions = [];
-
-      // Build 3-hero party from selectedPartyIds
-      state.heroes = selectedPartyIds.map((classId, idx) => {
-        const cls = getClassData(classId) || GAME_DATA.classes.classes[0];
-        const cooldowns = {};
-        cls.starting_skills.forEach((sk) => (cooldowns[sk] = 0));
-        return {
-          uid: `hero_${idx}`,
-          team: "hero",
-          classId: cls.id,
-          name: cls.name,
-          hp: cls.max_hp,
-          maxHp: cls.max_hp,
-          block: 0,
-          statuses: {},
-          skills: [...cls.starting_skills],
-          cooldowns,
-          passive: cls.passive,
-          passiveDesc: cls.passive_desc,
-          accent: cls.accent || "#d4a84f"
-        };
-      });
-
-      // Build encounter: 2x Goblin Raider + 1x Crypt Knight
-      const encounterIds = ["goblin_raider", "goblin_raider", "crypt_knight"];
-      let goblinNum = 1;
-      state.enemies = encounterIds.map((enemyId, idx) => {
-        const data = getEnemyData(enemyId) || GAME_DATA.enemies.enemies[0];
-        const displayName = enemyId === "goblin_raider" ? `${data.name} ${goblinNum++}` : data.name;
-        return {
-          uid: `enemy_${idx}`,
-          team: "enemy",
-          enemyId: data.id,
-          name: displayName,
-          hp: data.max_hp,
-          maxHp: data.max_hp,
-          block: 0,
-          statuses: {},
-          intentPattern: data.intent_pattern,
-          intentIndex: 0,
-          lockedIntent: null
-        };
-      });
-
-      document.getElementById("endgame-modal").classList.add("hidden");
-      document.getElementById("endgame-modal").classList.remove("flex");
-      clearLog();
-      logMsg("Encounter started: 2x Goblin Raider & 1x Crypt Knight!", "text-amber-300 font-bold");
-      renderAll();
-      runUpkeepPhase();
-    }
-
-    /* ==========================================================================
-       4. CORE EFFECT RESOLVER: resolveEffect(source, target, effect, context)
-       Every skill, passive, and enemy intent runs through this single function.
-       ========================================================================== */
-    function resolveEffect(source, target, effect, context = {}) {
-      if (!effect) return;
-
-      // Determine actual target(s) if effect overrides target
-      let resolvedTarget = target;
-      if (effect.target === "self") {
-        resolvedTarget = source;
-      } else if (effect.target === "random_enemy") {
-        const living = state.enemies.filter((e) => e.hp > 0);
-        resolvedTarget = living.length ? living[Math.floor(Math.random() * living.length)] : null;
-      } else if (effect.target === "same_target") {
-        resolvedTarget = context.lastTarget || target;
-      } else if (effect.target === "front_hero") {
-        resolvedTarget = pickEnemySingleHeroTarget("front_hero");
-      } else if (effect.target === "random_hero") {
-        resolvedTarget = pickEnemySingleHeroTarget("random_hero");
-      }
-
-      switch (effect.type) {
-        case "damage": {
-          if (effect.target === "all_heroes") {
-            const livingHeroes = state.heroes.filter((h) => h.hp > 0);
-            livingHeroes.forEach((h) => applyDamage(source, h, effect, context));
-            if (livingHeroes.length) triggerScreenShake();
-            return;
-          }
-          if (!resolvedTarget || resolvedTarget.hp <= 0) return;
-          context.lastTarget = resolvedTarget;
-          applyDamage(source, resolvedTarget, effect, context);
-          break;
-        }
-
-        case "block": {
-          if (!resolvedTarget || resolvedTarget.hp <= 0) return;
-          const amount = effect.value === "overheal_amount" ? (context.overhealAmount || 0) : effect.value;
-          if (amount <= 0) return;
-          resolvedTarget.block += amount;
-          spawnPopup(resolvedTarget.uid, `+${amount} Block`, "text-sky-300");
-          logMsg(`${resolvedTarget.name} gains ${amount} Block.`, "text-sky-300");
-
-          // Trigger on_block_gained passive (e.g., Fighter)
-          if (resolvedTarget.team === "hero" && !context.fromPassive) {
-            triggerPassive(resolvedTarget, "on_block_gained", { lastTarget: resolvedTarget });
-          }
-          break;
-        }
-
-        case "heal": {
-          if (!resolvedTarget || resolvedTarget.hp <= 0) return;
-          const before = resolvedTarget.hp;
-          const rawHeal = effect.value;
-          resolvedTarget.hp = Math.min(resolvedTarget.maxHp, resolvedTarget.hp + rawHeal);
-          const actualHeal = resolvedTarget.hp - before;
-          const overheal = rawHeal - actualHeal;
-          if (actualHeal > 0) {
-            spawnPopup(resolvedTarget.uid, `+${actualHeal} HP`, "text-emerald-400");
-          }
-          logMsg(`${source.name} heals ${resolvedTarget.name} for ${actualHeal} HP${overheal > 0 ? ` (${overheal} overheal)` : ""}.`, "text-emerald-300");
-          context.lastTarget = resolvedTarget;
-
-          // Trigger on_overheal passive (e.g., Cleric)
-          if (overheal > 0 && source.team === "hero" && !context.fromPassive) {
-            triggerPassive(source, "on_overheal", { lastTarget: resolvedTarget, overhealAmount: overheal });
-          }
-          break;
-        }
-
-        case "apply_status": {
-          if (!resolvedTarget || resolvedTarget.hp <= 0) return;
-          const statusKey = effect.status;
-          const stacks = effect.value;
-          resolvedTarget.statuses[statusKey] = (resolvedTarget.statuses[statusKey] || 0) + stacks;
-          const meta = STATUS_META[statusKey];
-          spawnPopup(resolvedTarget.uid, `+${stacks} ${meta ? meta.label : statusKey}`, "text-amber-300");
-          logMsg(`${resolvedTarget.name} gains ${stacks} ${statusKey.toUpperCase()}.`, "text-amber-200");
-          context.lastTarget = resolvedTarget;
-
-          // Trigger on_status_applied passive (e.g., Wizard +1 Burn) - guard against recursion
-          if (source.team === "hero" && !context.fromPassive) {
-            triggerPassive(source, "on_status_applied", { lastTarget: resolvedTarget });
-          }
-          break;
-        }
-
-        case "summon": {
-          const maxCount = effect.max_count || 3;
-          if (state.minions.length >= maxCount) {
-            logMsg(`Minion cap (${maxCount}) reached — cannot summon more Skeletons.`, "text-slate-400");
-            return;
-          }
-          const minion = {
-            uid: `minion_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-            team: "minion",
-            unitId: effect.unit_id || "skeleton",
-            name: "Skeleton",
-            hp: 8,
-            maxHp: 8,
-            damage: 4
-          };
-          state.minions.push(minion);
-          logMsg(`${source.name} summons a Skeleton (${state.minions.length}/${maxCount}).`, "text-purple-300");
-          break;
-        }
-
-        case "detonate_status": {
-          if (!resolvedTarget || resolvedTarget.hp <= 0) return;
-          const stacks = resolvedTarget.statuses[effect.status] || 0;
-          if (stacks <= 0) return;
-          delete resolvedTarget.statuses[effect.status];
-          const detonateDmg = stacks * (effect.damage_per_stack || 4);
-          logMsg(`Arcane Detonation consumes ${stacks} ${effect.status.toUpperCase()} on ${resolvedTarget.name}!`, "text-orange-300 font-semibold");
-          applyDamage(source, resolvedTarget, { value: detonateDmg, isDetonation: true }, context);
-          break;
-        }
-
-        case "gain_ap": {
-          state.ap += effect.value;
-          logMsg(`Party gains +${effect.value} AP!`, "text-yellow-300 font-bold");
-          break;
-        }
-
-        case "sacrifice_minion": {
-          const count = effect.count || 1;
-          for (let i = 0; i < count; i++) {
-            if (state.minions.length > 0) {
-              state.minions.pop();
-            }
-          }
-          logMsg(`${source.name} sacrifices ${count} Skeleton to fuel Bone Shatter!`, "text-purple-300");
-          break;
-        }
-      }
-    }
-
-    function calculateDamage(source, target, effect) {
-      let dmg = effect.value || 0;
-
-      // Bonus if caster has status (e.g., Cleric Smite with Bless)
-      if (effect.bonus_if_caster_has && source?.statuses?.[effect.bonus_if_caster_has] > 0) {
-        dmg += effect.bonus_flat || 0;
-      }
-
-      // Bless: +3 flat damage on attacks (not detonations or DoTs)
-      if (!effect.isDetonation && !effect.isDot && source?.statuses?.bless > 0) {
-        dmg += 3;
-      }
-
-      // Bonus multiplier if target has status (e.g., Rogue Backstab)
-      if (effect.bonus_if_target_has && target?.statuses) {
-        const hasAny = effect.bonus_if_target_has.some((st) => (target.statuses[st] || 0) > 0);
-        if (hasAny) {
-          dmg = Math.floor(dmg * (effect.bonus_multiplier || 1));
-        }
-      }
-
-      // Vulnerable: +50% incoming damage (rounded down)
-      if (target?.statuses?.vulnerable > 0) {
-        dmg = Math.floor(dmg * 1.5);
-      }
-
-      return Math.max(0, dmg);
-    }
-
-    function applyDamage(source, target, effect, context = {}) {
-      if (!target || target.hp <= 0) return;
-      const totalDmg = effect.isDot ? effect.value : calculateDamage(source, target, effect);
-      let remaining = totalDmg;
-      let blocked = 0;
-
-      if (!effect.ignoreBlock && target.block > 0) {
-        blocked = Math.min(target.block, remaining);
-        target.block -= blocked;
-        remaining -= blocked;
-      }
-
-      target.hp = Math.max(0, target.hp - remaining);
-
-      // Visual juice
-      triggerHitAnimation(target.uid);
-      if (totalDmg >= 12) triggerScreenShake();
-
-      if (remaining > 0) {
-        spawnPopup(target.uid, `-${remaining}`, effect.isDot ? "text-emerald-400" : "text-rose-400");
-      } else {
-        spawnPopup(target.uid, `Blocked!`, "text-sky-300");
-      }
-
-      const blockNote = blocked > 0 ? ` (${blocked} blocked)` : "";
-      logMsg(`${source.name} deals ${remaining} DMG to ${target.name}${blockNote}.`, target.team === "enemy" ? "text-slate-200" : "text-rose-300");
-
-      // Check death & death passives
-      if (target.hp === 0) {
-        logMsg(`${target.name} has been slain!`, "text-rose-400 font-bold");
-
-        // Rogue on_kill passive
-        if (source.team === "hero" && target.team === "enemy") {
-          triggerPassive(source, "on_kill", {});
-        }
-
-        // Necromancer on_any_death passive (triggers cleanly on enemy deaths)
-        if (target.team === "enemy") {
-          state.heroes.forEach((h) => {
-            if (h.hp > 0 && h.passive?.trigger === "on_any_death") {
-              triggerPassive(h, "on_any_death", {});
-            }
-          });
-        }
-      }
-    }
-
-    function triggerPassive(hero, triggerName, context) {
-      if (!hero || hero.hp <= 0 || !hero.passive) return;
-      if (hero.passive.trigger !== triggerName) return;
-      logMsg(`[Passive] ${hero.name}'s ${triggerName.replace(/_/g, " ")} triggers!`, "text-amber-300");
-      resolveEffect(hero, context.lastTarget || hero, hero.passive.effect, { ...context, fromPassive: true });
-    }
-
-    /* ==========================================================================
-       5. STRICT 4-PHASE COMBAT LOOP
-       1. UPKEEP -> 2. PLAYER -> 3. MINION -> 4. ENEMY
-       ========================================================================== */
-    function setPhase(phaseName) {
-      state.phase = phaseName;
-      const phases = ["UPKEEP", "PLAYER", "MINION", "ENEMY"];
-      phases.forEach((p) => {
-        const el = document.getElementById(`phase-${p.toLowerCase()}`);
-        if (!el) return;
-        if (p === phaseName) {
-          el.className = "phase-pill px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-bold tracking-wider bg-amber-500 text-slate-950 shadow-md shadow-amber-500/30 transition-all whitespace-nowrap";
-        } else {
-          el.className = "phase-pill px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-bold tracking-wider text-slate-500 bg-slate-900/60 transition-all whitespace-nowrap";
-        }
-      });
-    }
-
-    async function runUpkeepPhase() {
-      if (checkEndgame()) return;
-      state.isAnimating = true;
-      setPhase("UPKEEP");
-      logMsg(`--- Turn ${state.turn}: UPKEEP PHASE ---`, "text-amber-400 font-bold");
-
-      // 1. Reset hero Block, refresh AP, tick cooldowns, tick hero statuses
-      state.ap = state.maxAp;
-      state.heroes.forEach((hero) => {
-        if (hero.hp <= 0) return;
-        hero.block = 0;
-        Object.keys(hero.cooldowns).forEach((sk) => {
-          if (hero.cooldowns[sk] > 0) hero.cooldowns[sk]--;
-        });
-        tickStartOfTurnStatuses(hero);
-      });
-
-      // 2. Lock in enemy telegraphed intents
-      state.enemies.forEach((enemy) => {
-        if (enemy.hp <= 0) {
-          enemy.lockedIntent = null;
-          return;
-        }
-        const pattern = enemy.intentPattern[enemy.intentIndex % enemy.intentPattern.length];
-        enemy.lockedIntent = resolveLockedIntent(enemy, pattern);
-      });
-
-      renderAll();
-      await sleep(420);
-
-      if (checkEndgame()) return;
-
-      // Transition to Player Phase
-      state.isAnimating = false;
-      setPhase("PLAYER");
-      renderAll();
-    }
-
-    function tickStartOfTurnStatuses(unit) {
-      if (unit.hp <= 0) return;
-
-      // Poison: damage equal to stacks (ignores block), then -1
-      if (unit.statuses.poison > 0) {
-        const dmg = unit.statuses.poison;
-        logMsg(`${unit.name} takes ${dmg} Poison damage (ignores Block).`, "text-emerald-400");
-        applyDamage({ name: "Poison", team: "status" }, unit, { value: dmg, isDot: true, ignoreBlock: true });
-        unit.statuses.poison--;
-        if (unit.statuses.poison <= 0) delete unit.statuses.poison;
-      }
-
-      // Burn: damage equal to stacks (blocked normally), then -1
-      if (unit.hp > 0 && unit.statuses.burn > 0) {
-        const dmg = unit.statuses.burn;
-        logMsg(`${unit.name} takes ${dmg} Burn damage.`, "text-orange-400");
-        applyDamage({ name: "Burn", team: "status" }, unit, { value: dmg, isDot: true, ignoreBlock: false });
-        unit.statuses.burn--;
-        if (unit.statuses.burn <= 0) delete unit.statuses.burn;
-      }
-
-      // Decay Vulnerable, Bless, Taunt by 1
-      ["vulnerable", "bless", "taunt"].forEach((st) => {
-        if (unit.statuses[st] > 0) {
-          unit.statuses[st]--;
-          if (unit.statuses[st] <= 0) delete unit.statuses[st];
-        }
-      });
-    }
-
-    function pickEnemySingleHeroTarget(rule) {
-      const living = state.heroes.filter((h) => h.hp > 0);
-      if (!living.length) return null;
-      // Respect Taunt!
-      const taunter = living.find((h) => h.statuses.taunt > 0);
-      if (taunter) return taunter;
-      if (rule === "front_hero") return living[0];
-      return living[Math.floor(Math.random() * living.length)];
-    }
-
-    function resolveLockedIntent(enemy, pattern) {
-      let targetHero = null;
-      const firstEff = pattern.effects[0];
-      if (firstEff.target === "front_hero" || firstEff.target === "random_hero") {
-        targetHero = pickEnemySingleHeroTarget(firstEff.target);
-      }
-      return {
-        name: pattern.name,
-        effects: pattern.effects,
-        targetUid: targetHero ? targetHero.uid : null
-      };
-    }
-
-    async function endPlayerPhase() {
-      if (state.phase !== "PLAYER" || state.isAnimating || state.gameOver) return;
-      cancelTargeting();
-      state.isAnimating = true;
-
-      // 3. MINION PHASE
-      setPhase("MINION");
-      if (state.minions.length > 0) {
-        logMsg(`--- MINION PHASE (${state.minions.length} Skeletons) ---`, "text-purple-300 font-bold");
-        for (const minion of state.minions) {
-          if (checkEndgame()) return;
-          const livingEnemies = state.enemies.filter((e) => e.hp > 0);
-          if (!livingEnemies.length) break;
-          const target = livingEnemies[Math.floor(Math.random() * livingEnemies.length)];
-          triggerLunge(minion.uid, "right");
-          applyDamage(minion, target, { value: minion.damage });
-          renderAll();
-          await sleep(360);
-        }
-      } else {
-        await sleep(220);
-      }
-
-      if (checkEndgame()) return;
-
-      // 4. ENEMY PHASE
-      setPhase("ENEMY");
-      logMsg(`--- ENEMY PHASE ---`, "text-rose-400 font-bold");
-
-      for (const enemy of state.enemies) {
-        if (enemy.hp <= 0) continue;
-        if (checkEndgame()) return;
-
-        // Tick enemy start-of-turn statuses (Poison/Burn)
-        tickStartOfTurnStatuses(enemy);
-        renderAll();
-        if (enemy.hp <= 0) {
-          await sleep(320);
-          continue;
-        }
-
-        // Reset previous turn's unspent Block
-        enemy.block = 0;
-
-        // Execute telegraphed intent
-        const intent = enemy.lockedIntent;
-        if (intent) {
-          triggerLunge(enemy.uid, "left");
-          let lockedTarget = intent.targetUid
-            ? state.heroes.find((h) => h.uid === intent.targetUid && h.hp > 0)
-            : null;
-
-          // Re-check Taunt if a hero gained Taunt during Player Phase
-          const taunter = state.heroes.find((h) => h.hp > 0 && h.statuses.taunt > 0);
-          if (taunter && (intent.effects[0].target === "front_hero" || intent.effects[0].target === "random_hero")) {
-            lockedTarget = taunter;
-          }
-
-          const ctx = { lastTarget: lockedTarget };
-          logMsg(`${enemy.name} uses ${intent.name}!`, "text-rose-300 font-semibold");
-
-          intent.effects.forEach((eff) => {
-            if (eff.target === "front_hero" || eff.target === "random_hero") {
-              const t = lockedTarget && lockedTarget.hp > 0 ? lockedTarget : pickEnemySingleHeroTarget(eff.target);
-              resolveEffect(enemy, t, { ...eff, target: "explicit" }, ctx);
-            } else {
-              resolveEffect(enemy, lockedTarget || enemy, eff, ctx);
-            }
-          });
-
-          enemy.intentIndex++;
-          renderAll();
-          await sleep(480);
-        }
-      }
-
-      if (checkEndgame()) return;
-
-      state.turn++;
-      runUpkeepPhase();
-    }
-
-    /* ==========================================================================
-       6. PLAYER SKILL INTERACTION & TARGETING
-       ========================================================================== */
-    function canCastSkill(hero, skill) {
-      if (state.phase !== "PLAYER" || state.isAnimating || state.gameOver) return false;
-      if (hero.hp <= 0) return false;
-      if (state.ap < skill.ap_cost) return false;
-      if ((hero.cooldowns[skill.id] || 0) > 0) return false;
-      if (skill.requires?.min_minions && state.minions.length < skill.requires.min_minions) return false;
-      return true;
-    }
-
-    function onSkillClick(heroUid, skillId) {
-      const hero = state.heroes.find((h) => h.uid === heroUid);
-      const skill = getSkillData(skillId);
-      if (!hero || !skill || !canCastSkill(hero, skill)) return;
-
-      // Toggle off if clicking already-selected skill
-      if (state.pendingSkill && state.pendingSkill.heroUid === heroUid && state.pendingSkill.skillId === skillId) {
-        cancelTargeting();
-        return;
-      }
-
-      // Immediate cast for self or all_enemies
-      if (skill.target === "self" || skill.target === "all_enemies") {
-        executeSkill(hero, skill, null);
-        return;
-      }
-
-      // Enter targeting mode
-      state.pendingSkill = { heroUid, skillId };
-      const banner = document.getElementById("targeting-banner");
-      const text = document.getElementById("targeting-text");
-      banner.classList.remove("hidden");
-      text.textContent = `${hero.name} casting ${skill.name}: Click a highlighted ${skill.target === "single_enemy" ? "enemy" : "ally"}`;
-      renderAll();
-    }
-
-    function onUnitClick(unitUid, team) {
-      if (!state.pendingSkill || state.phase !== "PLAYER" || state.isAnimating) return;
-      const hero = state.heroes.find((h) => h.uid === state.pendingSkill.heroUid);
-      const skill = getSkillData(state.pendingSkill.skillId);
-      if (!hero || !skill) return;
-
-      if (skill.target === "single_enemy" && team === "enemy") {
-        const target = state.enemies.find((e) => e.uid === unitUid && e.hp > 0);
-        if (target) executeSkill(hero, skill, target);
-      } else if (skill.target === "single_ally" && team === "hero") {
-        const target = state.heroes.find((h) => h.uid === unitUid && h.hp > 0);
-        if (target) executeSkill(hero, skill, target);
-      }
-    }
-
-    function executeSkill(hero, skill, target) {
-      cancelTargeting();
-      state.ap -= skill.ap_cost;
-      if (skill.cooldown > 0) {
-        hero.cooldowns[skill.id] = skill.cooldown;
-      }
-
-      logMsg(`${hero.name} casts ${skill.name} (${skill.ap_cost} AP).`, "text-amber-200 font-semibold");
-      triggerLunge(hero.uid, "right");
-
-      const context = { lastTarget: target };
-
-      if (skill.target === "all_enemies") {
-        const livingEnemies = state.enemies.filter((e) => e.hp > 0);
-        skill.effects.forEach((eff) => {
-          if (eff.type === "sacrifice_minion" || eff.target === "self") {
-            resolveEffect(hero, hero, eff, context);
-          } else {
-            livingEnemies.forEach((enemy) => {
-              if (enemy.hp > 0) resolveEffect(hero, enemy, eff, context);
-            });
-          }
-        });
-        if (livingEnemies.length) triggerScreenShake();
-      } else {
-        skill.effects.forEach((eff) => {
-          resolveEffect(hero, target || hero, eff, context);
-        });
-      }
-
-      renderAll();
-      checkEndgame();
-    }
-
-    function cancelTargeting() {
-      state.pendingSkill = null;
-      document.getElementById("targeting-banner").classList.add("hidden");
-      renderAll();
-    }
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") cancelTargeting();
-    });
-
-    /* ==========================================================================
-       7. VICTORY / DEFEAT CHECK
-       ========================================================================== */
-    function checkEndgame() {
-      if (state.gameOver) return true;
-      const allEnemiesDead = state.enemies.every((e) => e.hp <= 0);
-      const allHeroesDead = state.heroes.every((h) => h.hp <= 0);
-
-      if (allEnemiesDead || allHeroesDead) {
-        state.gameOver = true;
-        state.isAnimating = false;
-        const modal = document.getElementById("endgame-modal");
-        const icon = document.getElementById("endgame-icon");
-        const title = document.getElementById("endgame-title");
-        const sub = document.getElementById("endgame-subtitle");
-
-        if (allEnemiesDead) {
-          title.textContent = "VICTORY";
-          title.className = "font-fantasy text-3xl font-extrabold tracking-wider mb-2 text-amber-300";
-          sub.textContent = `The crypt falls silent on Turn ${state.turn}. Your 3-hero party conquered the encounter!`;
-          icon.className = "w-16 h-16 mx-auto mb-3 rounded-full flex items-center justify-center border border-amber-400/60 bg-amber-500/15 text-amber-300 text-2xl";
-          icon.innerHTML = "&#9876;";
-        } else {
-          title.textContent = "DEFEAT";
-          title.className = "font-fantasy text-3xl font-extrabold tracking-wider mb-2 text-rose-400";
-          sub.textContent = `Your party fell on Turn ${state.turn}. Adjust your synergies or try a new 3-hero lineup.`;
-          icon.className = "w-16 h-16 mx-auto mb-3 rounded-full flex items-center justify-center border border-rose-500/60 bg-rose-500/15 text-rose-400 text-2xl";
-          icon.innerHTML = "&#9760;";
-        }
-
-        modal.classList.remove("hidden");
-        modal.classList.add("flex");
-        return true;
-      }
-      return false;
-    }
-
-    /* ==========================================================================
-       8. RENDERING & VISUAL JUICE
-       ========================================================================== */
-    function renderAll() {
-      document.getElementById("turn-counter").textContent = state.turn;
-      renderApBar();
-      renderHeroes();
-      renderMinions();
-      renderEnemies();
-
-      const endBtn = document.getElementById("end-turn-btn");
-      endBtn.disabled = state.phase !== "PLAYER" || state.isAnimating || state.gameOver;
-    }
-
-    function renderApBar() {
-      document.getElementById("ap-current").textContent = state.ap;
-      const container = document.getElementById("ap-orbs-container");
-      const totalOrbs = Math.max(state.maxAp, state.ap);
-      let html = "";
-      for (let i = 0; i < totalOrbs; i++) {
-        let cls = "spent";
-        if (i < state.ap) {
-          cls = i >= state.maxAp ? "bonus" : "active";
-        }
-        html += `<div class="ap-orb ${cls} w-6 h-6 rounded-full border border-amber-200/40 flex items-center justify-center text-[10px] font-bold text-slate-950">${i < state.ap ? "&#9889;" : ""}</div>`;
-      }
-      container.innerHTML = html;
-    }
-
-    function renderStatusPills(statuses) {
-      const entries = Object.entries(statuses).filter(([, v]) => v > 0);
-      if (!entries.length) return `<span class="text-[10px] text-slate-600 italic">No active statuses</span>`;
-      return entries
-        .map(([key, val]) => {
-          const meta = STATUS_META[key] || { label: key, color: "bg-slate-800 text-slate-300 border-slate-600", tip: key };
-          return `<span title="${meta.tip}" class="cursor-help inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] font-bold ${meta.color}">
-            ${meta.label} <span class="opacity-90">${val}</span>
-          </span>`;
-        })
-        .join("");
-    }
-
-    function renderHeroes() {
-      const container = document.getElementById("heroes-container");
-      const pendingSkillData = state.pendingSkill ? getSkillData(state.pendingSkill.skillId) : null;
-      const isSelectingAlly = pendingSkillData?.target === "single_ally";
-
-      container.innerHTML = state.heroes
-        .map((hero) => {
-          const isDead = hero.hp <= 0;
-          const hpPct = Math.max(0, Math.round((hero.hp / hero.maxHp) * 100));
-          const validTargetClass = isSelectingAlly && !isDead ? "valid-target-ally" : "";
-
-          const skillsHtml = hero.skills
-            .map((skillId) => {
-              const sk = getSkillData(skillId);
-              if (!sk) return "";
-              const cd = hero.cooldowns[skillId] || 0;
-              const usable = canCastSkill(hero, sk);
-              const isSelected = state.pendingSkill?.heroUid === hero.uid && state.pendingSkill?.skillId === skillId;
-              const reqMet = !sk.requires?.min_minions || state.minions.length >= sk.requires.min_minions;
-
-              return `
-                <button
-                  onclick="event.stopPropagation(); onSkillClick('${hero.uid}', '${sk.id}')"
-                  ${usable ? "" : "disabled"}
-                  class="w-full text-left p-2 rounded-lg border transition-all ${
-                    isSelected
-                      ? "bg-amber-500/25 border-amber-400 ring-1 ring-amber-400"
-                      : usable
-                      ? "bg-slate-800/90 hover:bg-slate-700/90 border-slate-600/80 hover:border-amber-400/60"
-                      : "bg-slate-900/60 border-slate-800 opacity-50 cursor-not-allowed"
-                  }"
-                >
-                  <div class="flex items-center justify-between gap-1 mb-0.5">
-                    <span class="text-xs font-bold text-slate-100 truncate">${sk.name}</span>
-                    <div class="flex items-center gap-1 shrink-0">
-                      ${cd > 0 ? `<span class="px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/40 text-[10px] font-bold">CD ${cd}</span>` : ""}
-                      <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-bold">${sk.ap_cost} AP</span>
-                    </div>
-                  </div>
-                  <p class="text-[10px] leading-snug text-slate-400">${sk.desc}</p>
-                  ${!reqMet ? `<p class="text-[10px] text-purple-400 mt-0.5 font-semibold">Requires 1+ Skeleton</p>` : ""}
-                </button>
-              `;
-            })
-            .join("");
-
-          return `
-            <div id="card-${hero.uid}" onclick="onUnitClick('${hero.uid}', 'hero')" class="fantasy-panel rounded-xl p-3 relative flex flex-col gap-2.5 transition-all ${validTargetClass} ${isDead ? "opacity-45 grayscale" : ""}">
-              <!-- Header -->
-              <div class="flex items-center gap-2.5">
-                <div class="w-12 h-12 rounded-xl bg-slate-900/90 border border-slate-700 flex items-center justify-center shrink-0">
-                  ${getUnitSVG(hero.classId)}
-                </div>
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-center justify-between gap-1">
-                    <h3 class="font-fantasy text-sm font-bold text-slate-100 truncate">${hero.name}</h3>
-                    ${hero.block > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-sky-500/20 border border-sky-400/60 text-sky-300 text-[11px] font-bold shrink-0">&#128737; ${hero.block}</span>` : ""}
-                  </div>
-                  <!-- HP Bar -->
-                  <div class="mt-1">
-                    <div class="flex justify-between text-[10px] font-semibold mb-0.5">
-                      <span class="text-slate-400">HP</span>
-                      <span class="${hpPct <= 30 ? "text-rose-400" : "text-slate-200"}">${hero.hp} / ${hero.maxHp}</span>
-                    </div>
-                    <div class="h-2 w-full bg-slate-950 rounded-full overflow-hidden border border-slate-800">
-                      <div class="h-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-300" style="width: ${hpPct}%"></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Statuses -->
-              <div class="flex flex-wrap gap-1 min-h-[20px]">
-                ${renderStatusPills(hero.statuses)}
-              </div>
-
-              <!-- Passive Tooltip Box -->
-              <div class="text-[10px] text-amber-200/80 bg-amber-950/25 border border-amber-500/20 rounded-lg px-2 py-1 leading-tight">
-                <span class="font-bold text-amber-400">Passive:</span> ${hero.passiveDesc}
-              </div>
-
-              <!-- Skills -->
-              <div class="flex flex-col gap-1.5 mt-auto">
-                ${skillsHtml}
-              </div>
-            </div>
-          `;
-        })
-        .join("");
-    }
-
-    function renderMinions() {
-      const container = document.getElementById("minions-container");
-      document.getElementById("minion-count-badge").textContent = `${state.minions.length} / 3`;
-
-      let html = "";
-      for (let i = 0; i < 3; i++) {
-        const m = state.minions[i];
-        if (m) {
-          html += `
-            <div id="card-${m.uid}" class="rounded-lg bg-purple-950/40 border border-purple-500/40 px-2.5 py-2 flex items-center gap-2 relative">
-              ${getUnitSVG("skeleton")}
-              <div class="min-w-0">
-                <div class="text-xs font-bold text-purple-200 leading-tight">${m.name}</div>
-                <div class="text-[10px] text-purple-300/80">${m.hp} HP &bull; ${m.damage} DMG</div>
-              </div>
-            </div>
-          `;
-        } else {
-          html += `
-            <div class="rounded-lg bg-slate-950/50 border border-dashed border-slate-800 px-2.5 py-2 flex items-center justify-center text-[11px] text-slate-600">
-              Empty Slot
-            </div>
-          `;
-        }
-      }
-      container.innerHTML = html;
-    }
-
-    function formatIntentDisplay(enemy) {
-      const intent = enemy.lockedIntent;
-      if (!intent) return `<span class="text-slate-500 text-xs">Slain</span>`;
-
-      const eff = intent.effects[0];
-      if (eff.type === "block") {
-        return `<span class="text-sky-300 font-bold">&#128737; ${intent.name}: +${eff.value} Block</span>`;
-      }
-
-      if (eff.target === "all_heroes") {
-        const dmg = calculateDamage(enemy, null, eff);
-        return `<span class="text-rose-300 font-bold">&#9876; ${intent.name}: ${dmg} DMG to ALL Heroes</span>`;
-      }
-
-      // Single target hero
-      let targetHero = state.heroes.find((h) => h.uid === intent.targetUid && h.hp > 0);
-      const taunter = state.heroes.find((h) => h.hp > 0 && h.statuses.taunt > 0);
-      if (taunter) targetHero = taunter;
-      if (!targetHero) targetHero = state.heroes.find((h) => h.hp > 0);
-
-      const dmg = calculateDamage(enemy, targetHero, eff);
-      const hasPoison = intent.effects.some((e) => e.status === "poison");
-      return `<span class="text-rose-300 font-bold">&#9876; ${intent.name}: ${dmg} DMG${hasPoison ? " + 2 Poison" : ""} &rarr; ${targetHero ? targetHero.name : "?"}</span>`;
-    }
-
-    function renderEnemies() {
-      const container = document.getElementById("enemies-container");
-      const pendingSkillData = state.pendingSkill ? getSkillData(state.pendingSkill.skillId) : null;
-      const isSelectingEnemy = pendingSkillData?.target === "single_enemy";
-
-      container.innerHTML = state.enemies
-        .map((enemy) => {
-          const isDead = enemy.hp <= 0;
-          const hpPct = Math.max(0, Math.round((enemy.hp / enemy.maxHp) * 100));
-          const validTargetClass = isSelectingEnemy && !isDead ? "valid-target-enemy" : "";
-
-          return `
-            <div id="card-${enemy.uid}" onclick="onUnitClick('${enemy.uid}', 'enemy')" class="fantasy-panel rounded-xl p-3.5 relative flex flex-col gap-2 transition-all ${validTargetClass} ${isDead ? "opacity-40 grayscale" : ""}">
-              <!-- Telegraphed Intent Banner -->
-              <div class="rounded-lg bg-slate-950/80 border border-slate-700/80 px-2.5 py-1.5 text-xs flex items-center justify-between">
-                <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold mr-2">Intent</span>
-                <div class="truncate">${formatIntentDisplay(enemy)}</div>
-              </div>
-
-              <!-- Main Info -->
-              <div class="flex items-center gap-3">
-                <div class="w-13 h-13 p-1.5 rounded-xl bg-slate-900/90 border border-slate-700 flex items-center justify-center shrink-0">
-                  ${getUnitSVG(enemy.enemyId)}
-                </div>
-                <div class="flex-1 min-w-0">
-                  <div class="flex items-center justify-between gap-2">
-                    <h3 class="font-fantasy text-base font-bold text-slate-100 truncate">${enemy.name}</h3>
-                    ${enemy.block > 0 ? `<span class="px-2 py-0.5 rounded-md bg-sky-500/20 border border-sky-400/60 text-sky-300 text-xs font-bold shrink-0">&#128737; ${enemy.block}</span>` : ""}
-                  </div>
-                  <!-- HP Bar -->
-                  <div class="mt-1.5">
-                    <div class="flex justify-between text-[11px] font-semibold mb-0.5">
-                      <span class="text-slate-400">HP</span>
-                      <span class="text-rose-200">${enemy.hp} / ${enemy.maxHp}</span>
-                    </div>
-                    <div class="h-2.5 w-full bg-slate-950 rounded-full overflow-hidden border border-slate-800">
-                      <div class="h-full bg-gradient-to-r from-rose-700 to-rose-500 transition-all duration-300" style="width: ${hpPct}%"></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Statuses -->
-              <div class="flex flex-wrap gap-1 min-h-[20px]">
-                ${renderStatusPills(enemy.statuses)}
-              </div>
-            </div>
-          `;
-        })
-        .join("");
-    }
-
-    function spawnPopup(unitUid, text, colorClass) {
-      const card = document.getElementById(`card-${unitUid}`);
-      if (!card) return;
-      const el = document.createElement("div");
-      el.className = `floating-popup text-base ${colorClass}`;
-      el.textContent = text;
-      card.appendChild(el);
-      setTimeout(() => el.remove(), 1100);
-    }
-
-    function triggerHitAnimation(unitUid) {
-      const card = document.getElementById(`card-${unitUid}`);
-      if (!card) return;
-      card.classList.remove("animate-hit", "hit-flash");
-      void card.offsetWidth;
-      card.classList.add("animate-hit", "hit-flash");
-      setTimeout(() => card.classList.remove("animate-hit", "hit-flash"), 380);
-    }
-
-    function triggerLunge(unitUid, dir) {
-      const card = document.getElementById(`card-${unitUid}`);
-      if (!card) return;
-      const cls = dir === "right" ? "animate-lunge-right" : "animate-lunge-left";
-      card.classList.remove(cls);
-      void card.offsetWidth;
-      card.classList.add(cls);
-      setTimeout(() => card.classList.remove(cls), 340);
-    }
-
-    function triggerScreenShake() {
-      const shell = document.getElementById("app-shell");
-      shell.classList.remove("animate-screen-shake");
-      void shell.offsetWidth;
-      shell.classList.add("animate-screen-shake");
-      setTimeout(() => shell.classList.remove("animate-screen-shake"), 360);
-    }
-
-    function logMsg(msg, colorClass = "text-slate-300") {
-      const log = document.getElementById("combat-log");
-      const entry = document.createElement("div");
-      entry.className = colorClass;
-      entry.textContent = `> ${msg}`;
-      log.appendChild(entry);
-      log.scrollTop = log.scrollHeight;
-    }
-
-    function clearLog() {
-      document.getElementById("combat-log").innerHTML = "";
-    }
-
-    /* ==========================================================================
-       9. PARTY SELECTOR MODAL
-       ========================================================================== */
-    function openPartyModal() {
-      tempPartySelection = [...selectedPartyIds];
-      renderPartySelector();
-      const modal = document.getElementById("party-modal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    }
-
-    function closePartyModal() {
-      const modal = document.getElementById("party-modal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    }
-
-    function closeEndgameAndOpenParty() {
-      document.getElementById("endgame-modal").classList.add("hidden");
-      document.getElementById("endgame-modal").classList.remove("flex");
-      openPartyModal();
-    }
-
-    function togglePartyClass(classId) {
-      const idx = tempPartySelection.indexOf(classId);
-      if (idx >= 0) {
-        tempPartySelection.splice(idx, 1);
-      } else if (tempPartySelection.length < 3) {
-        tempPartySelection.push(classId);
-      }
-      renderPartySelector();
-    }
-
-    function renderPartySelector() {
-      const grid = document.getElementById("party-selector-grid");
-      grid.innerHTML = GAME_DATA.classes.classes
-        .map((cls) => {
-          const isPicked = tempPartySelection.includes(cls.id);
-          const skills = cls.starting_skills.map((id) => getSkillData(id)?.name || id).join(", ");
-          return `
-            <button onclick="togglePartyClass('${cls.id}')" class="text-left p-3 rounded-xl border transition-all ${
-              isPicked
-                ? "bg-amber-500/15 border-amber-400 ring-1 ring-amber-400"
-                : "bg-slate-900/80 border-slate-700 hover:border-slate-500"
-            }">
-              <div class="flex items-center justify-between mb-2">
-                <div class="flex items-center gap-2">
-                  ${getUnitSVG(cls.id)}
-                  <div>
-                    <div class="font-fantasy text-sm font-bold text-slate-100">${cls.name}</div>
-                    <div class="text-[11px] text-emerald-400 font-semibold">${cls.max_hp} HP</div>
-                  </div>
-                </div>
-                <span class="w-5 h-5 rounded-full border flex items-center justify-center text-xs font-bold ${
-                  isPicked ? "bg-amber-400 text-slate-950 border-amber-300" : "border-slate-600 text-transparent"
-                }">&#10003;</span>
-              </div>
-              <p class="text-[11px] text-slate-300 mb-1"><span class="text-slate-500 font-semibold">Skills:</span> ${skills}</p>
-              <p class="text-[10px] text-amber-200/80 leading-snug"><span class="text-amber-400 font-bold">Passive:</span> ${cls.passive_desc}</p>
-            </button>
-          `;
-        })
-        .join("");
-
-      document.getElementById("party-selection-status").textContent = `Selected: ${tempPartySelection.length} / 3`;
-      document.getElementById("confirm-party-btn").disabled = tempPartySelection.length !== 3;
-    }
-
-    function confirmPartySelection() {
-      if (tempPartySelection.length !== 3) return;
-      selectedPartyIds = [...tempPartySelection];
-      closePartyModal();
-      initCombat();
-    }
-
-    /* ==========================================================================
-       10. JSON DATA INSPECTOR MODAL
-       ========================================================================== */
-    function openJsonModal() {
-      document.getElementById("json-error").classList.add("hidden");
-      switchJsonTab(activeJsonTab);
-      const modal = document.getElementById("json-modal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    }
-
-    function closeJsonModal() {
-      const modal = document.getElementById("json-modal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    }
-
-    function switchJsonTab(tab) {
-      activeJsonTab = tab;
-      ["classes", "skills", "enemies"].forEach((t) => {
-        const btn = document.getElementById(`tab-${t}`);
-        if (t === tab) {
-          btn.className = "json-tab px-3 py-1.5 rounded-lg text-xs font-bold border bg-indigo-600/30 border-indigo-400 text-indigo-200 transition";
-        } else {
-          btn.className = "json-tab px-3 py-1.5 rounded-lg text-xs font-bold border bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200 transition";
-        }
-      });
-      document.getElementById("json-editor").value = JSON.stringify(GAME_DATA[tab], null, 2);
-      document.getElementById("json-error").classList.add("hidden");
-    }
-
-    function applyJsonEdits() {
-      const errBox = document.getElementById("json-error");
-      try {
-        const parsed = JSON.parse(document.getElementById("json-editor").value);
-        if (!parsed[activeJsonTab] || !Array.isArray(parsed[activeJsonTab])) {
-          throw new Error(`Root object must contain a "${activeJsonTab}" array.`);
-        }
-        GAME_DATA[activeJsonTab] = parsed;
-        errBox.classList.add("hidden");
-        closeJsonModal();
-        initCombat();
-      } catch (err) {
-        errBox.textContent = `JSON Error: ${err.message}`;
-        errBox.classList.remove("hidden");
-      }
-    }
-
-    function resetJsonDefaults() {
-      GAME_DATA = {
-        classes: structuredClone(CLASSES_JSON),
-        skills: structuredClone(SKILLS_JSON),
-        enemies: structuredClone(ENEMIES_JSON)
-      };
-      switchJsonTab(activeJsonTab);
-    }
-
-    function restartCombat() {
-      initCombat();
-    }
-
-    // Boot encounter on page load
-    window.onload = () => {
-      initCombat();
-    };
-  </script>
+  <script src="./engine.js"></script>
 </body>
 </html>
-```

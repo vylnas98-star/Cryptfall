@@ -1,0 +1,94 @@
+{
+  "default_party": ["fighter", "wizard", "necromancer"],
+  "classes": [
+    {
+      "id": "fighter",
+      "name": "Fighter",
+      "title": "Iron Vanguard",
+      "max_hp": 45,
+      "skills": ["shield_bash", "iron_wall"],
+      "passive": {
+        "name": "Spiked Bulwark",
+        "trigger": "on_block_gained",
+        "description": "Whenever Fighter gains Block, deal 2 damage to a random enemy.",
+        "effect": {
+          "type": "damage",
+          "target": "random_enemy",
+          "value": 2
+        }
+      }
+    },
+    {
+      "id": "rogue",
+      "name": "Rogue",
+      "title": "Nightblade",
+      "max_hp": 30,
+      "skills": ["venom_shiv", "backstab"],
+      "passive": {
+        "name": "Blood Momentum",
+        "trigger": "on_kill",
+        "description": "Whenever Rogue kills an enemy, the party gains +1 AP.",
+        "effect": {
+          "type": "gain_ap",
+          "target": "party",
+          "value": 1
+        }
+      }
+    },
+    {
+      "id": "wizard",
+      "name": "Wizard",
+      "title": "Cinder Savant",
+      "max_hp": 26,
+      "skills": ["firebolt", "arcane_detonation"],
+      "passive": {
+        "name": "Kindled Cinders",
+        "trigger": "on_status_applied",
+        "description": "Whenever Wizard applies a status, apply 1 extra Burn to the same target.",
+        "effect": {
+          "type": "apply_status",
+          "target": "same_target",
+          "status": "burn",
+          "value": 1
+        }
+      }
+    },
+    {
+      "id": "cleric",
+      "name": "Cleric",
+      "title": "Dawn Templar",
+      "max_hp": 34,
+      "skills": ["radiant_mend", "smite"],
+      "passive": {
+        "name": "Aegis of Grace",
+        "trigger": "on_overheal",
+        "description": "Convert any overheal amount into Block on the healed target.",
+        "effect": {
+          "type": "block",
+          "target": "same_target",
+          "value": "overheal"
+        }
+      }
+    },
+    {
+      "id": "necromancer",
+      "name": "Necromancer",
+      "title": "Crypt Binder",
+      "max_hp": 28,
+      "skills": ["raise_skeleton", "bone_shatter"],
+      "passive": {
+        "name": "Grave Harvest",
+        "trigger": "on_any_death",
+        "description": "Whenever any combatant dies, summon a Skeleton (max 3).",
+        "effect": {
+          "type": "summon",
+          "target": "self",
+          "unit": "skeleton",
+          "name": "Skeleton",
+          "attack": 4,
+          "max_count": 3
+        }
+      }
+    }
+  ]
+}
