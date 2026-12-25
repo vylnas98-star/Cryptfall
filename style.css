@@ -1621,6 +1621,191 @@ button:disabled {
 .outcome-actions { justify-content: center; }
 
 /* ============================================================================
+   TAG-BASED ABILITY EVOLUTIONS, RESISTANCES & SKILL VARIANTS
+   ============================================================================ */
+
+.habit-tag-pill {
+  font-family: var(--font-mono);
+  font-size: 0.61rem;
+  font-weight: 600;
+  color: hsl(38, 72%, 74%);
+  background: hsla(38, 62%, 56%, 0.12);
+  border: 1px solid hsla(38, 62%, 56%, 0.34);
+  border-radius: 4px;
+  padding: 0 5px;
+}
+
+.resist-pill {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: hsl(204, 72%, 78%);
+  background: var(--accent-steel-soft);
+  border: 1px solid hsla(204, 55%, 62%, 0.45);
+  border-radius: 4px;
+  padding: 0 5px;
+}
+
+.skill-card-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.skill-btn {
+  flex: 1;
+}
+
+.skill-btn.is-evolved-variant {
+  border-color: hsla(38, 74%, 64%, 0.58);
+  background: linear-gradient(180deg, hsla(38, 62%, 52%, 0.14) 0%, var(--surface-3) 100%);
+}
+
+.variant-star {
+  color: var(--accent-bronze-strong);
+  margin-left: 3px;
+}
+
+.skill-tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.skill-tag-chip {
+  font-family: var(--font-mono);
+  font-size: 0.59rem;
+  font-weight: 600;
+  text-transform: lowercase;
+  color: var(--text-secondary);
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+.variant-toggle-btn {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 600;
+  color: var(--accent-bronze-strong);
+  background: var(--surface-inset);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 3px 8px;
+  text-align: center;
+}
+
+.variant-toggle-btn:hover {
+  background: var(--accent-bronze-soft);
+}
+
+.evolution-habits-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.72rem;
+}
+
+.habits-label {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  font-size: 0.65rem;
+}
+
+.evolution-card-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.rarity-badge {
+  font-family: var(--font-mono);
+  font-size: 0.63rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+
+.rarity-badge-common {
+  background: hsla(220, 14%, 38%, 0.25);
+  border-color: hsla(220, 16%, 55%, 0.45);
+  color: hsl(220, 18%, 80%);
+}
+
+.rarity-badge-uncommon {
+  background: var(--accent-moss-soft);
+  border-color: hsla(152, 48%, 54%, 0.5);
+  color: hsl(152, 62%, 74%);
+}
+
+.rarity-badge-rare {
+  background: var(--accent-steel-soft);
+  border-color: hsla(204, 58%, 64%, 0.55);
+  color: hsl(204, 82%, 78%);
+}
+
+.rarity-badge-epic {
+  background: var(--accent-ember-soft);
+  border-color: hsla(24, 86%, 62%, 0.65);
+  color: hsl(32, 96%, 78%);
+}
+
+.evolution-choice-card.rarity-uncommon {
+  border-color: hsla(152, 48%, 54%, 0.35);
+}
+
+.evolution-choice-card.rarity-rare {
+  border-color: hsla(204, 58%, 64%, 0.45);
+}
+
+.evolution-choice-card.rarity-epic {
+  border-color: hsla(28, 86%, 60%, 0.6);
+  background: linear-gradient(180deg, hsla(24, 72%, 34%, 0.18) 0%, var(--surface-1) 65%);
+}
+
+.evolution-category {
+  font-family: var(--font-mono);
+  font-size: 0.63rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.evolution-reason {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: hsl(168, 45%, 74%);
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 4px 7px;
+}
+
+/* Mobile-First Ergonomics: Command Bar directly below Canvas on phones (< 960px) */
+@media (max-width: 959px) {
+  .top-bar { order: 1; }
+  .run-status-strip { order: 2; }
+  .crawler-stage { display: contents; }
+  .canvas-stage-panel { order: 3; }
+  .action-bar { order: 4; }
+  .tactical-sidebar { order: 5; }
+  .log-panel { order: 6; }
+}
+
+/* ============================================================================
    RESPONSIVE BREAKPOINTS
    ============================================================================ */
 
@@ -1637,7 +1822,7 @@ button:disabled {
   .explore-controls-row { flex-direction: row; align-items: center; justify-content: space-between; }
 
   .skills-grid { grid-template-columns: repeat(2, 1fr); }
-  .evolution-choices-grid { grid-template-columns: repeat(2, 1fr); }
+  .evolution-choices-grid { grid-template-columns: repeat(3, 1fr); }
   .party-classes-grid { grid-template-columns: repeat(2, 1fr); }
   .reward-relics-grid { grid-template-columns: repeat(3, 1fr); }
 }
@@ -1659,6 +1844,7 @@ button:disabled {
   }
 
   .crawler-stage {
+    display: grid;
     grid-template-columns: 7.5fr 4.5fr;
     align-items: stretch;
   }

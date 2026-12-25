@@ -20,7 +20,7 @@
       "id": "ach_pyromania",
       "trigger": "on_detonate",
       "title": "NEW ACHIEVEMENT! Fire Code Violation",
-      "description": "Detonating Burn indoors voids the catacombs' fire insurance. The audience loves it.",
+      "description": "Detonating Burn indoors voids the catacombs' fire insurance. Rarer Fire evolutions are now weighted higher!",
       "xp_bonus": 15,
       "viewers_bonus": 340
     },
@@ -41,12 +41,52 @@
       "viewers_bonus": 260
     },
     {
-      "id": "ach_class_evolved",
-      "trigger": "on_class_evolved",
-      "title": "NEW ACHIEVEMENT! Mid-Season Rebrand",
-      "description": "A crawler unlocked a Tier-2 specialization! Merchandising is already printing shirts.",
+      "id": "ach_ability_evolved",
+      "trigger": "on_ability_evolved",
+      "title": "NEW ACHIEVEMENT! Organic Synergy",
+      "description": "Your combat habits forged a new ability evolution! Producers love an unscripted build.",
       "xp_bonus": 15,
       "viewers_bonus": 420
+    },
+    {
+      "id": "ach_resist_breaker",
+      "trigger": "on_kill_resistant",
+      "title": "NEW ACHIEVEMENT! Brute-Force Thermodynamics",
+      "description": "Killed a resistant enemy using its own resisted damage type! Piercing evolutions just entered your draft pool.",
+      "xp_bonus": 20,
+      "viewers_bonus": 550
+    },
+    {
+      "id": "ach_iron_bastion",
+      "trigger": "on_block_milestone",
+      "title": "NEW ACHIEVEMENT! Human Sandbag",
+      "description": "Absorbed 35+ damage with Block. Rare defensive evolutions are now weighted higher!",
+      "xp_bonus": 15,
+      "viewers_bonus": 320
+    },
+    {
+      "id": "ach_overheal_shield",
+      "trigger": "on_overheal_milestone",
+      "title": "NEW ACHIEVEMENT! Aggressive Wellness",
+      "description": "Converted 15+ overheal into shields. Rare support evolutions are now weighted higher!",
+      "xp_bonus": 15,
+      "viewers_bonus": 320
+    },
+    {
+      "id": "ach_skeleton_crew",
+      "trigger": "on_summon_kills_milestone",
+      "title": "NEW ACHIEVEMENT! Skeleton Crew",
+      "description": "Your summoned pets scored 3+ kills. Rare necromantic evolutions are now weighted higher!",
+      "xp_bonus": 15,
+      "viewers_bonus": 350
+    },
+    {
+      "id": "ach_executioner",
+      "trigger": "on_kills_milestone",
+      "title": "NEW ACHIEVEMENT! Highlight Reel",
+      "description": "A single crawler racked up 4+ kills. Rare execution evolutions are now weighted higher!",
+      "xp_bonus": 15,
+      "viewers_bonus": 360
     },
     {
       "id": "ach_boss_slayer",

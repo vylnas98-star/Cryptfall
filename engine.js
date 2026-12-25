@@ -65,10 +65,17 @@ const gameData = {
   defaultParty: [],
   minPartySize: 1,
   maxPartySize: 3,
-  levelThresholds: [0, 35, 90, 165],
+  levelThresholds: [0, 55, 130, 220],
   evolutionLevel: 2,
-  levelUpHpBonus: 4,
+  levelUpHpBonus: 3,
+  skillsList: [],
   skillsById: new Map(),
+  variantToBaseSkillId: new Map(),
+  evolutionsList: [],
+  evolutionsById: new Map(),
+  rarityOrder: ["Epic", "Rare", "Uncommon", "Common"],
+  rarityWeights: { Epic: 3.0, Rare: 2.2, Uncommon: 1.5, Common: 0.9 },
+  achievementWeightMultiplier: 2.5,
   enemiesById: new Map(),
   relicsById: new Map(),
   relicsList: [],
@@ -107,6 +114,7 @@ const state = {
   inspectedRelicId: null,
   evolutionQueue: [],
   activeEvolutionHeroUid: null,
+  activeLevelUpChoices: [],
   // Combat State
   turn: 1,
   phase: "UPKEEP",
@@ -157,7 +165,8 @@ async function loadGameData() {
     "./data/relics.json",
     "./data/floors.json",
     "./data/sprites.json",
-    "./data/achievements.json"
+    "./data/achievements.json",
+    "./data/evolutions.json"
   ];
 
   const responses = await Promise.all(urls.map((u) => fetch(u)));
@@ -173,7 +182,8 @@ async function loadGameData() {
     relicsJson,
     floorsJson,
     spritesJson,
-    achievementsJson
+    achievementsJson,
+    evolutionsJson
   ] = await Promise.all(responses.map((res) => res.json()));
 
   gameData.classesList = classesJson.classes || [];
@@ -185,11 +195,30 @@ async function loadGameData() {
   ];
   gameData.minPartySize = Number(classesJson.min_party_size) || 1;
   gameData.maxPartySize = Number(classesJson.max_party_size) || 3;
-  gameData.levelThresholds = classesJson.level_thresholds || [0, 35, 90, 165];
+  gameData.levelThresholds = classesJson.level_thresholds || [0, 55, 130, 220];
   gameData.evolutionLevel = Number(classesJson.evolution_level) || 2;
-  gameData.levelUpHpBonus = Number(classesJson.level_up_hp_bonus) || 4;
+  gameData.levelUpHpBonus = Number(classesJson.level_up_hp_bonus) || 3;
 
-  gameData.skillsById = new Map((skillsJson.skills || []).map((s) => [s.id, s]));
+  gameData.skillsList = skillsJson.skills || [];
+  gameData.skillsById = new Map(gameData.skillsList.map((s) => [s.id, s]));
+  gameData.variantToBaseSkillId = new Map();
+  gameData.skillsList.forEach((s) => {
+    if (s.variant?.variant_id) {
+      gameData.variantToBaseSkillId.set(s.variant.variant_id, s.id);
+    }
+  });
+
+  gameData.evolutionsList = evolutionsJson.evolutions || [];
+  gameData.evolutionsById = new Map(gameData.evolutionsList.map((e) => [e.id, e]));
+  gameData.rarityOrder = evolutionsJson.rarity_order || ["Epic", "Rare", "Uncommon", "Common"];
+  gameData.rarityWeights = evolutionsJson.rarity_weights || {
+    Epic: 3.0,
+    Rare: 2.2,
+    Uncommon: 1.5,
+    Common: 0.9
+  };
+  gameData.achievementWeightMultiplier = Number(evolutionsJson.achievement_weight_multiplier) || 2.5;
+
   gameData.enemiesById = new Map((enemiesJson.enemies || []).map((e) => [e.id, e]));
   gameData.relicsList = relicsJson.relics || [];
   gameData.relicsById = new Map(gameData.relicsList.map((r) => [r.id, r]));
@@ -421,6 +450,7 @@ function startNewRun() {
   state.inspectedRelicId = null;
   state.evolutionQueue = [];
   state.activeEvolutionHeroUid = null;
+  state.activeLevelUpChoices = [];
   state.minions = [];
   state.enemies = [];
   state.pendingSkill = null;
@@ -457,7 +487,6 @@ function startNewRun() {
       baseName: cls.name,
       name: cls.name,
       title: cls.title || "",
-      evolutionId: null,
       spriteId: cls.id,
       level: 1,
       xp: 0,
@@ -470,6 +499,21 @@ function startNewRun() {
       skills: [...cls.skills],
       cooldowns,
       passive: cls.passive,
+      tracker: {
+        tags: {},
+        milestones: {
+          kills: 0,
+          damage_blocked: 0,
+          overheal_converted: 0,
+          burn_detonated: 0,
+          summon_kills: 0,
+          kill_resistant_enemy: 0
+        }
+      },
+      unlockedVariants: {},
+      activeVariants: {},
+      claimedEvolutions: [],
+      skillModifiers: [],
       x: pos.x,
       y: pos.y
     };
@@ -751,6 +795,7 @@ function enterGridCombat(encounter) {
       maxHp: tmpl.max_hp,
       xpReward: Number(tmpl.xp_reward) || 20,
       moveRange: Number(tmpl.move_range) || 3,
+      resistances: Array.isArray(tmpl.resistances) ? [...tmpl.resistances] : [],
       block: 0,
       gainedBlockThisPhase: false,
       statuses: {},
@@ -818,7 +863,7 @@ function enterGridCombat(encounter) {
 }
 
 /* ============================================================================
-   5. XP, LEVELING, BRANCHING CLASS EVOLUTION & SYSTEM AI ACHIEVEMENTS
+   5. SKILL VARIANT INTERPRETER, TAG-BASED ABILITY EVOLUTIONS & SYSTEM AI
    ============================================================================ */
 
 function addViewers(delta) {
@@ -827,6 +872,583 @@ function addViewers(delta) {
 
 function getNextLevelThreshold(level) {
   return gameData.levelThresholds[level] || null;
+}
+
+function cloneSkill(skill) {
+  return {
+    ...skill,
+    tags: Array.isArray(skill.tags) ? [...skill.tags] : [],
+    effects: Array.isArray(skill.effects) ? skill.effects.map((e) => ({ ...e })) : []
+  };
+}
+
+function applySkillModificationOp(skill, mod) {
+  if (!skill || !mod || !mod.op) return;
+  switch (mod.op) {
+    case "modify_damage": {
+      skill.effects.forEach((eff) => {
+        if (eff.type !== "damage") return;
+        if (typeof mod.delta === "number") {
+          eff.value = Math.max(1, (Number(eff.value) || 0) + mod.delta);
+        }
+        if (typeof mod.bonus_multiplier === "number") {
+          eff.bonus_multiplier = mod.bonus_multiplier;
+        }
+        if (typeof mod.pierce_resist === "number") {
+          eff.pierce_resist = Math.max(Number(eff.pierce_resist) || 0, mod.pierce_resist);
+        }
+        if (mod.bypass_block) {
+          eff.bypass_block = true;
+        }
+      });
+      break;
+    }
+
+    case "modify_cooldown": {
+      const minVal = typeof mod.min === "number" ? mod.min : 0;
+      skill.cooldown = Math.max(minVal, (Number(skill.cooldown) || 0) + (Number(mod.delta) || 0));
+      break;
+    }
+
+    case "modify_ap_cost": {
+      const minVal = typeof mod.min === "number" ? mod.min : 0;
+      skill.ap_cost = Math.max(minVal, (Number(skill.ap_cost) || 1) + (Number(mod.delta) || 0));
+      break;
+    }
+
+    case "modify_range": {
+      const delta = Number(mod.delta) || 0;
+      skill.range = Math.max(0, (Number(skill.range) || 0) + delta);
+      if (typeof skill.max_range === "number") {
+        skill.max_range = Math.max(0, skill.max_range + delta);
+      }
+      break;
+    }
+
+    case "modify_target": {
+      if (mod.target) skill.target = mod.target;
+      if (typeof mod.range === "number") {
+        skill.range = mod.range;
+        skill.max_range = mod.range;
+      }
+      if (typeof mod.aoe_radius === "number") {
+        skill.aoe_radius = mod.aoe_radius;
+      }
+      break;
+    }
+
+    case "modify_effect": {
+      skill.effects.forEach((eff) => {
+        if (eff.type !== mod.effect_type) return;
+        if (typeof eff.value === "number" && typeof mod.delta === "number") {
+          eff.value = Math.max(1, eff.value + mod.delta);
+        }
+      });
+      break;
+    }
+
+    case "modify_dot": {
+      skill.effects.forEach((eff) => {
+        if (mod.status && eff.status !== mod.status) return;
+        if (eff.type === "detonate_status" && typeof mod.damage_per_stack === "number") {
+          eff.damage_per_stack = mod.damage_per_stack;
+        } else if (eff.type === "apply_status" && typeof mod.delta === "number") {
+          eff.value = Math.max(1, (Number(eff.value) || 0) + mod.delta);
+        }
+      });
+      break;
+    }
+
+    case "modify_summon": {
+      skill.effects.forEach((eff) => {
+        if (eff.type !== "summon") return;
+        if (mod.unit) eff.unit = mod.unit;
+        if (mod.name) eff.name = mod.name;
+        if (typeof mod.attack === "number") eff.attack = mod.attack;
+        if (typeof mod.attack_range === "number") eff.attack_range = mod.attack_range;
+        if (mod.ai_behavior) eff.ai_behavior = mod.ai_behavior;
+      });
+      break;
+    }
+
+    case "add_effect": {
+      if (mod.effect) {
+        skill.effects.push({ ...mod.effect });
+      }
+      break;
+    }
+
+    case "remove_effect": {
+      skill.effects = skill.effects.filter((eff) => {
+        if (eff.type !== mod.effect_type) return true;
+        if (mod.status && eff.status !== mod.status) return true;
+        return false;
+      });
+      break;
+    }
+
+    case "add_tag": {
+      if (mod.tag && !skill.tags.includes(mod.tag)) {
+        skill.tags.push(mod.tag);
+      }
+      break;
+    }
+  }
+}
+
+function getEffectiveSkill(hero, skillId) {
+  const baseSkill = gameData.skillsById.get(skillId);
+  if (!baseSkill) return null;
+
+  const effective = cloneSkill(baseSkill);
+  effective.baseId = baseSkill.id;
+  effective.baseName = baseSkill.name;
+  effective.isVariant = false;
+  effective.modifierNotes = [];
+
+  if (hero && hero.activeVariants?.[skillId] && baseSkill.variant) {
+    effective.isVariant = true;
+    effective.variantId = baseSkill.variant.variant_id;
+    effective.name = baseSkill.variant.variant_name;
+    effective.description = baseSkill.variant.tradeoff_summary || baseSkill.description;
+    (baseSkill.variant.modifications || []).forEach((mod) => applySkillModificationOp(effective, mod));
+  }
+
+  if (hero && Array.isArray(hero.skillModifiers)) {
+    hero.skillModifiers.forEach((mod) => {
+      if (mod.skillId === skillId) {
+        applySkillModificationOp(effective, mod);
+        if (mod.note) effective.modifierNotes.push(mod.note);
+      }
+    });
+  }
+
+  if (effective.modifierNotes.length > 0) {
+    effective.description = `${effective.description} [${effective.modifierNotes.join(", ")}]`;
+  }
+
+  return effective;
+}
+
+function recordSkillTags(hero, skill) {
+  if (!hero?.tracker || !skill?.tags) return;
+  skill.tags.forEach((tag) => {
+    hero.tracker.tags[tag] = (hero.tracker.tags[tag] || 0) + 1;
+  });
+}
+
+function checkHeroVariantMilestones(hero) {
+  if (!hero?.tracker) return;
+  hero.skills.forEach((skillId) => {
+    const base = gameData.skillsById.get(skillId);
+    const variant = base?.variant;
+    if (!variant?.unlock_milestone) return;
+    if (hero.unlockedVariants[skillId]) return;
+
+    const { milestone, threshold } = variant.unlock_milestone;
+    const currentVal = hero.tracker.milestones[milestone] || 0;
+    if (currentVal >= threshold) {
+      hero.unlockedVariants[skillId] = variant.variant_id;
+      appendLog(
+        `[Variant Unlocked] ${hero.name} unlocked ${base.name} → ${variant.variant_name} (${milestone}: ${currentVal}/${threshold})! Toggle it on the skill card or evolve on level-up.`,
+        "relic"
+      );
+      window.IsoRenderer?.spawnFloater(hero.x, hero.y, `Variant: ${variant.variant_name}`, "#f6cf78");
+    }
+  });
+}
+
+function toggleHeroSkillVariant(heroUid, skillId) {
+  const hero = state.heroes.find((h) => h.uid === heroUid);
+  if (!hero || !hero.unlockedVariants?.[skillId]) return;
+  hero.activeVariants[skillId] = !hero.activeVariants[skillId];
+  const eff = getEffectiveSkill(hero, skillId);
+  appendLog(
+    `${hero.name} switched skill to ${eff.name}${hero.activeVariants[skillId] ? " (Evolved Variant)" : " (Base)"}.`,
+    "skill"
+  );
+  state.pendingSkill = null;
+  renderAll();
+}
+
+function meetsRequirementBlock(hero, req) {
+  if (!req || Object.keys(req).length === 0) return true;
+  if (req.tags) {
+    for (const [tag, minCount] of Object.entries(req.tags)) {
+      if ((hero.tracker?.tags?.[tag] || 0) < minCount) return false;
+    }
+  }
+  if (req.milestones) {
+    for (const [ms, minCount] of Object.entries(req.milestones)) {
+      if ((hero.tracker?.milestones?.[ms] || 0) < minCount) return false;
+    }
+  }
+  return true;
+}
+
+function getHeroTopTags(hero, limit = 3) {
+  const entries = Object.entries(hero.tracker?.tags || {}).filter(([, count]) => count > 0);
+  entries.sort((a, b) => b[1] - a[1]);
+  return entries.slice(0, limit);
+}
+
+function computeTagAffinity(hero, tags = []) {
+  let total = 0;
+  (tags || []).forEach((tag) => {
+    total += hero.tracker?.tags?.[tag] || 0;
+  });
+  return total;
+}
+
+function getMatchingAchievementNames(achievementIds = []) {
+  const names = [];
+  (achievementIds || []).forEach((id) => {
+    if (state.unlockedAchievements.has(id)) {
+      const ach = gameData.achievements.find((a) => a.id === id);
+      names.push(ach ? ach.title.replace(/^NEW ACHIEVEMENT!\s*/i, "") : id);
+    }
+  });
+  return names;
+}
+
+function pickWeightedChoice(pool) {
+  if (pool.length === 0) return null;
+  const totalWeight = pool.reduce((sum, item) => sum + Math.max(0.05, item.weight), 0);
+  let roll = Math.random() * totalWeight;
+  for (let i = 0; i < pool.length; i += 1) {
+    roll -= Math.max(0.05, pool[i].weight);
+    if (roll <= 0) return pool.splice(i, 1)[0];
+  }
+  return pool.pop();
+}
+
+function generateLevelUpChoices(hero) {
+  const evolutionPool = [];
+  const newSkillPool = [];
+  const fallbackPool = [];
+  const coveredVariants = new Set();
+
+  // 1. Eligible tag/milestone evolutions from data/evolutions.json
+  gameData.evolutionsList.forEach((evo) => {
+    if (hero.claimedEvolutions.includes(evo.id)) return;
+    if (evo.allowed_base !== "any" && evo.allowed_base !== hero.classId) return;
+
+    const primaryMet = meetsRequirementBlock(hero, evo.requires);
+    const altMet = evo.alt_requires ? meetsRequirementBlock(hero, evo.alt_requires) : false;
+    if (!primaryMet && !altMet) return;
+
+    const isFallback =
+      (!evo.requires || Object.keys(evo.requires).length === 0) && evo.rarity === "Common";
+
+    const evoTags = evo.tags || [];
+    const tagUses = computeTagAffinity(hero, evoTags);
+    const baseTagWeight = 1 + tagUses * 0.5;
+    const rarityMult = gameData.rarityWeights[evo.rarity] || 1.0;
+    const matchedAchs = getMatchingAchievementNames(evo.relevant_achievements);
+    const achMult = matchedAchs.length > 0 ? gameData.achievementWeightMultiplier : 1.0;
+
+    // Build readable reason pill
+    const reasonParts = [];
+    if (tagUses > 0) {
+      const topUsed = evoTags
+        .filter((t) => (hero.tracker?.tags?.[t] || 0) > 0)
+        .map((t) => `${t} ×${hero.tracker.tags[t]}`);
+      if (topUsed.length > 0) reasonParts.push(`Tags: ${topUsed.join(", ")}`);
+    }
+    if (matchedAchs.length > 0) {
+      reasonParts.push(`Achievement Boost: ${matchedAchs[0]}`);
+    } else if (altMet && !primaryMet) {
+      reasonParts.push("Unlocked by Resistance Kill");
+    }
+
+    const grantedSkill = evo.grants?.unlock_skill
+      ? gameData.skillsById.get(evo.grants.unlock_skill)
+      : null;
+    const variantBaseId = evo.grants?.unlock_variant
+      ? gameData.variantToBaseSkillId.get(evo.grants.unlock_variant)
+      : null;
+    const variantObj = variantBaseId ? gameData.skillsById.get(variantBaseId)?.variant : null;
+    if (evo.grants?.unlock_variant) coveredVariants.add(evo.grants.unlock_variant);
+
+    const choice = {
+      kind: "evolution",
+      id: evo.id,
+      evo,
+      name: evo.name,
+      rarity: evo.rarity || "Common",
+      categoryLabel: "Ability Evolution",
+      tags: evoTags,
+      description: evo.description,
+      reason: reasonParts.join(" • ") || (isFallback ? "Universal Upgrade" : "Habit-Matched Evolution"),
+      bonusChips: [
+        evo.grants?.hp_bonus ? `+${evo.grants.hp_bonus} Max HP` : null,
+        evo.grants?.move_bonus ? `+${evo.grants.move_bonus} Move` : null,
+        variantObj ? `Evolves → ${variantObj.variant_name}` : null,
+        grantedSkill && !hero.skills.includes(grantedSkill.id) ? `+Skill: ${grantedSkill.name}` : null
+      ].filter(Boolean),
+      weight: baseTagWeight * rarityMult * achMult
+    };
+
+    if (isFallback) {
+      fallbackPool.push(choice);
+    } else {
+      evolutionPool.push(choice);
+    }
+  });
+
+  // 2. Direct achievement/milestone-unlocked Skill Variants not already in an evolution card
+  hero.skills.forEach((skillId) => {
+    const base = gameData.skillsById.get(skillId);
+    const variant = base?.variant;
+    if (!variant || hero.activeVariants[skillId]) return;
+    if (coveredVariants.has(variant.variant_id)) return;
+
+    const ms = variant.unlock_milestone;
+    const isUnlocked =
+      Boolean(hero.unlockedVariants[skillId]) ||
+      (ms && (hero.tracker?.milestones?.[ms.milestone] || 0) >= ms.threshold);
+    if (!isUnlocked) return;
+
+    const tagUses = computeTagAffinity(hero, base.tags);
+    const isResistVariant = ms?.milestone === "kill_resistant_enemy";
+    const rarity = isResistVariant ? "Epic" : "Rare";
+    const rarityMult = gameData.rarityWeights[rarity] || 2.2;
+
+    evolutionPool.push({
+      kind: "variant_upgrade",
+      id: `var_${variant.variant_id}`,
+      baseSkillId: skillId,
+      variantId: variant.variant_id,
+      name: `${base.name} → ${variant.variant_name}`,
+      rarity,
+      categoryLabel: "Skill Variant Upgrade",
+      tags: base.tags || [],
+      description: variant.tradeoff_summary,
+      reason: `Unlocked by milestone (${ms.milestone.replace(/_/g, " ")})`,
+      bonusChips: [`Upgrades ${base.name}`, variant.variant_name],
+      weight: (1 + tagUses * 0.5) * rarityMult * gameData.achievementWeightMultiplier
+    });
+  });
+
+  // 3. Tag-weighted additional unowned abilities from data/skills.json
+  const heroOwnedTagSet = new Set();
+  hero.skills.forEach((sid) => {
+    const sk = gameData.skillsById.get(sid);
+    (sk?.tags || []).forEach((t) => heroOwnedTagSet.add(t));
+  });
+  Object.keys(hero.tracker?.tags || {}).forEach((t) => heroOwnedTagSet.add(t));
+
+  gameData.skillsList.forEach((sk) => {
+    if (hero.skills.includes(sk.id)) return;
+    const tagUses = computeTagAffinity(hero, sk.tags);
+    const sharesTag = (sk.tags || []).some((t) => heroOwnedTagSet.has(t));
+    if (!sharesTag && tagUses === 0) return;
+
+    const weight = 1 + tagUses * 0.5;
+    const rarity = tagUses >= 5 ? "Rare" : tagUses >= 2 ? "Uncommon" : "Common";
+    const matchedTags = (sk.tags || [])
+      .filter((t) => (hero.tracker?.tags?.[t] || 0) > 0)
+      .map((t) => `${t} ×${hero.tracker.tags[t]}`);
+
+    newSkillPool.push({
+      kind: "new_skill",
+      id: `skill_${sk.id}`,
+      skillId: sk.id,
+      name: sk.name,
+      rarity,
+      categoryLabel: "New Ability",
+      tags: sk.tags || [],
+      description: sk.description,
+      reason: matchedTags.length > 0 ? `Weighted by ${matchedTags.join(", ")}` : "Compatible Tag Synergy",
+      bonusChips: [`${sk.ap_cost} AP`, sk.range ? `Rng ${sk.range}` : TARGET_LABELS[sk.target] || sk.target],
+      weight
+    });
+  });
+
+  // Compose 3 distinct choices:
+  // Slot 1: Best weighted tag/achievement evolution (if eligible)
+  // Slot 2: Weighted new ability or second evolution
+  // Slot 3: Weighted pick from remaining evolutions + new skills + Common fallbacks (guarantees 3!)
+  const chosen = [];
+  const usedIds = new Set();
+
+  const tryPickFrom = (pool) => {
+    const filtered = pool.filter((c) => !usedIds.has(c.id));
+    if (filtered.length === 0) return false;
+    const pick = pickWeightedChoice(filtered);
+    if (!pick) return false;
+    usedIds.add(pick.id);
+    chosen.push(pick);
+    return true;
+  };
+
+  // Prioritize rarer evolutions first for slot 1 (sorted boost via rarity weights)
+  tryPickFrom(evolutionPool);
+  // Offer a tag-weighted new ability for slot 2 if available, otherwise another evolution
+  if (!tryPickFrom(newSkillPool)) {
+    tryPickFrom(evolutionPool);
+  }
+  // Fill remaining slots up to 3 from combined pool, then Common fallbacks
+  const combined = [...evolutionPool, ...newSkillPool];
+  while (chosen.length < 3 && combined.some((c) => !usedIds.has(c.id))) {
+    tryPickFrom(combined);
+  }
+  while (chosen.length < 3 && fallbackPool.some((c) => !usedIds.has(c.id))) {
+    tryPickFrom(fallbackPool);
+  }
+
+  // Final synthetic safety net if all fallbacks were somehow already claimed at high levels
+  let safetyIdx = 0;
+  while (chosen.length < 3) {
+    safetyIdx += 1;
+    chosen.push({
+      kind: "stat_upgrade",
+      id: `stat_boost_${hero.level}_${safetyIdx}`,
+      name: safetyIdx === 1 ? "Combat Mastery" : "Vanguard Stamina",
+      rarity: "Common",
+      categoryLabel: "Ability Upgrade",
+      tags: ["burst"],
+      description:
+        safetyIdx === 1
+          ? "Boost your primary attack skill by +2 damage and gain +3 Max HP."
+          : "Gain +6 Max HP and heal 6 HP immediately.",
+      reason: "Veteran Level Bonus",
+      bonusChips: safetyIdx === 1 ? ["+2 Skill DMG", "+3 Max HP"] : ["+6 Max HP"],
+      hpBonus: safetyIdx === 1 ? 3 : 6,
+      dmgDelta: safetyIdx === 1 ? 2 : 0
+    });
+  }
+
+  // Sort display order by rarity so Epic/Rare choices stand out at the left
+  const rarityRank = (r) => {
+    const i = gameData.rarityOrder.indexOf(r);
+    return i >= 0 ? i : 99;
+  };
+  chosen.sort((a, b) => rarityRank(a.rarity) - rarityRank(b.rarity));
+
+  return chosen;
+}
+
+function findMatchingOwnedSkillId(hero, matchTag) {
+  if (!hero || hero.skills.length === 0) return null;
+  if (matchTag === "any_damage") {
+    return (
+      hero.skills.find((sid) => {
+        const sk = getEffectiveSkill(hero, sid);
+        return sk?.effects?.some((e) => e.type === "damage");
+      }) || hero.skills[0]
+    );
+  }
+  if (matchTag === "any_ranged") {
+    return (
+      hero.skills.find((sid) => {
+        const sk = getEffectiveSkill(hero, sid);
+        return (sk?.range || 0) >= 1;
+      }) || hero.skills[0]
+    );
+  }
+  return (
+    hero.skills.find((sid) => {
+      const sk = getEffectiveSkill(hero, sid);
+      return sk?.tags?.includes(matchTag);
+    }) || hero.skills[0]
+  );
+}
+
+function applyLevelUpChoice(heroUid, choiceIndex) {
+  const hero = state.heroes.find((h) => h.uid === heroUid);
+  const choice = state.activeLevelUpChoices[choiceIndex];
+  if (!hero || !choice) return;
+
+  if (choice.kind === "evolution") {
+    const evo = choice.evo;
+    hero.claimedEvolutions.push(evo.id);
+
+    const grants = evo.grants || {};
+    if (grants.hp_bonus) {
+      hero.maxHp += Number(grants.hp_bonus);
+      hero.hp = Math.min(hero.maxHp, hero.hp + Number(grants.hp_bonus));
+    }
+    if (grants.move_bonus) {
+      hero.moveRange += Number(grants.move_bonus);
+    }
+
+    if (grants.unlock_variant) {
+      const baseId = gameData.variantToBaseSkillId.get(grants.unlock_variant);
+      if (baseId) {
+        if (!hero.skills.includes(baseId)) {
+          hero.skills.push(baseId);
+          hero.cooldowns[baseId] = 0;
+        }
+        hero.unlockedVariants[baseId] = grants.unlock_variant;
+        hero.activeVariants[baseId] = true;
+      }
+    }
+
+    if (grants.unlock_skill && !hero.skills.includes(grants.unlock_skill)) {
+      hero.skills.push(grants.unlock_skill);
+      hero.cooldowns[grants.unlock_skill] = 0;
+    }
+
+    if (grants.skill_modifier) {
+      const targetSkillId = findMatchingOwnedSkillId(hero, grants.skill_modifier.match_tag);
+      if (targetSkillId) {
+        const mod = { ...grants.skill_modifier, skillId: targetSkillId };
+        if (mod.op === "modify_damage") mod.note = `+${mod.delta} dmg`;
+        if (mod.op === "modify_cooldown") mod.note = `${mod.delta} CD`;
+        if (mod.op === "modify_range") mod.note = `+${mod.delta} Rng`;
+        hero.skillModifiers.push(mod);
+      }
+    }
+
+    appendLog(
+      `ABILITY EVOLVED [${evo.rarity}]! ${hero.name} claimed ${evo.name} — ${evo.description}`,
+      "relic"
+    );
+    window.IsoRenderer?.spawnFloater(hero.x, hero.y, `EVOLVED: ${evo.name}`, "#f6cf78");
+    triggerAchievement("on_ability_evolved");
+  } else if (choice.kind === "variant_upgrade") {
+    hero.unlockedVariants[choice.baseSkillId] = choice.variantId;
+    hero.activeVariants[choice.baseSkillId] = true;
+    const eff = getEffectiveSkill(hero, choice.baseSkillId);
+    appendLog(
+      `SKILL VARIANT ACTIVATED! ${hero.name} evolved ${eff.baseName} → ${eff.name}!`,
+      "relic"
+    );
+    window.IsoRenderer?.spawnFloater(hero.x, hero.y, `${eff.name}!`, "#f6cf78");
+    triggerAchievement("on_ability_evolved");
+  } else if (choice.kind === "new_skill") {
+    if (!hero.skills.includes(choice.skillId)) {
+      hero.skills.push(choice.skillId);
+      hero.cooldowns[choice.skillId] = 0;
+    }
+    appendLog(
+      `NEW ABILITY LEARNED! ${hero.name} learned ${choice.name} (${choice.reason}).`,
+      "skill"
+    );
+    window.IsoRenderer?.spawnFloater(hero.x, hero.y, `+${choice.name}`, "#a3d4cb");
+  } else if (choice.kind === "stat_upgrade") {
+    if (choice.hpBonus) {
+      hero.maxHp += choice.hpBonus;
+      hero.hp = Math.min(hero.maxHp, hero.hp + choice.hpBonus);
+    }
+    if (choice.dmgDelta) {
+      const targetSkillId = findMatchingOwnedSkillId(hero, "any_damage");
+      if (targetSkillId) {
+        hero.skillModifiers.push({
+          skillId: targetSkillId,
+          op: "modify_damage",
+          delta: choice.dmgDelta,
+          note: `+${choice.dmgDelta} dmg`
+        });
+      }
+    }
+    appendLog(`${hero.name} trained ${choice.name}: ${choice.description}`, "ap");
+  }
+
+  closeEvolutionModal();
+  renderAll();
+  processPendingEvolutionModal();
 }
 
 function awardPartyXp(amount, sourceLabel = "") {
@@ -849,21 +1471,13 @@ function awardPartyXp(amount, sourceLabel = "") {
       leveled = true;
 
       appendLog(
-        `LEVEL UP! ${hero.name} reaches Level ${hero.level} (+${gameData.levelUpHpBonus} Max HP)!`,
+        `LEVEL UP! ${hero.name} reaches Level ${hero.level} (+${gameData.levelUpHpBonus} Max HP) — 3 ability upgrades queued!`,
         "ap"
       );
       window.IsoRenderer?.spawnFloater(hero.x, hero.y, `LEVEL ${hero.level}!`, "#f6cf78");
 
-      if (
-        hero.level >= gameData.evolutionLevel &&
-        !hero.evolutionId &&
-        !state.evolutionQueue.includes(hero.uid)
-      ) {
-        const cls = gameData.classesById.get(hero.classId);
-        if (cls?.evolutions && cls.evolutions.length > 0) {
-          state.evolutionQueue.push(hero.uid);
-        }
-      }
+      // Queue a 3-choice tag-weighted ability upgrade / evolution draft on every level-up
+      state.evolutionQueue.push(hero.uid);
     }
 
     if (!leveled && hero.hp > 0 && sourceLabel) {
@@ -877,48 +1491,11 @@ function processPendingEvolutionModal() {
   if (state.evolutionQueue.length === 0) return;
   const nextUid = state.evolutionQueue.shift();
   const hero = state.heroes.find((h) => h.uid === nextUid);
-  if (!hero || hero.evolutionId) {
+  if (!hero) {
     processPendingEvolutionModal();
     return;
   }
   openEvolutionModal(hero);
-}
-
-function applyHeroEvolution(heroUid, evolutionId) {
-  const hero = state.heroes.find((h) => h.uid === heroUid);
-  if (!hero || hero.evolutionId) return;
-  const cls = gameData.classesById.get(hero.classId);
-  const evo = (cls?.evolutions || []).find((e) => e.id === evolutionId);
-  if (!evo) return;
-
-  hero.evolutionId = evo.id;
-  hero.spriteId = evo.id;
-  hero.name = evo.name;
-  hero.title = evo.title || hero.title;
-  hero.maxHp += Number(evo.hp_bonus) || 0;
-  hero.hp = Math.min(hero.maxHp, hero.hp + (Number(evo.hp_bonus) || 0));
-  hero.moveRange += Number(evo.move_bonus) || 0;
-
-  if (evo.unlock_skill && !hero.skills.includes(evo.unlock_skill)) {
-    hero.skills.push(evo.unlock_skill);
-    hero.cooldowns[evo.unlock_skill] = 0;
-  }
-
-  const newSkill = gameData.skillsById.get(evo.unlock_skill);
-  appendLog(
-    `CLASS EVOLVED! ${cls.name} promoted to ${evo.name} (+${evo.hp_bonus} HP, unlocked ${
-      newSkill ? newSkill.name : evo.unlock_skill
-    })!`,
-    "relic"
-  );
-  window.IsoRenderer?.spawnFloater(hero.x, hero.y, `EVOLVED: ${evo.name}`, "#f6cf78");
-
-  closeEvolutionModal();
-  triggerAchievement("on_class_evolved");
-  renderAll();
-
-  // Check if another party member also leveled up and awaits branching evolution
-  processPendingEvolutionModal();
 }
 
 function triggerAchievement(triggerName) {
@@ -975,14 +1552,23 @@ function getMinionBonusAttack(unitId = "skeleton") {
   for (const relic of state.relics) {
     if (relic.trigger !== "passive_modifier" || !relic.modifier) continue;
     if (relic.modifier.stat !== "minion_attack") continue;
-    if (relic.modifier.unit && relic.modifier.unit !== unitId) continue;
+    const isSkeletal = unitId === "skeleton" || unitId === "skeletal_archer";
+    if (relic.modifier.unit && relic.modifier.unit !== unitId && !(relic.modifier.unit === "skeleton" && isSkeletal)) {
+      continue;
+    }
     bonus += Number(relic.modifier.flat_bonus) || 0;
   }
   return bonus;
 }
 
+function getBaseSkeletonAttack() {
+  const sk = gameData.skillsById.get("raise_skeleton");
+  const summonEff = sk?.effects?.find((e) => e.type === "summon");
+  return Number(summonEff?.attack) || 5;
+}
+
 function getEffectiveMinionAttack(minion) {
-  return (Number(minion.attack) || 4) + getMinionBonusAttack(minion.unitId);
+  return (Number(minion.attack) || getBaseSkeletonAttack()) + getMinionBonusAttack(minion.unitId);
 }
 
 function triggerRelics(triggerName, context = {}) {
@@ -1114,7 +1700,7 @@ function resolveTargetUnit(source, target, effect) {
   return target;
 }
 
-function computeAttackDamage(source, target, effect) {
+function computeAttackDamageDetailed(source, target, effect) {
   let dmg = Number(effect.value) || 0;
 
   if (effect.bonus_if_target_has && target?.statuses) {
@@ -1135,7 +1721,28 @@ function computeAttackDamage(source, target, effect) {
     dmg = Math.floor(dmg * 1.5);
   }
 
-  return Math.max(0, Math.floor(dmg));
+  let wasResisted = false;
+  let piercedResist = false;
+  const dmgType = effect.damage_type || null;
+  if (dmgType && Array.isArray(target?.resistances) && target.resistances.includes(dmgType)) {
+    const pierce = Math.max(0, Math.min(1, Number(effect.pierce_resist) || 0));
+    if (pierce >= 1) {
+      piercedResist = true;
+    } else {
+      dmg = Math.floor(dmg * (0.75 + 0.25 * pierce));
+      wasResisted = true;
+    }
+  }
+
+  return {
+    damage: Math.max(0, Math.floor(dmg)),
+    wasResisted,
+    piercedResist
+  };
+}
+
+function computeAttackDamage(source, target, effect) {
+  return computeAttackDamageDetailed(source, target, effect).damage;
 }
 
 function inflictRawDamage(source, target, rawDamage, options = {}) {
@@ -1151,34 +1758,52 @@ function inflictRawDamage(source, target, rawDamage, options = {}) {
     remaining -= absorbed;
   }
 
+  if (absorbed > 0 && target.team === "hero" && target.tracker) {
+    target.tracker.milestones.damage_blocked += absorbed;
+    if (target.tracker.milestones.damage_blocked >= 35) {
+      triggerAchievement("on_block_milestone");
+    }
+    checkHeroVariantMilestones(target);
+  }
+
   const prevHp = target.hp;
   target.hp = Math.max(0, target.hp - remaining);
 
   window.IsoRenderer?.triggerHit(target.uid);
   if (remaining > 0) {
+    const tagText = options.piercedResist
+      ? `-${remaining} PIERCE!`
+      : options.wasResisted
+      ? `-${remaining} (Res)`
+      : `-${remaining}`;
     window.IsoRenderer?.spawnFloater(
       target.x,
       target.y,
-      `-${remaining}`,
-      options.color || (target.team === "hero" ? "#f28479" : "#f6cf78")
+      tagText,
+      options.color || (target.team === "hero" ? "#f28479" : options.piercedResist ? "#f2a65a" : "#f6cf78")
     );
   } else if (absorbed > 0) {
     window.IsoRenderer?.spawnFloater(target.x, target.y, "Blocked", "#7ec4f2");
   }
 
   const sourceLabel = options.label || source?.name || "Effect";
-  const blockSuffix = absorbed > 0 ? ` (${absorbed} blocked)` : "";
+  const notes = [];
+  if (absorbed > 0) notes.push(`${absorbed} blocked`);
+  if (options.bypassBlock && target.block > 0) notes.push("bypassed Block");
+  if (options.piercedResist) notes.push("pierced resistance!");
+  if (options.wasResisted) notes.push("resisted");
+  const noteSuffix = notes.length > 0 ? ` (${notes.join(", ")})` : "";
   appendLog(
-    `${sourceLabel} deals ${remaining} dmg to ${target.name}${blockSuffix}.`,
+    `${sourceLabel} deals ${remaining} dmg to ${target.name}${noteSuffix}.`,
     target.team === "hero" ? "enemy-hit" : "damage"
   );
 
   if (prevHp > 0 && target.hp === 0) {
-    handleUnitDeath(source, target);
+    handleUnitDeath(source, target, options.damageType || null);
   }
 }
 
-function handleUnitDeath(killer, victim) {
+function handleUnitDeath(killer, victim, damageType = null) {
   victim.block = 0;
   victim.statuses = {};
   appendLog(`${victim.name} falls!`, "death");
@@ -1194,6 +1819,31 @@ function handleUnitDeath(killer, victim) {
       awardPartyXp(victim.xpReward, victim.name);
     }
     triggerAchievement("on_first_kill");
+
+    if (killer?.team === "hero" && killer.tracker) {
+      killer.tracker.milestones.kills += 1;
+      if (killer.tracker.milestones.kills >= 4) {
+        triggerAchievement("on_kills_milestone");
+      }
+      if (damageType && Array.isArray(victim.resistances) && victim.resistances.includes(damageType)) {
+        killer.tracker.milestones.kill_resistant_enemy += 1;
+        appendLog(
+          `${killer.name} overcame ${victim.name}'s ${damageType.toUpperCase()} resistance with a killing blow!`,
+          "relic"
+        );
+        triggerAchievement("on_kill_resistant");
+      }
+      checkHeroVariantMilestones(killer);
+    } else if (killer?.team === "minion" && killer.ownerUid) {
+      const owner = state.heroes.find((h) => h.uid === killer.ownerUid);
+      if (owner?.tracker) {
+        owner.tracker.milestones.summon_kills += 1;
+        if (owner.tracker.milestones.summon_kills >= 3) {
+          triggerAchievement("on_summon_kills_milestone");
+        }
+        checkHeroVariantMilestones(owner);
+      }
+    }
   }
 
   if (state.suppressDeathTriggers) return;
@@ -1255,8 +1905,13 @@ function resolveEffect(source, target, effect) {
     case "damage": {
       if (!resolvedTarget || resolvedTarget.hp <= 0) return;
       state.lastEffectTarget = resolvedTarget;
-      const finalDamage = computeAttackDamage(source, resolvedTarget, effect);
-      inflictRawDamage(source, resolvedTarget, finalDamage);
+      const calc = computeAttackDamageDetailed(source, resolvedTarget, effect);
+      inflictRawDamage(source, resolvedTarget, calc.damage, {
+        bypassBlock: Boolean(effect.bypass_block),
+        damageType: effect.damage_type || null,
+        wasResisted: calc.wasResisted,
+        piercedResist: calc.piercedResist
+      });
       break;
     }
 
@@ -1313,6 +1968,13 @@ function resolveEffect(source, target, effect) {
       );
 
       if (overheal > 0 && source?.team === "hero") {
+        if (source.tracker) {
+          source.tracker.milestones.overheal_converted += overheal;
+          if (source.tracker.milestones.overheal_converted >= 15) {
+            triggerAchievement("on_overheal_milestone");
+          }
+          checkHeroVariantMilestones(source);
+        }
         triggerHeroPassive(source, "on_overheal", resolvedTarget);
       }
       break;
@@ -1356,6 +2018,11 @@ function resolveEffect(source, target, effect) {
       const meta = STATUS_DEFINITIONS[statusKey];
       const label = meta ? meta.label : statusKey;
 
+      if (statusKey === "burn" && source?.team === "hero" && source.tracker) {
+        source.tracker.milestones.burn_detonated += stacks;
+        checkHeroVariantMilestones(source);
+      }
+
       addViewers(160);
       triggerAchievement("on_detonate");
 
@@ -1365,15 +2032,58 @@ function resolveEffect(source, target, effect) {
       );
       inflictRawDamage(source, resolvedTarget, detonateDamage, {
         label: `${label} Detonation`,
+        damageType: statusKey === "burn" ? "fire" : null,
         color: "#f28444"
       });
+      break;
+    }
+
+    case "displace": {
+      if (!resolvedTarget || resolvedTarget.hp <= 0 || !source) return;
+      const dist = Math.max(1, Math.floor(Number(effect.distance) || 1));
+      const rawDx = resolvedTarget.x - source.x;
+      const rawDy = resolvedTarget.y - source.y;
+      let stepX = 0;
+      let stepY = 0;
+      if (Math.abs(rawDx) >= Math.abs(rawDy)) {
+        stepX = rawDx >= 0 ? 1 : -1;
+      } else {
+        stepY = rawDy >= 0 ? 1 : -1;
+      }
+      if (effect.mode === "pull") {
+        stepX = -stepX;
+        stepY = -stepY;
+      }
+
+      let collided = false;
+      for (let i = 0; i < dist; i += 1) {
+        const nx = resolvedTarget.x + stepX;
+        const ny = resolvedTarget.y + stepY;
+        if (!isTileWalkable(nx, ny) || isTileOccupied(nx, ny, resolvedTarget.uid)) {
+          collided = true;
+          break;
+        }
+        resolvedTarget.x = nx;
+        resolvedTarget.y = ny;
+      }
+
+      if (collided && (Number(effect.collision_damage) || 0) > 0) {
+        window.IsoRenderer?.spawnFloater(resolvedTarget.x, resolvedTarget.y, "Slam!", "#e58942");
+        inflictRawDamage(source, resolvedTarget, Number(effect.collision_damage), {
+          label: "Collision",
+          damageType: "physical"
+        });
+      } else {
+        window.IsoRenderer?.spawnFloater(resolvedTarget.x, resolvedTarget.y, "Pushed!", "#d6a24a");
+        appendLog(`${resolvedTarget.name} is pushed to (${resolvedTarget.x},${resolvedTarget.y}).`, "status");
+      }
       break;
     }
 
     case "summon": {
       const maxCount = Number(effect.max_count) || 3;
       if (state.minions.length >= maxCount) {
-        appendLog(`${source.name} cannot summon another Skeleton (max ${maxCount} active).`, "muted");
+        appendLog(`${source.name} cannot summon another minion (max ${maxCount} active).`, "muted");
         return;
       }
 
@@ -1392,7 +2102,9 @@ function resolveEffect(source, target, effect) {
         unitId: effect.unit || "skeleton",
         spriteId: effect.unit || "skeleton",
         name: effect.name || "Skeleton",
-        attack: Number(effect.attack) || 4,
+        attack: Number(effect.attack) || getBaseSkeletonAttack(),
+        attackRange: Number(effect.attack_range) || 1,
+        aiBehavior: effect.ai_behavior || "rush_nearest",
         ownerUid: ownerHero ? ownerHero.uid : null,
         x: spawnSpot.x,
         y: spawnSpot.y
@@ -1402,9 +2114,9 @@ function resolveEffect(source, target, effect) {
       const effectiveAtk = getEffectiveMinionAttack(minion);
       window.IsoRenderer?.spawnFloater(minion.x, minion.y, `+${minion.name}`, "#a3d4cb");
       appendLog(
-        `${source.name} summons a ${minion.name} pet (${effectiveAtk} ATK) following ${
-          ownerHero ? ownerHero.name : "Party"
-        } [${state.minions.length}/${maxCount}].`,
+        `${source.name} summons a ${minion.name} pet (${effectiveAtk} ATK${
+          minion.attackRange > 1 ? `, Rng ${minion.attackRange}` : ""
+        }) following ${ownerHero ? ownerHero.name : "Party"} [${state.minions.length}/${maxCount}].`,
         "summon"
       );
       triggerAchievement("on_summon");
@@ -1634,26 +2346,53 @@ async function endPlayerTurn() {
         (a, b) => manhattanDist(minion.x, minion.y, a.x, a.y) - manhattanDist(minion.x, minion.y, b.x, b.y)
       );
       const targetEnemy = livingEnemies[0];
+      const atkRange = Number(minion.attackRange) || 1;
+      const behavior = minion.aiBehavior || "rush_nearest";
+      let distToTarget = manhattanDist(minion.x, minion.y, targetEnemy.x, targetEnemy.y);
 
-      // Move up to 4 tiles closer if not yet adjacent
-      if (manhattanDist(minion.x, minion.y, targetEnemy.x, targetEnemy.y) > 1) {
+      if (behavior === "kite_and_shoot" && distToTarget <= 1) {
+        // Step 1 tile away from adjacent enemy if possible while staying within attackRange
+        const candidates = [
+          { x: minion.x + 1, y: minion.y },
+          { x: minion.x - 1, y: minion.y },
+          { x: minion.x, y: minion.y + 1 },
+          { x: minion.x, y: minion.y - 1 }
+        ].filter(
+          (pos) =>
+            isTileWalkable(pos.x, pos.y) &&
+            !isTileOccupied(pos.x, pos.y, minion.uid) &&
+            manhattanDist(pos.x, pos.y, targetEnemy.x, targetEnemy.y) > distToTarget &&
+            manhattanDist(pos.x, pos.y, targetEnemy.x, targetEnemy.y) <= atkRange
+        );
+        if (candidates.length > 0) {
+          await moveUnitAlongSteps(minion, [candidates[0]], 70);
+          distToTarget = manhattanDist(minion.x, minion.y, targetEnemy.x, targetEnemy.y);
+        }
+      } else if (distToTarget > atkRange) {
         const path = findShortestPath(minion.x, minion.y, targetEnemy.x, targetEnemy.y, {
           blockOccupied: true,
           ignoreUid: minion.uid,
           allowGoalOccupied: true
         });
         if (path && path.length > 1) {
-          const walkSteps = path.slice(0, Math.min(4, path.length - 1));
+          const maxWalk = Math.min(4, path.length - 1);
+          const stepsNeeded = Math.max(1, distToTarget - atkRange);
+          const walkSteps = path.slice(0, Math.min(maxWalk, stepsNeeded));
           await moveUnitAlongSteps(minion, walkSteps, 70);
+          distToTarget = manhattanDist(minion.x, minion.y, targetEnemy.x, targetEnemy.y);
         }
       }
 
-      if (manhattanDist(minion.x, minion.y, targetEnemy.x, targetEnemy.y) <= 2) {
+      if (distToTarget <= Math.max(2, atkRange)) {
         const effectiveAtk = getEffectiveMinionAttack(minion);
         window.IsoRenderer?.triggerLunge(minion.uid, minion.x, minion.y, targetEnemy.x, targetEnemy.y);
-        resolveEffect(minion, targetEnemy, { type: "damage", value: effectiveAtk });
+        resolveEffect(minion, targetEnemy, {
+          type: "damage",
+          damage_type: "necrotic",
+          value: effectiveAtk
+        });
       } else {
-        appendLog(`${minion.name} dashes closer toward ${targetEnemy.name}.`, "summon");
+        appendLog(`${minion.name} repositions toward ${targetEnemy.name}.`, "summon");
       }
 
       renderAll();
@@ -1870,7 +2609,7 @@ function selectActiveHero(heroUid) {
   // If targeting a single_ally skill, clicking a hero casts it if in range
   if (state.mode === "combat" && state.pendingSkill && state.phase === "PLAYER" && !state.isBusy) {
     const caster = state.heroes.find((h) => h.uid === state.pendingSkill.heroUid);
-    const pendingSkillObj = gameData.skillsById.get(state.pendingSkill.skillId);
+    const pendingSkillObj = getEffectiveSkill(caster, state.pendingSkill.skillId);
     if (caster && pendingSkillObj?.target === "single_ally") {
       const dist = manhattanDist(caster.x, caster.y, hero.x, hero.y);
       if (dist <= (Number(pendingSkillObj.range) || 4)) {
@@ -1889,7 +2628,7 @@ function selectActiveHero(heroUid) {
 
 function handleSkillButtonClick(heroUid, skillId) {
   const hero = state.heroes.find((h) => h.uid === heroUid);
-  const skill = gameData.skillsById.get(skillId);
+  const skill = getEffectiveSkill(hero, skillId);
   if (!hero || !skill) return;
 
   const { usable } = getSkillAvailability(hero, skill);
@@ -1955,7 +2694,7 @@ function handleEnemyTargetClick(enemyUid) {
     return;
   }
   const caster = state.heroes.find((h) => h.uid === state.pendingSkill.heroUid);
-  const skill = gameData.skillsById.get(state.pendingSkill.skillId);
+  const skill = getEffectiveSkill(caster, state.pendingSkill.skillId);
   const enemy = state.enemies.find((e) => e.uid === enemyUid && e.hp > 0);
   if (!caster || !skill || !enemy) return;
 
@@ -1987,6 +2726,7 @@ function executeTileAoeSkill(hero, skill, centerX, centerY) {
   state.pendingSkill = null;
   state.ap -= skill.ap_cost;
   if (skill.cooldown > 0) hero.cooldowns[skill.id] = skill.cooldown;
+  recordSkillTags(hero, skill);
 
   window.IsoRenderer?.triggerLunge(hero.uid, hero.x, hero.y, centerX, centerY);
   appendLog(
@@ -2022,6 +2762,7 @@ function executeHeroSkill(hero, skill, targetUnit) {
   if (skill.cooldown > 0) {
     hero.cooldowns[skill.id] = skill.cooldown;
   }
+  recordSkillTags(hero, skill);
 
   if (targetUnit && targetUnit.uid !== hero.uid) {
     window.IsoRenderer?.triggerLunge(hero.uid, hero.x, hero.y, targetUnit.x, targetUnit.y);
@@ -2108,7 +2849,7 @@ function handleCanvasClick(event) {
 
   if (state.pendingSkill) {
     const caster = state.heroes.find((h) => h.uid === state.pendingSkill.heroUid);
-    const skill = gameData.skillsById.get(state.pendingSkill.skillId);
+    const skill = getEffectiveSkill(caster, state.pendingSkill.skillId);
     if (!caster || !skill) return;
 
     if (skill.target === "tile_aoe") {
@@ -2158,12 +2899,12 @@ function handleCanvasMouseMove(event) {
 
 function getIsoRenderState() {
   const activeHero = state.heroes.find((h) => h.uid === state.activeHeroUid && h.hp > 0);
-  const pendingSkillObj = state.pendingSkill
-    ? gameData.skillsById.get(state.pendingSkill.skillId)
-    : null;
   const caster = state.pendingSkill
     ? state.heroes.find((h) => h.uid === state.pendingSkill.heroUid)
     : activeHero;
+  const pendingSkillObj = state.pendingSkill
+    ? getEffectiveSkill(caster, state.pendingSkill.skillId)
+    : null;
 
   const reachableMoveTiles =
     state.mode === "combat" && !state.pendingSkill && state.phase === "PLAYER" && !state.isBusy
@@ -2365,8 +3106,11 @@ function renderPartySidebar() {
   const container = document.getElementById("heroes-list");
   if (!container) return;
 
+  const casterForAlly = state.pendingSkill
+    ? state.heroes.find((h) => h.uid === state.pendingSkill.heroUid)
+    : null;
   const pendingSkillObj = state.pendingSkill
-    ? gameData.skillsById.get(state.pendingSkill.skillId)
+    ? getEffectiveSkill(casterForAlly, state.pendingSkill.skillId)
     : null;
   const isTargetingAlly = state.mode === "combat" && pendingSkillObj?.target === "single_ally";
 
@@ -2382,6 +3126,10 @@ function renderPartySidebar() {
         : 100;
       const petCount = state.minions.filter((m) => m.ownerUid === hero.uid).length;
       const spriteMeta = gameData.sprites?.units?.[hero.spriteId] || { primary: "#d6a24a", badge: "??" };
+      const topTags = getHeroTopTags(hero, 3);
+      const habitTagsHtml = topTags
+        .map(([tag, count]) => `<span class="habit-tag-pill">${escapeHtml(tag)} &times;${count}</span>`)
+        .join("");
 
       const classes = [
         "unit-card",
@@ -2430,6 +3178,7 @@ function renderPartySidebar() {
 
               <div class="status-row">
                 ${renderStatusTags(hero.statuses)}
+                ${habitTagsHtml}
               </div>
             </div>
           </div>
@@ -2443,11 +3192,11 @@ function renderPartySidebar() {
     el.addEventListener("click", () => selectActiveHero(uid));
   });
 
-  // Minion / Pet count summary
+  // Minion / Pet count summary (reads base ATK dynamically from skills.json + relics)
   const minionCountEl = document.getElementById("minion-count");
   if (minionCountEl) {
-    const atk = 4 + getMinionBonusAttack("skeleton");
-    minionCountEl.textContent = `${state.minions.length} / 3 Skeletons (${atk} ATK)`;
+    const atk = getBaseSkeletonAttack() + getMinionBonusAttack("skeleton");
+    minionCountEl.textContent = `${state.minions.length} / 3 Summons (${atk} Base ATK)`;
   }
 }
 
@@ -2513,11 +3262,11 @@ function renderEnemySidebar() {
   const alive = getLivingEnemies().length;
   if (badgeEl) badgeEl.textContent = `${alive} / ${state.enemies.length} Alive`;
 
-  const pendingSkillObj = state.pendingSkill
-    ? gameData.skillsById.get(state.pendingSkill.skillId)
-    : null;
   const caster = state.pendingSkill
     ? state.heroes.find((h) => h.uid === state.pendingSkill.heroUid)
+    : null;
+  const pendingSkillObj = state.pendingSkill
+    ? getEffectiveSkill(caster, state.pendingSkill.skillId)
     : null;
   const isTargetingEnemy =
     pendingSkillObj &&
@@ -2532,6 +3281,12 @@ function renderEnemySidebar() {
       const inRange =
         isTargetingEnemy && !isDead && dist !== null && dist <= (Number(pendingSkillObj.range) || 1);
       const spriteMeta = gameData.sprites?.units?.[enemy.spriteId] || { primary: "#d15648", badge: "EN" };
+      const resistHtml = (enemy.resistances || [])
+        .map(
+          (r) =>
+            `<span class="resist-pill" title="Takes 25% less ${escapeHtml(r)} damage unless pierced">Res: ${escapeHtml(r)}</span>`
+        )
+        .join("");
 
       return `
         <article
@@ -2554,6 +3309,7 @@ function renderEnemySidebar() {
                 <div class="unit-title-group">
                   <h3 class="unit-name">${escapeHtml(enemy.name)}</h3>
                   ${enemy.isBoss ? `<span class="boss-badge">Boss</span>` : ""}
+                  ${resistHtml}
                 </div>
                 <div class="unit-defenses">
                   ${enemy.block > 0 ? `<span class="block-badge">&#128737; ${enemy.block}</span>` : ""}
@@ -2652,9 +3408,10 @@ function renderActionBar() {
         "Exploration Mode — Move with WASD / Arrows, click any lit tile, or tap the D-Pad.";
       cancelBtn.hidden = true;
     } else if (state.pendingSkill) {
-      const pendingSkillObj = gameData.skillsById.get(state.pendingSkill.skillId);
+      const caster = state.heroes.find((h) => h.uid === state.pendingSkill.heroUid);
+      const pendingSkillObj = getEffectiveSkill(caster, state.pendingSkill.skillId);
       hintBox.classList.add("is-armed");
-      hintText.textContent = `${activeHero?.name}: ${pendingSkillObj?.name} (Rng ${
+      hintText.textContent = `${caster?.name}: ${pendingSkillObj?.name} (Rng ${
         pendingSkillObj?.range || 1
       }) — Click a highlighted tile or unit in range.`;
       cancelBtn.hidden = false;
@@ -2664,7 +3421,10 @@ function renderActionBar() {
       cancelBtn.hidden = true;
     } else {
       hintBox.classList.remove("is-armed");
-      const stepLabel = activeHero && !activeHero.freeMoveUsed ? "Click any green tile for a Free Step" : "Click any blue tile to Dash (1 AP)";
+      const stepLabel =
+        activeHero && !activeHero.freeMoveUsed
+          ? "Click any green tile for a Free Step"
+          : "Click any blue tile to Dash (1 AP)";
       hintText.textContent = `${stepLabel}, or choose a skill (${state.ap} AP left).`;
       cancelBtn.hidden = true;
     }
@@ -2673,7 +3433,7 @@ function renderActionBar() {
   if (skillsContainer && activeHero && state.mode === "combat") {
     skillsContainer.innerHTML = activeHero.skills
       .map((skillId) => {
-        const skill = gameData.skillsById.get(skillId);
+        const skill = getEffectiveSkill(activeHero, skillId);
         if (!skill) return "";
 
         const availability = getSkillAvailability(activeHero, skill);
@@ -2683,37 +3443,54 @@ function renderActionBar() {
           state.pendingSkill.heroUid === activeHero.uid &&
           state.pendingSkill.skillId === skill.id;
         const targetLabel = TARGET_LABELS[skill.target] || skill.target;
+        const hasUnlockedVariant = Boolean(activeHero.unlockedVariants?.[skillId]);
+        const tagsHtml = (skill.tags || [])
+          .map((t) => `<span class="skill-tag-chip">${escapeHtml(t)}</span>`)
+          .join("");
 
         return `
-          <button
-            type="button"
-            id="skill-btn-${skill.id}"
-            class="skill-btn ${isArmed ? "is-armed" : ""}"
-            data-skill-hero="${activeHero.uid}"
-            data-skill-id="${skill.id}"
-            ${availability.usable ? "" : "disabled"}
-          >
-            <div class="skill-btn-top">
-              <span class="skill-name">${escapeHtml(skill.name)}</span>
-              <div class="skill-badges">
-                <span class="skill-target-tag">${escapeHtml(targetLabel)}</span>
-                ${
-                  cdRemaining > 0
-                    ? `<span class="skill-cd-tag is-cooling">CD ${cdRemaining}</span>`
-                    : skill.cooldown > 0
-                    ? `<span class="skill-cd-tag">${skill.cooldown}t</span>`
-                    : ""
-                }
-                <span class="skill-ap-tag">${skill.ap_cost} AP</span>
+          <div class="skill-card-wrap">
+            <button
+              type="button"
+              id="skill-btn-${skill.id}"
+              class="skill-btn ${isArmed ? "is-armed" : ""} ${skill.isVariant ? "is-evolved-variant" : ""}"
+              data-skill-hero="${activeHero.uid}"
+              data-skill-id="${skill.id}"
+              ${availability.usable ? "" : "disabled"}
+            >
+              <div class="skill-btn-top">
+                <span class="skill-name">
+                  ${escapeHtml(skill.name)}
+                  ${skill.isVariant ? `<span class="variant-star" title="Evolved Skill Variant">&#9733;</span>` : ""}
+                </span>
+                <div class="skill-badges">
+                  <span class="skill-target-tag">${escapeHtml(targetLabel)}</span>
+                  ${
+                    cdRemaining > 0
+                      ? `<span class="skill-cd-tag is-cooling">CD ${cdRemaining}</span>`
+                      : skill.cooldown > 0
+                      ? `<span class="skill-cd-tag">${skill.cooldown}t</span>`
+                      : ""
+                  }
+                  <span class="skill-ap-tag">${skill.ap_cost} AP</span>
+                </div>
               </div>
-            </div>
-            <p class="skill-desc">${escapeHtml(skill.description)}</p>
+              <p class="skill-desc">${escapeHtml(skill.description)}</p>
+              <div class="skill-tags-row">${tagsHtml}</div>
+              ${
+                !availability.usable && state.phase === "PLAYER"
+                  ? `<span class="skill-lock-reason">${escapeHtml(availability.reason)}</span>`
+                  : ""
+              }
+            </button>
             ${
-              !availability.usable && state.phase === "PLAYER"
-                ? `<span class="skill-lock-reason">${escapeHtml(availability.reason)}</span>`
+              hasUnlockedVariant
+                ? `<button type="button" class="variant-toggle-btn" data-toggle-variant="${skillId}" data-toggle-hero="${activeHero.uid}">
+                    ${skill.isVariant ? `Switch to Base (${escapeHtml(skill.baseName)})` : `Equip Variant: ${escapeHtml(skill.variant?.variant_name || "Variant")}`}
+                  </button>`
                 : ""
             }
-          </button>
+          </div>
         `;
       })
       .join("");
@@ -2726,6 +3503,15 @@ function renderActionBar() {
         );
       });
     });
+
+    skillsContainer.querySelectorAll("[data-toggle-variant]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        toggleHeroSkillVariant(
+          btn.getAttribute("data-toggle-hero"),
+          btn.getAttribute("data-toggle-variant")
+        );
+      });
+    });
   }
 
   if (endTurnBtn) {
@@ -2735,7 +3521,7 @@ function renderActionBar() {
 }
 
 /* ============================================================================
-   12. MODALS (REWARD DRAFT, BRANCHING CLASS EVOLUTION, 1-3 PARTY PICKER, SUMMARY)
+   12. MODALS (SPONSOR BOX, 3-CHOICE ABILITY EVOLUTION, 1-3 SQUAD, RUN SUMMARY)
    ============================================================================ */
 
 function isAnyModalOpen() {
@@ -2843,58 +3629,64 @@ function openEvolutionModal(hero) {
   const modal = document.getElementById("evolution-modal");
   const titleEl = document.getElementById("evolution-modal-title");
   const subEl = document.getElementById("evolution-modal-subtitle");
+  const habitsEl = document.getElementById("evolution-habits-summary");
   const gridEl = document.getElementById("evolution-choices-grid");
   if (!modal || !gridEl) return;
 
-  const cls = gameData.classesById.get(hero.classId);
   state.activeEvolutionHeroUid = hero.uid;
+  state.activeLevelUpChoices = generateLevelUpChoices(hero);
 
-  if (titleEl) titleEl.textContent = `Class Evolution — ${hero.name} (Lv.${hero.level})`;
+  if (titleEl) {
+    titleEl.textContent = `Level ${hero.level} Ability Draft — ${hero.name}`;
+  }
   if (subEl) {
     subEl.textContent =
-      "Choose a permanent Tier-2 branching specialization to upgrade stats and unlock a signature grid skill.";
+      "Choose 1 of 3 tag-weighted ability evolutions, achievement-unlocked variants, or new skills.";
   }
 
-  gridEl.innerHTML = (cls?.evolutions || [])
-    .map((evo) => {
-      const sk = gameData.skillsById.get(evo.unlock_skill);
-      const spriteMeta = gameData.sprites?.units?.[evo.id] || { primary: "#d6a24a", badge: "EV" };
+  if (habitsEl) {
+    const topTags = getHeroTopTags(hero, 5);
+    const tagSummary = topTags.length
+      ? topTags.map(([t, c]) => `<span class="habit-tag-pill">${escapeHtml(t)} &times;${c}</span>`).join("")
+      : `<span class="status-empty">No combat tags recorded yet</span>`;
+    habitsEl.innerHTML = `<span class="habits-label">Combat Habits:</span> ${tagSummary}`;
+  }
+
+  gridEl.innerHTML = state.activeLevelUpChoices
+    .map((choice, idx) => {
+      const rarityLower = (choice.rarity || "Common").toLowerCase();
+      const tagsHtml = (choice.tags || [])
+        .map((t) => `<span class="skill-tag-chip">${escapeHtml(t)}</span>`)
+        .join("");
+      const bonusHtml = (choice.bonusChips || [])
+        .map((b) => `<span>${escapeHtml(b)}</span>`)
+        .join("");
+
       return `
         <button
           type="button"
-          id="evo-choice-${evo.id}"
-          class="evolution-choice-card"
-          data-evo-id="${evo.id}"
+          id="evo-choice-${idx}"
+          class="evolution-choice-card rarity-${rarityLower}"
+          data-choice-idx="${idx}"
         >
-          <div class="evolution-card-top">
-            <span class="unit-token-pill" style="--token-color: ${spriteMeta.primary}">${escapeHtml(spriteMeta.badge)}</span>
-            <div>
-              <div class="evolution-card-name">${escapeHtml(evo.name)}</div>
-              <div class="evolution-card-title">${escapeHtml(evo.title || "")}</div>
-            </div>
+          <div class="evolution-card-header-row">
+            <span class="rarity-badge rarity-badge-${rarityLower}">${escapeHtml(choice.rarity)}</span>
+            <span class="evolution-category">${escapeHtml(choice.categoryLabel)}</span>
           </div>
-          <p class="evolution-card-desc">${escapeHtml(evo.description)}</p>
-          <div class="evolution-bonuses">
-            <span>+${evo.hp_bonus} Max HP</span>
-            ${evo.move_bonus ? `<span>+${evo.move_bonus} Move</span>` : ""}
-          </div>
-          ${
-            sk
-              ? `<div class="evolution-skill-box">
-                  <strong>Unlocks: ${escapeHtml(sk.name)} (${sk.ap_cost} AP)</strong>
-                  <span>${escapeHtml(sk.description)}</span>
-                </div>`
-              : ""
-          }
-          <span class="reward-relic-cta">Evolve into ${escapeHtml(evo.name)} &rarr;</span>
+          <div class="evolution-card-name">${escapeHtml(choice.name)}</div>
+          <p class="evolution-card-desc">${escapeHtml(choice.description)}</p>
+          ${bonusHtml ? `<div class="evolution-bonuses">${bonusHtml}</div>` : ""}
+          ${tagsHtml ? `<div class="skill-tags-row">${tagsHtml}</div>` : ""}
+          <div class="evolution-reason">${escapeHtml(choice.reason)}</div>
+          <span class="reward-relic-cta">Select Upgrade &rarr;</span>
         </button>
       `;
     })
     .join("");
 
-  gridEl.querySelectorAll("[data-evo-id]").forEach((btn) => {
+  gridEl.querySelectorAll("[data-choice-idx]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      applyHeroEvolution(hero.uid, btn.getAttribute("data-evo-id"));
+      applyLevelUpChoice(hero.uid, Number(btn.getAttribute("data-choice-idx")));
     });
   });
 
@@ -2905,6 +3697,7 @@ function closeEvolutionModal() {
   const modal = document.getElementById("evolution-modal");
   if (modal) modal.hidden = true;
   state.activeEvolutionHeroUid = null;
+  state.activeLevelUpChoices = [];
 }
 
 function openPartyModal() {
@@ -2940,9 +3733,13 @@ function renderPartyModalChoices() {
       const selectedOrder = state.modalPartyDraft.indexOf(cls.id);
       const isSelected = selectedOrder >= 0;
       const spriteMeta = gameData.sprites?.units?.[cls.id] || { primary: "#d6a24a", badge: "??" };
-      const evoNames = (cls.evolutions || []).map((e) => e.name).join(" / ");
+      const skillTags = new Set();
       const skillSummaries = cls.skills
-        .map((sid) => gameData.skillsById.get(sid)?.name || sid)
+        .map((sid) => {
+          const sk = gameData.skillsById.get(sid);
+          (sk?.tags || []).forEach((t) => skillTags.add(t));
+          return sk ? sk.name : sid;
+        })
         .join(", ");
 
       return `
@@ -2964,7 +3761,7 @@ function renderPartyModalChoices() {
           </div>
           <p class="party-choice-flavor">${escapeHtml(cls.flavor || "")}</p>
           <p class="party-choice-skills"><strong>Skills:</strong> ${escapeHtml(skillSummaries)}</p>
-          <p class="party-choice-passive"><strong>Lv.2 Branches:</strong> ${escapeHtml(evoNames)}</p>
+          <p class="party-choice-passive"><strong>Affinity Tags:</strong> ${escapeHtml([...skillTags].join(", "))}</p>
         </button>
       `;
     })

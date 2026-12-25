@@ -101,7 +101,7 @@
           <div class="panel-header">
             <div class="panel-title-wrap">
               <h2 id="party-heading" class="panel-title">Crawler Squad</h2>
-              <span id="minion-count" class="panel-sub">0 / 3 Skeletons (4 ATK)</span>
+              <span id="minion-count" class="panel-sub">0 / 3 Summons (5 Base ATK)</span>
             </div>
             <div class="ap-cluster" aria-live="polite">
               <div id="ap-pips" class="ap-pips"></div>
@@ -222,7 +222,7 @@
     </div>
   </div>
 
-  <!-- MODAL: BRANCHING CLASS EVOLUTION (LEVEL 2) -->
+  <!-- MODAL: 3-CHOICE TAG-BASED ABILITY EVOLUTION & LEVEL-UP DRAFT -->
   <div
     id="evolution-modal"
     class="modal-backdrop"
@@ -234,12 +234,13 @@
     <div class="modal-card modal-wide">
       <div class="modal-header">
         <div>
-          <h2 id="evolution-modal-title" class="modal-title outcome-victory">Class Evolution Unlocked</h2>
+          <h2 id="evolution-modal-title" class="modal-title outcome-victory">Level-Up Ability Draft</h2>
           <p id="evolution-modal-subtitle" class="modal-subtitle">
-            Pick a Tier-2 specialization branch to gain bonus stats and unlock a signature grid skill.
+            Choose 1 of 3 tag-weighted ability evolutions, achievement-unlocked variants, or new skills.
           </p>
         </div>
       </div>
+      <div id="evolution-habits-summary" class="evolution-habits-summary"></div>
       <div id="evolution-choices-grid" class="evolution-choices-grid"></div>
     </div>
   </div>
@@ -258,7 +259,7 @@
         <div>
           <h2 id="party-modal-title" class="modal-title">Assemble Your Squad (1–3 Crawlers)</h2>
           <p class="modal-subtitle">
-            Go solo, duo, or full 3-crawler squad. Each class branches into two Tier-2 evolutions at Level 2.
+            Go solo, duo, or full 3-crawler squad. Each level-up generates 3 tag-weighted ability evolutions or new skills shaped by how you fight.
           </p>
         </div>
         <button type="button" id="close-party-btn" class="icon-close-btn" aria-label="Close modal">

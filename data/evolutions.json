@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "design_model": "primal_hunter_ability_evolutions",
   "controlled_tags": [
     "melee",
@@ -17,7 +17,14 @@
     "status"
   ],
   "weighted_draft_formula": "1 + (matching_tag_uses * 0.5)",
+  "achievement_weight_multiplier": 2.5,
   "rarity_order": ["Epic", "Rare", "Uncommon", "Common"],
+  "rarity_weights": {
+    "Epic": 3.0,
+    "Rare": 2.2,
+    "Uncommon": 1.5,
+    "Common": 0.9
+  },
   "evolutions": [
     {
       "id": "evo_common_battle_hardened",
@@ -25,8 +32,9 @@
       "tier": 2,
       "rarity": "Common",
       "allowed_base": "any",
+      "tags": ["melee", "ranged", "burst"],
       "requires": {},
-      "description": "Fallback ability evolution: sharpen your primary attack skill (+2 base damage) and gain +4 Max HP.",
+      "description": "Sharpen your primary attack skill (+2 base damage) and gain +4 Max HP.",
       "grants": {
         "hp_bonus": 4,
         "skill_modifier": { "match_tag": "any_damage", "op": "modify_damage", "delta": 2 }
@@ -38,11 +46,26 @@
       "tier": 2,
       "rarity": "Common",
       "allowed_base": "any",
+      "tags": ["control", "block", "melee"],
       "requires": {},
-      "description": "Fallback ability evolution: gain +1 Move Range and reduce one utility skill's cooldown by 1 (min 1).",
+      "description": "Gain +1 Move Range and reduce one utility skill's cooldown by 1 (min 1).",
       "grants": {
         "move_bonus": 1,
         "skill_modifier": { "match_tag": "control", "op": "modify_cooldown", "delta": -1, "min": 1 }
+      }
+    },
+    {
+      "id": "evo_common_quick_reflexes",
+      "name": "Field Conditioning",
+      "tier": 2,
+      "rarity": "Common",
+      "allowed_base": "any",
+      "tags": ["status", "heal", "summon"],
+      "requires": {},
+      "description": "Gain +5 Max HP and extend the range of one ranged or support skill by +1 tile.",
+      "grants": {
+        "hp_bonus": 5,
+        "skill_modifier": { "match_tag": "any_ranged", "op": "modify_range", "delta": 1 }
       }
     },
     {
@@ -51,11 +74,14 @@
       "tier": 2,
       "rarity": "Uncommon",
       "allowed_base": "man_at_arms",
+      "tags": ["melee", "block", "control"],
       "requires": {
-        "tags": { "melee": 3, "block": 2 }
+        "tags": { "melee": 2, "block": 1 }
       },
+      "relevant_achievements": ["ach_first_blood"],
       "description": "Evolves Shield Bash into Battering Ram (+2 dmg, Push 1 tile) and unlocks Seismic Slam.",
       "grants": {
+        "hp_bonus": 4,
         "unlock_variant": "shield_bash_battering_ram",
         "unlock_skill": "seismic_slam"
       }
@@ -66,12 +92,15 @@
       "tier": 2,
       "rarity": "Rare",
       "allowed_base": "man_at_arms",
+      "tags": ["block", "control"],
       "requires": {
-        "tags": { "block": 4, "control": 3 },
+        "tags": { "block": 3, "control": 2 },
         "milestones": { "damage_blocked": 35 }
       },
+      "relevant_achievements": ["ach_iron_bastion"],
       "description": "Evolves Iron Wall into Bastion Stance (+4 Block, +1 Bless) and unlocks Phalanx Oath.",
       "grants": {
+        "hp_bonus": 5,
         "unlock_variant": "iron_wall_bastion_stance",
         "unlock_skill": "phalanx_oath"
       }
@@ -82,11 +111,14 @@
       "tier": 2,
       "rarity": "Uncommon",
       "allowed_base": "scoundrel",
+      "tags": ["poison", "status", "ranged"],
       "requires": {
-        "tags": { "poison": 3, "status": 3 }
+        "tags": { "poison": 2, "status": 2 }
       },
+      "relevant_achievements": ["ach_first_blood"],
       "description": "Evolves Venom Shiv into Neurotoxin Dart (+1 Rng, +1 Vulnerable) and unlocks Plague Flask.",
       "grants": {
+        "hp_bonus": 4,
         "unlock_variant": "venom_shiv_neurotoxin_dart",
         "unlock_skill": "plague_flask"
       }
@@ -97,12 +129,16 @@
       "tier": 2,
       "rarity": "Rare",
       "allowed_base": "scoundrel",
+      "tags": ["melee", "burst"],
       "requires": {
-        "tags": { "melee": 3, "burst": 2 },
+        "tags": { "melee": 2, "burst": 2 },
         "milestones": { "kills": 4 }
       },
+      "relevant_achievements": ["ach_executioner", "ach_resist_breaker"],
       "description": "Evolves Backstab into Artery Sever (+1 Rng lunge, bypasses Block) and unlocks Hamstring Lunge.",
       "grants": {
+        "hp_bonus": 4,
+        "move_bonus": 1,
         "unlock_variant": "backstab_artery_sever",
         "unlock_skill": "hamstring_lunge"
       }
@@ -113,11 +149,14 @@
       "tier": 2,
       "rarity": "Uncommon",
       "allowed_base": "flash_elementalist",
+      "tags": ["fire", "aoe", "ranged"],
       "requires": {
-        "tags": { "fire": 4, "aoe": 1 }
+        "tags": { "fire": 3, "aoe": 1 }
       },
+      "relevant_achievements": ["ach_pyromania"],
       "description": "Evolves Arcane Detonation into Smoldering Nova (1 AP cost) and unlocks Napalm Burst.",
       "grants": {
+        "hp_bonus": 4,
         "unlock_variant": "arcane_detonation_smoldering_nova",
         "unlock_skill": "napalm_burst"
       }
@@ -128,12 +167,19 @@
       "tier": 2,
       "rarity": "Epic",
       "allowed_base": "any",
+      "tags": ["fire", "ranged", "burst"],
       "requires": {
-        "tags": { "fire": 5 },
+        "tags": { "fire": 4 },
         "milestones": { "burn_detonated": 10 }
       },
+      "alt_requires": {
+        "tags": { "fire": 2 },
+        "milestones": { "kill_resistant_enemy": 1 }
+      },
+      "relevant_achievements": ["ach_resist_breaker", "ach_pyromania"],
       "description": "Cross-class Fire evolution: evolves Firebolt into Ash-Piercing Lance (100% resist/Block pierce, +1 Rng) and unlocks Chain Scorch.",
       "grants": {
+        "hp_bonus": 4,
         "unlock_variant": "firebolt_ash_piercing_lance",
         "unlock_skill": "chain_scorch"
       }
@@ -144,12 +190,15 @@
       "tier": 2,
       "rarity": "Rare",
       "allowed_base": "penance_medic",
+      "tags": ["heal", "radiant", "block"],
       "requires": {
-        "tags": { "heal": 3, "radiant": 3 },
+        "tags": { "heal": 2, "radiant": 2 },
         "milestones": { "overheal_converted": 15 }
       },
+      "relevant_achievements": ["ach_overheal_shield"],
       "description": "Evolves Radiant Mend into Martyr's Ward (0 CD, immediate Block) and unlocks Sanctuary Pulse.",
       "grants": {
+        "hp_bonus": 5,
         "unlock_variant": "radiant_mend_martyr_ward",
         "unlock_skill": "sanctuary_pulse"
       }
@@ -160,11 +209,14 @@
       "tier": 2,
       "rarity": "Uncommon",
       "allowed_base": "penance_medic",
+      "tags": ["radiant", "status", "fire"],
       "requires": {
-        "tags": { "radiant": 3, "status": 3 }
+        "tags": { "radiant": 2, "status": 2 }
       },
+      "relevant_achievements": ["ach_first_blood"],
       "description": "Evolves Smite into Searing Censure (+3 Burn, +1 Rng) and unlocks Judgment Flare.",
       "grants": {
+        "hp_bonus": 4,
         "unlock_variant": "smite_searing_censure",
         "unlock_skill": "judgment_flare"
       }
@@ -175,12 +227,15 @@
       "tier": 2,
       "rarity": "Rare",
       "allowed_base": "bone_caller",
+      "tags": ["summon", "necrotic", "control"],
       "requires": {
-        "tags": { "summon": 3, "necrotic": 3 },
+        "tags": { "summon": 2, "necrotic": 2 },
         "milestones": { "summon_kills": 3 }
       },
+      "relevant_achievements": ["ach_skeleton_crew", "ach_unpaid_labor"],
       "description": "Evolves Raise Skeleton into Raise Skeletal Archer (kite_and_shoot Rng 3) and unlocks Skeletal Legion.",
       "grants": {
+        "hp_bonus": 5,
         "unlock_variant": "raise_skeleton_bone_archer",
         "unlock_skill": "skeletal_legion"
       }
@@ -191,12 +246,19 @@
       "tier": 2,
       "rarity": "Epic",
       "allowed_base": "any",
+      "tags": ["necrotic", "aoe", "burst"],
       "requires": {
-        "tags": { "necrotic": 4, "aoe": 2 },
+        "tags": { "necrotic": 3, "aoe": 1 },
         "milestones": { "kills": 4 }
       },
+      "alt_requires": {
+        "tags": { "necrotic": 2 },
+        "milestones": { "kill_resistant_enemy": 1 }
+      },
+      "relevant_achievements": ["ach_executioner", "ach_resist_breaker"],
       "description": "Cross-class Necrotic evolution: evolves Bone Shatter into Marrow Implosion (1 AP, +2 Vulnerable) and unlocks Corpse Rupture.",
       "grants": {
+        "hp_bonus": 4,
         "unlock_variant": "bone_shatter_marrow_implosion",
         "unlock_skill": "corpse_rupture"
       }
