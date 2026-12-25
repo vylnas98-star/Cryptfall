@@ -4,31 +4,34 @@
     {
       "id": "goblin_raider",
       "name": "Goblin Raider",
-      "max_hp": 22,
+      "max_hp": 49,
       "xp_reward": 20,
-      "move_range": 3,
+      "move_range": 4,
+      "resistances": [],
       "intent_pattern": [
         {
           "name": "Rusty Shiv",
           "intent_type": "attack",
-          "range": 1,
-          "summary": "7 dmg (Rng 1)",
+          "range": 2,
+          "damage_type": "physical",
+          "summary": "25 dmg (Rng 2)",
           "effects": [
-            { "type": "damage", "target": "front_hero", "value": 7 }
+            { "type": "damage", "damage_type": "physical", "target": "front_hero", "value": 25 }
           ]
         },
         {
           "name": "Dirty Trick",
           "intent_type": "debuff_attack",
-          "range": 2,
-          "summary": "4 dmg + 2 Poison (Rng 2)",
+          "range": 4,
+          "damage_type": "poison",
+          "summary": "19 dmg + 4 Poison (Rng 4)",
           "effects": [
-            { "type": "damage", "target": "random_hero", "value": 4 },
+            { "type": "damage", "damage_type": "poison", "target": "random_hero", "value": 19 },
             {
               "type": "apply_status",
               "target": "same_target",
               "status": "poison",
-              "value": 2
+              "value": 4
             }
           ]
         }
@@ -37,26 +40,30 @@
     {
       "id": "crypt_knight",
       "name": "Crypt Knight",
-      "max_hp": 55,
+      "max_hp": 106,
       "xp_reward": 40,
       "move_range": 3,
+      "resistances": ["physical"],
       "intent_pattern": [
-        {
-          "name": "Raise Shield",
-          "intent_type": "defend",
-          "range": 0,
-          "summary": "+12 Block",
-          "effects": [
-            { "type": "block", "target": "self", "value": 12 }
-          ]
-        },
         {
           "name": "Cleave",
           "intent_type": "aoe_attack",
           "range": 2,
-          "summary": "9 dmg to all heroes",
+          "damage_type": "physical",
+          "summary": "11 dmg to all heroes",
           "effects": [
-            { "type": "damage", "target": "all_heroes", "value": 9 }
+            { "type": "damage", "damage_type": "physical", "target": "all_heroes", "value": 11 }
+          ]
+        },
+        {
+          "name": "Raise Shield",
+          "intent_type": "defend",
+          "range": 0,
+          "damage_type": "none",
+          "summary": "+18 Block + 1 Bless",
+          "effects": [
+            { "type": "block", "target": "self", "value": 18 },
+            { "type": "apply_status", "target": "self", "status": "bless", "value": 1 }
           ]
         }
       ]
@@ -65,32 +72,19 @@
       "id": "crypt_lord",
       "name": "Crypt Lord",
       "is_boss": true,
-      "max_hp": 95,
+      "max_hp": 285,
       "xp_reward": 85,
       "move_range": 3,
+      "resistances": ["fire", "necrotic"],
       "intent_pattern": [
-        {
-          "name": "Dark Bulwark",
-          "intent_type": "defend",
-          "range": 0,
-          "summary": "+15 Block + 2 Bless",
-          "effects": [
-            { "type": "block", "target": "self", "value": 15 },
-            {
-              "type": "apply_status",
-              "target": "self",
-              "status": "bless",
-              "value": 2
-            }
-          ]
-        },
         {
           "name": "Soul Rend",
           "intent_type": "debuff_attack",
-          "range": 2,
-          "summary": "12 dmg + 2 Vulnerable (Rng 2)",
+          "range": 4,
+          "damage_type": "necrotic",
+          "summary": "19 dmg + 2 Vulnerable (Rng 4)",
           "effects": [
-            { "type": "damage", "target": "front_hero", "value": 12 },
+            { "type": "damage", "damage_type": "necrotic", "target": "front_hero", "value": 19 },
             {
               "type": "apply_status",
               "target": "same_target",
@@ -103,13 +97,30 @@
           "name": "Ash Storm",
           "intent_type": "aoe_attack",
           "range": 99,
-          "summary": "10 dmg + 2 Burn to all heroes",
+          "damage_type": "fire",
+          "summary": "13 dmg + 3 Burn to all heroes",
           "effects": [
-            { "type": "damage", "target": "all_heroes", "value": 10 },
+            { "type": "damage", "damage_type": "fire", "target": "all_heroes", "value": 13 },
             {
               "type": "apply_status",
               "target": "all_heroes",
               "status": "burn",
+              "value": 3
+            }
+          ]
+        },
+        {
+          "name": "Dark Bulwark",
+          "intent_type": "defend",
+          "range": 0,
+          "damage_type": "none",
+          "summary": "+26 Block + 2 Bless",
+          "effects": [
+            { "type": "block", "target": "self", "value": 26 },
+            {
+              "type": "apply_status",
+              "target": "self",
+              "status": "bless",
               "value": 2
             }
           ]

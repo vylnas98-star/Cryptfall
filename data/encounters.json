@@ -7,7 +7,7 @@
       "id": "crypt_entrance",
       "type": "skirmish",
       "name": "Crypt Entrance",
-      "enemies": ["goblin_raider", "goblin_raider"]
+      "enemies": ["goblin_raider", "goblin_raider", "goblin_raider"]
     },
     {
       "id": "bone_hall",

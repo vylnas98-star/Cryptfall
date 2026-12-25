@@ -1,0 +1,205 @@
+{
+  "schema_version": "1.0",
+  "design_model": "primal_hunter_ability_evolutions",
+  "controlled_tags": [
+    "melee",
+    "ranged",
+    "fire",
+    "necrotic",
+    "poison",
+    "radiant",
+    "block",
+    "heal",
+    "summon",
+    "aoe",
+    "burst",
+    "control",
+    "status"
+  ],
+  "weighted_draft_formula": "1 + (matching_tag_uses * 0.5)",
+  "rarity_order": ["Epic", "Rare", "Uncommon", "Common"],
+  "evolutions": [
+    {
+      "id": "evo_common_battle_hardened",
+      "name": "Battle-Hardened Technique",
+      "tier": 2,
+      "rarity": "Common",
+      "allowed_base": "any",
+      "requires": {},
+      "description": "Fallback ability evolution: sharpen your primary attack skill (+2 base damage) and gain +4 Max HP.",
+      "grants": {
+        "hp_bonus": 4,
+        "skill_modifier": { "match_tag": "any_damage", "op": "modify_damage", "delta": 2 }
+      }
+    },
+    {
+      "id": "evo_common_tactical_footwork",
+      "name": "Tactical Footwork",
+      "tier": 2,
+      "rarity": "Common",
+      "allowed_base": "any",
+      "requires": {},
+      "description": "Fallback ability evolution: gain +1 Move Range and reduce one utility skill's cooldown by 1 (min 1).",
+      "grants": {
+        "move_bonus": 1,
+        "skill_modifier": { "match_tag": "control", "op": "modify_cooldown", "delta": -1, "min": 1 }
+      }
+    },
+    {
+      "id": "evo_uncommon_siege_impact",
+      "name": "Siege Impact",
+      "tier": 2,
+      "rarity": "Uncommon",
+      "allowed_base": "man_at_arms",
+      "requires": {
+        "tags": { "melee": 3, "block": 2 }
+      },
+      "description": "Evolves Shield Bash into Battering Ram (+2 dmg, Push 1 tile) and unlocks Seismic Slam.",
+      "grants": {
+        "unlock_variant": "shield_bash_battering_ram",
+        "unlock_skill": "seismic_slam"
+      }
+    },
+    {
+      "id": "evo_rare_aegis_phalanx",
+      "name": "Aegis Phalanx",
+      "tier": 2,
+      "rarity": "Rare",
+      "allowed_base": "man_at_arms",
+      "requires": {
+        "tags": { "block": 4, "control": 3 },
+        "milestones": { "damage_blocked": 35 }
+      },
+      "description": "Evolves Iron Wall into Bastion Stance (+4 Block, +1 Bless) and unlocks Phalanx Oath.",
+      "grants": {
+        "unlock_variant": "iron_wall_bastion_stance",
+        "unlock_skill": "phalanx_oath"
+      }
+    },
+    {
+      "id": "evo_uncommon_plague_brewer",
+      "name": "Plague Brewer",
+      "tier": 2,
+      "rarity": "Uncommon",
+      "allowed_base": "scoundrel",
+      "requires": {
+        "tags": { "poison": 3, "status": 3 }
+      },
+      "description": "Evolves Venom Shiv into Neurotoxin Dart (+1 Rng, +1 Vulnerable) and unlocks Plague Flask.",
+      "grants": {
+        "unlock_variant": "venom_shiv_neurotoxin_dart",
+        "unlock_skill": "plague_flask"
+      }
+    },
+    {
+      "id": "evo_rare_artery_reaper",
+      "name": "Artery Reaper",
+      "tier": 2,
+      "rarity": "Rare",
+      "allowed_base": "scoundrel",
+      "requires": {
+        "tags": { "melee": 3, "burst": 2 },
+        "milestones": { "kills": 4 }
+      },
+      "description": "Evolves Backstab into Artery Sever (+1 Rng lunge, bypasses Block) and unlocks Hamstring Lunge.",
+      "grants": {
+        "unlock_variant": "backstab_artery_sever",
+        "unlock_skill": "hamstring_lunge"
+      }
+    },
+    {
+      "id": "evo_uncommon_napalm_savant",
+      "name": "Napalm Savant",
+      "tier": 2,
+      "rarity": "Uncommon",
+      "allowed_base": "flash_elementalist",
+      "requires": {
+        "tags": { "fire": 4, "aoe": 1 }
+      },
+      "description": "Evolves Arcane Detonation into Smoldering Nova (1 AP cost) and unlocks Napalm Burst.",
+      "grants": {
+        "unlock_variant": "arcane_detonation_smoldering_nova",
+        "unlock_skill": "napalm_burst"
+      }
+    },
+    {
+      "id": "evo_epic_ash_piercer",
+      "name": "Ash-Piercing Arcanist",
+      "tier": 2,
+      "rarity": "Epic",
+      "allowed_base": "any",
+      "requires": {
+        "tags": { "fire": 5 },
+        "milestones": { "burn_detonated": 10 }
+      },
+      "description": "Cross-class Fire evolution: evolves Firebolt into Ash-Piercing Lance (100% resist/Block pierce, +1 Rng) and unlocks Chain Scorch.",
+      "grants": {
+        "unlock_variant": "firebolt_ash_piercing_lance",
+        "unlock_skill": "chain_scorch"
+      }
+    },
+    {
+      "id": "evo_rare_grace_warden",
+      "name": "Grace Warden",
+      "tier": 2,
+      "rarity": "Rare",
+      "allowed_base": "penance_medic",
+      "requires": {
+        "tags": { "heal": 3, "radiant": 3 },
+        "milestones": { "overheal_converted": 15 }
+      },
+      "description": "Evolves Radiant Mend into Martyr's Ward (0 CD, immediate Block) and unlocks Sanctuary Pulse.",
+      "grants": {
+        "unlock_variant": "radiant_mend_martyr_ward",
+        "unlock_skill": "sanctuary_pulse"
+      }
+    },
+    {
+      "id": "evo_uncommon_searing_inquisitor",
+      "name": "Searing Inquisitor",
+      "tier": 2,
+      "rarity": "Uncommon",
+      "allowed_base": "penance_medic",
+      "requires": {
+        "tags": { "radiant": 3, "status": 3 }
+      },
+      "description": "Evolves Smite into Searing Censure (+3 Burn, +1 Rng) and unlocks Judgment Flare.",
+      "grants": {
+        "unlock_variant": "smite_searing_censure",
+        "unlock_skill": "judgment_flare"
+      }
+    },
+    {
+      "id": "evo_rare_ossuary_commander",
+      "name": "Ossuary Commander",
+      "tier": 2,
+      "rarity": "Rare",
+      "allowed_base": "bone_caller",
+      "requires": {
+        "tags": { "summon": 3, "necrotic": 3 },
+        "milestones": { "summon_kills": 3 }
+      },
+      "description": "Evolves Raise Skeleton into Raise Skeletal Archer (kite_and_shoot Rng 3) and unlocks Skeletal Legion.",
+      "grants": {
+        "unlock_variant": "raise_skeleton_bone_archer",
+        "unlock_skill": "skeletal_legion"
+      }
+    },
+    {
+      "id": "evo_epic_marrow_detonator",
+      "name": "Marrow Detonator",
+      "tier": 2,
+      "rarity": "Epic",
+      "allowed_base": "any",
+      "requires": {
+        "tags": { "necrotic": 4, "aoe": 2 },
+        "milestones": { "kills": 4 }
+      },
+      "description": "Cross-class Necrotic evolution: evolves Bone Shatter into Marrow Implosion (1 AP, +2 Vulnerable) and unlocks Corpse Rupture.",
+      "grants": {
+        "unlock_variant": "bone_shatter_marrow_implosion",
+        "unlock_skill": "corpse_rupture"
+      }
+    }
+  ]
+}

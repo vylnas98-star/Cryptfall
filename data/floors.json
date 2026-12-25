@@ -40,7 +40,8 @@
           ],
           "spawns": [
             { "enemy_id": "goblin_raider", "x": 11, "y": 2 },
-            { "enemy_id": "goblin_raider", "x": 12, "y": 4 }
+            { "enemy_id": "goblin_raider", "x": 12, "y": 4 },
+            { "enemy_id": "goblin_raider", "x": 13, "y": 3 }
           ]
         },
         {
