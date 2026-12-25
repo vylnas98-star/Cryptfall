@@ -13,7 +13,7 @@ Cryptfall's primary production target is **Godot 4 (GDScript)** for a **Steam re
 > **Never hardcode class stats, skill logic, evolution offers, enemy stats/resistances, floor maps, or relic/achievement definitions inside GDScript (`scripts/**/*.gd`) or `sim.js`.**
 >
 > `scripts/core/` and `scripts/world/` are strictly interpreters for `res://data/*.json` schemas, trigger hooks, modification ops, and atomic effect primitives. When adding new mechanics, extend `EffectResolver.resolve_effect()`, `SkillInterpreter.apply_modification_op()`, `EffectResolver.trigger_relics()`, or `EvolutionSystem.trigger_achievement()` generically, then author the content in `data/*.json`.
-
+> Whenever you introduce a new tag, damage type, status effect, or tile type in skills.json, enemies.json, evolutions.json, or levels.json, you MUST add it to data/tags.json in the same commit.
 ---
 
 ## Repository Structure
