@@ -535,7 +535,8 @@ func _draw() -> void:
 		else:
 			var caster := GameState.get_hero_by_uid(str(GameState.pending_skill["hero_uid"]))
 			var sk := SkillInterpreter.get_effective_skill(DataLoader, caster, str(GameState.pending_skill["skill_id"]))
-			is_summon_targeting = (str(sk.get("target", "")) == "empty_tile")
+			var tm: String = str(sk.get("target", ""))
+			is_summon_targeting = (tm == "empty_tile" or tm == "single_minion" or (tm == "minion_command" and str(GameState.pending_skill.get("minion_uid", "")).is_empty()))
 			range_tiles = GridUtils.get_skill_range_tiles(GameState, caster, sk)
 			aoe_tiles = GridUtils.get_aoe_preview_tiles(GameState, GameState.hovered_tile, caster, sk)
 
@@ -597,7 +598,7 @@ func _draw() -> void:
 		if GameState.mode == "combat" and GameState.phase == "PLAYER" and GameState.pending_skill.is_empty() and not active_hero.is_empty():
 			if move_tiles.has(GameState.hovered_tile):
 				var h_start := Vector2i(int(active_hero["x"]), int(active_hero["y"]))
-				var c_path := GridUtils.find_shortest_path(GameState, h_start, GameState.hovered_tile, true, str(active_hero["uid"]))
+				var c_path := GridUtils.find_shortest_path(GameState, h_start, GameState.hovered_tile, true, str(active_hero["uid"]), false, "hero")
 				var p_col := Color(0.45, 0.90, 0.68, 0.85) if move_is_free else Color(0.50, 0.80, 0.98, 0.85)
 				_draw_path_preview(h_start, c_path, p_col)
 		elif GameState.mode == "explore" and GameState.explored_tiles.has(GameState.hovered_tile) and GridUtils.is_tile_walkable(GameState, GameState.hovered_tile.x, GameState.hovered_tile.y):

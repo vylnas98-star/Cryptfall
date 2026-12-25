@@ -1,6 +1,9 @@
 class_name EvolutionSystem
 extends RefCounted
-## Tag-based ability evolution engine, 3-choice level-up draft generator, XP awards, and System AI achievements.
+## Tag-based ability evolution engine, 2-stage Level-Up Draft:
+##   Stage 1: Pick 1 of 5 Ability Add/Upgrade choices (class-biased + small cross-class low-tier wildcard chance;
+##            Rare & Epic upgrades HARD-LOCKED behind linked achievements).
+##   Stage 2: Secondary Stat Increase selection (pick 1 of 3 declarative stat upgrades).
 
 var dl: Node
 var gs: Node
@@ -174,25 +177,41 @@ func _variant_milestone_achievements(milestone_key: String) -> Array:
 			return []
 
 
+## Stage 1 Level-Up Draft: generates 5 choices (1 of 5) that ALWAYS add a new skill OR upgrade/evolve a skill.
+## Own-class evolutions & skills are heavily biased; a small chance can roll cross-class low-tier abilities.
+## Rare & Epic evolutions/variants are strictly HARD-LOCKED behind their linked achievements.
 func generate_level_up_choices(hero: Dictionary) -> Array:
-	var upgrade_pool: Array = []
-	var universal_pool: Array = []
-	var covered_variants: Dictionary = {}
+	var draft_count: int = maxi(3, int(dl.ability_draft_count))
+	var own_class_id: String = str(hero.get("class_id", ""))
+	var own_class_skills: Dictionary = dl.class_skill_map.get(own_class_id, {})
 
-	# 1. Eligible tag/milestone evolutions from data/evolutions.json
-	# Rare & Epic evolutions are HARD-LOCKED unless a linked achievement is unlocked!
+	var own_evo_pool: Array = []
+	var cross_evo_pool: Array = []
+	var own_skill_pool: Array = []
+	var cross_low_tier_pool: Array = []
+	var skill_mod_pool: Array = []
+	var covered_variants: Dictionary = {}
+	var covered_skills: Dictionary = {}
+
+	# 1. Eligible Ability Evolutions from data/evolutions.json (only entries that add/upgrade a skill!)
 	for evo in dl.evolutions_list:
 		var evo_id: String = str(evo["id"])
 		if hero["claimed_evolutions"].has(evo_id):
 			continue
 		var allowed_base: String = str(evo.get("allowed_base", "any"))
-		if allowed_base != "any" and allowed_base != str(hero["class_id"]):
+		if allowed_base != "any" and allowed_base != own_class_id:
 			continue
 
-		var req_dict: Dictionary = evo.get("requires", {}) if evo.get("requires") is Dictionary else {}
-		var rarity: String = str(evo.get("rarity", "Common"))
-		var is_universal: bool = req_dict.is_empty() and rarity == "Common"
+		var grants: Dictionary = evo.get("grants", {})
+		var adds_or_upgrades_skill: bool = (
+			str(grants.get("unlock_skill", "")) != ""
+			or str(grants.get("unlock_variant", "")) != ""
+			or (grants.has("skill_modifier") and grants["skill_modifier"] is Dictionary)
+		)
+		if not adds_or_upgrades_skill:
+			continue
 
+		var rarity: String = str(evo.get("rarity", "Common"))
 		var primary_met: bool = meets_requirement_block(hero, evo.get("requires", {}))
 		var alt_met: bool = false
 		if evo.has("alt_requires") and evo["alt_requires"] is Dictionary:
@@ -201,17 +220,20 @@ func generate_level_up_choices(hero: Dictionary) -> Array:
 			continue
 
 		var rel_achs: Array = evo.get("relevant_achievements", []) if evo.get("relevant_achievements") is Array else []
-		if not is_universal and _is_achievement_locked(rarity, rel_achs):
+		if _is_achievement_locked(rarity, rel_achs):
 			continue
 
 		var evo_tags: Array = evo.get("tags", [])
 		var tag_uses: int = compute_tag_affinity(hero, evo_tags)
-		var base_tag_weight: float = 1.0 + float(tag_uses) * 0.5
+		var is_own_class: bool = (allowed_base == own_class_id)
+		var class_mult: float = float(dl.own_class_weight_multiplier) if is_own_class else 1.0
 		var rarity_mult: float = float(dl.rarity_weights.get(rarity, 1.0))
 		var matched_achs := get_matching_achievement_names(rel_achs)
 		var ach_mult: float = dl.achievement_weight_multiplier if not matched_achs.is_empty() else 1.0
 
 		var reason_parts: Array[String] = []
+		if is_own_class:
+			reason_parts.append("Class Evolution")
 		if tag_uses > 0:
 			var top_used: Array[String] = []
 			var hero_tags: Dictionary = hero["tracker"]["tags"]
@@ -222,17 +244,9 @@ func generate_level_up_choices(hero: Dictionary) -> Array:
 			if not top_used.is_empty():
 				reason_parts.append("Tags: %s" % ", ".join(top_used))
 		if not matched_achs.is_empty():
-			reason_parts.append("Achievement Unlocked: %s" % matched_achs[0])
-		elif alt_met and not primary_met:
-			reason_parts.append("Unlocked by Resistance Kill")
+			reason_parts.append("Achievement: %s" % matched_achs[0])
 
-		var grants: Dictionary = evo.get("grants", {})
 		var bonus_chips: Array[String] = []
-		if int(grants.get("hp_bonus", 0)) > 0:
-			bonus_chips.append("+%d Max HP" % int(grants["hp_bonus"]))
-		if int(grants.get("move_bonus", 0)) > 0:
-			bonus_chips.append("+%d Move" % int(grants["move_bonus"]))
-
 		var unlock_var: String = str(grants.get("unlock_variant", ""))
 		if unlock_var != "":
 			covered_variants[unlock_var] = true
@@ -243,28 +257,43 @@ func generate_level_up_choices(hero: Dictionary) -> Array:
 
 		var unlock_sk: String = str(grants.get("unlock_skill", ""))
 		if unlock_sk != "" and not hero["skills"].has(unlock_sk) and dl.skills_by_id.has(unlock_sk):
+			covered_skills[unlock_sk] = true
 			bonus_chips.append("+Skill: %s" % str(dl.skills_by_id[unlock_sk]["name"]))
 
+		if grants.has("skill_modifier") and grants["skill_modifier"] is Dictionary:
+			var sm: Dictionary = grants["skill_modifier"]
+			var op: String = str(sm.get("op", ""))
+			if op == "modify_damage":
+				bonus_chips.append("+%d Skill DMG" % int(sm.get("delta", 2)))
+			elif op == "modify_cooldown":
+				bonus_chips.append("%d Skill CD" % int(sm.get("delta", -1)))
+			elif op == "modify_range":
+				bonus_chips.append("+%d Skill Rng" % int(sm.get("delta", 1)))
+
+		var is_generic_mod: bool = (unlock_var == "" and unlock_sk == "")
 		var choice := {
 			"kind": "evolution",
 			"id": evo_id,
 			"evo": evo,
 			"name": str(evo["name"]),
 			"rarity": rarity,
-			"is_ability_upgrade": not is_universal,
-			"category_label": "Universal Stat Pick" if is_universal else "Ability Upgrade",
+			"is_ability_upgrade": true,
+			"is_cross_class": not is_own_class and allowed_base == "any",
+			"category_label": "Skill Upgrade" if is_generic_mod else ("Class Evolution" if is_own_class else "Outcome Evolution"),
 			"tags": evo_tags.duplicate(),
 			"description": str(evo.get("description", "")),
-			"reason": " • ".join(reason_parts) if not reason_parts.is_empty() else ("Universal Conditioning" if is_universal else "Habit-Matched Upgrade"),
+			"reason": " • ".join(reason_parts) if not reason_parts.is_empty() else "Ability Upgrade",
 			"bonus_chips": bonus_chips,
-			"weight": base_tag_weight * rarity_mult * ach_mult
+			"weight": (1.0 + float(tag_uses) * 0.5) * rarity_mult * ach_mult * class_mult
 		}
-		if is_universal:
-			universal_pool.append(choice)
+		if is_generic_mod:
+			skill_mod_pool.append(choice)
+		elif is_own_class:
+			own_evo_pool.append(choice)
 		else:
-			upgrade_pool.append(choice)
+			cross_evo_pool.append(choice)
 
-	# 2. Direct achievement-locked Skill Variants not already covered by an evolution offer
+	# 2. Direct achievement-unlocked Skill Variants
 	for sid in hero.get("skills", []):
 		var skill_id: String = str(sid)
 		var base: Dictionary = dl.skills_by_id.get(skill_id, {})
@@ -292,9 +321,7 @@ func generate_level_up_choices(hero: Dictionary) -> Array:
 			continue
 
 		var tag_uses: int = compute_tag_affinity(hero, base.get("tags", []))
-		var rarity_mult: float = float(dl.rarity_weights.get(rarity, 2.2))
-
-		upgrade_pool.append({
+		own_evo_pool.append({
 			"kind": "variant_upgrade",
 			"id": "var_%s" % vid,
 			"base_skill_id": skill_id,
@@ -302,17 +329,64 @@ func generate_level_up_choices(hero: Dictionary) -> Array:
 			"name": "%s -> %s" % [base["name"], variant["variant_name"]],
 			"rarity": rarity,
 			"is_ability_upgrade": true,
-			"category_label": "Ability Upgrade",
+			"is_cross_class": false,
+			"category_label": "Skill Variant",
 			"tags": base.get("tags", []).duplicate(),
 			"description": str(variant.get("tradeoff_summary", "")),
-			"reason": "Achievement & Milestone Unlocked (%s)" % ms_key.replace("_", " "),
+			"reason": "Achievement & Milestone (%s)" % ms_key.replace("_", " "),
 			"bonus_chips": ["Upgrades %s" % base["name"], str(variant["variant_name"])],
-			"weight": (1.0 + float(tag_uses) * 0.5) * rarity_mult * dl.achievement_weight_multiplier
+			"weight": (1.0 + float(tag_uses) * 0.5) * float(dl.rarity_weights.get(rarity, 2.2)) * dl.achievement_weight_multiplier * dl.own_class_weight_multiplier
 		})
 
-	# Option 2 Composition (1 selection of 3 choices):
-	#   Slot 1: Strictly AT MOST 1 Ability Upgrade (Rare/Epic hard-locked without achievement)
-	#   Slots 2 & 3: 2 Universal / Stat picks from Common universal pool (or safety stat picks)
+	# 3. Unowned Skills: Own-Class skills (strongly weighted) vs Cross-Class Low-Tier Wildcards (small chance)
+	var base_class_ids: Dictionary = {}
+	for c in dl.classes_list:
+		base_class_ids[str(c["id"])] = true
+
+	for sk in dl.skills_list:
+		var sid: String = str(sk["id"])
+		if hero["skills"].has(sid) or covered_skills.has(sid):
+			continue
+		var sk_class: String = str(sk.get("class_id", ""))
+		# Achievement-exclusive outcome skills ("any") only unlock through their Rare evolutions above
+		if sk_class == "any":
+			continue
+		# Skip Bone Caller minion-dependent skills for non-Bone Callers
+		if int(sk.get("requires_minions", 0)) > 0 and own_class_id != "bone_caller":
+			continue
+
+		var is_own: bool = own_class_skills.has(sid)
+		var is_low_tier_cross: bool = (not is_own) and base_class_ids.has(sk_class)
+		if not is_own and not is_low_tier_cross:
+			continue
+
+		var sk_tags: Array = sk.get("tags", [])
+		var tag_uses: int = compute_tag_affinity(hero, sk_tags)
+		var range_val: int = int(sk.get("range", 0))
+		var target_str: String = str(gs.TARGET_LABELS.get(sk.get("target", ""), sk.get("target", "")))
+
+		var sk_choice := {
+			"kind": "new_skill",
+			"id": "skill_%s" % sid,
+			"skill_id": sid,
+			"name": str(sk["name"]),
+			"rarity": "Uncommon" if is_own else "Common",
+			"is_ability_upgrade": true,
+			"is_cross_class": is_low_tier_cross,
+			"category_label": "Class Ability" if is_own else "Cross-Class Wildcard",
+			"tags": sk_tags.duplicate(),
+			"description": str(sk.get("description", "")),
+			"reason": "Class Synergy" if is_own else "Alternate Low-Tier Technique",
+			"bonus_chips": ["%d AP" % int(sk.get("ap_cost", 1)), "Rng %d" % range_val if range_val > 0 else target_str],
+			"weight": (1.0 + float(tag_uses) * 0.5) * (dl.own_class_weight_multiplier if is_own else 0.75)
+		}
+		if is_own:
+			own_skill_pool.append(sk_choice)
+		else:
+			cross_low_tier_pool.append(sk_choice)
+
+	# Compose 5 distinct Skill Add/Upgrade choices with strong own-class bias
+	# and a small chance (~25% per slot / max 1 wildcard) for an alternate low-tier cross-class ability!
 	var chosen: Array = []
 	var used_ids: Dictionary = {}
 
@@ -330,39 +404,71 @@ func generate_level_up_choices(hero: Dictionary) -> Array:
 		chosen.append(pick)
 		return true
 
-	# Strictly at most 1 Ability Upgrade card
-	try_pick.call(upgrade_pool)
+	# Slot 1: Prioritize own-class evolution / achievement-unlocked outcome evolution
+	var primary_evos: Array = []
+	primary_evos.append_array(own_evo_pool)
+	primary_evos.append_array(cross_evo_pool)
+	try_pick.call(primary_evos)
 
-	# Fill remaining slots (2 or 3) strictly with Universal/Stat picks
-	while chosen.size() < 3:
-		if not try_pick.call(universal_pool):
+	# Slot 2: Own-class unowned ability or second own-class evolution
+	if not try_pick.call(own_skill_pool):
+		try_pick.call(primary_evos)
+
+	# Small chance to roll 1 alternate low-tier cross-class ability
+	if not cross_low_tier_pool.is_empty() and randf() < float(dl.cross_class_low_tier_chance):
+		try_pick.call(cross_low_tier_pool)
+
+	# Fill remaining slots up to draft_count (5) favoring own-class pool -> skill_mod_pool -> cross_low_tier_pool
+	var own_combined: Array = []
+	own_combined.append_array(own_evo_pool)
+	own_combined.append_array(cross_evo_pool)
+	own_combined.append_array(own_skill_pool)
+	own_combined.append_array(skill_mod_pool)
+
+	while chosen.size() < draft_count:
+		if not try_pick.call(own_combined):
+			break
+	while chosen.size() < draft_count:
+		if not try_pick.call(cross_low_tier_pool):
 			break
 
+	# Guaranteed Skill Upgrade safety net (always upgrades an owned skill, never a pure stat!)
+	var owned_skills: Array = hero.get("skills", [])
+	var safety_ops: Array = [
+		{"op": "modify_damage", "delta": 2, "label": "Honed Strike", "desc": "Upgrade %s: +2 base damage."},
+		{"op": "modify_range", "delta": 1, "label": "Extended Reach", "desc": "Upgrade %s: +1 tile range."},
+		{"op": "modify_cooldown", "delta": -1, "min": 0, "label": "Practiced Cadence", "desc": "Upgrade %s: -1 turn cooldown."},
+		{"op": "modify_damage", "delta": 3, "label": "Sharpened Mastery", "desc": "Upgrade %s: +3 base damage."},
+		{"op": "modify_effect", "effect_type": "block", "delta": 3, "label": "Reinforced Form", "desc": "Upgrade %s: +3 Block gained."}
+	]
 	var safety_idx: int = 0
-	while chosen.size() < 3:
+	while chosen.size() < draft_count and not owned_skills.is_empty():
+		var spec: Dictionary = safety_ops[safety_idx % safety_ops.size()]
+		var target_sid: String = str(owned_skills[safety_idx % owned_skills.size()])
+		var eff_sk := SkillInterpreter.get_effective_skill(dl, hero, target_sid)
+		var sk_name: String = str(eff_sk.get("name", target_sid))
+		var cid: String = "skill_refine_%d_%d" % [int(hero["level"]), safety_idx]
 		safety_idx += 1
-		var is_first: bool = (safety_idx == 1)
+		if used_ids.has(cid):
+			continue
+		used_ids[cid] = true
 		chosen.append({
-			"kind": "stat_upgrade",
-			"id": "stat_boost_%d_%d" % [int(hero["level"]), safety_idx],
-			"name": "Combat Mastery" if is_first else "Vanguard Stamina",
+			"kind": "skill_upgrade",
+			"id": cid,
+			"skill_id": target_sid,
+			"mod": spec,
+			"name": "%s: %s" % [spec["label"], sk_name],
 			"rarity": "Common",
-			"is_ability_upgrade": false,
-			"category_label": "Universal Stat Pick",
-			"tags": ["burst"],
-			"description": "Boost your primary attack skill by +2 damage and gain +3 Max HP." if is_first else "Gain +6 Max HP and heal 6 HP immediately.",
-			"reason": "Veteran Conditioning",
-			"bonus_chips": ["+2 Skill DMG", "+3 Max HP"] if is_first else ["+6 Max HP"],
-			"hp_bonus": 3 if is_first else 6,
-			"dmg_delta": 2 if is_first else 0
+			"is_ability_upgrade": true,
+			"is_cross_class": false,
+			"category_label": "Skill Upgrade",
+			"tags": eff_sk.get("tags", []).duplicate(),
+			"description": str(spec["desc"]) % sk_name,
+			"reason": "Direct Ability Refinement",
+			"bonus_chips": ["Upgrades %s" % sk_name]
 		})
 
-	# Keep the 1 Ability Upgrade prominently in slot 1 (leftmost), then Universal picks
 	chosen.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var au: int = 0 if bool(a.get("is_ability_upgrade", false)) else 1
-		var bu: int = 0 if bool(b.get("is_ability_upgrade", false)) else 1
-		if au != bu:
-			return au < bu
 		var ra: int = dl.rarity_order.find(str(a.get("rarity", "Common")))
 		var rb: int = dl.rarity_order.find(str(b.get("rarity", "Common")))
 		if ra < 0:
@@ -373,6 +479,17 @@ func generate_level_up_choices(hero: Dictionary) -> Array:
 	)
 
 	return chosen
+
+
+## Stage 2 Level-Up Draft: Secondary Stat Increase Selection (pick 1 of 3).
+func generate_stat_choices(_hero: Dictionary) -> Array:
+	var pool: Array = dl.stat_upgrades_list.duplicate(true)
+	pool.shuffle()
+	var count: int = mini(maxi(1, int(dl.stat_draft_count)), pool.size())
+	var out: Array = []
+	for i in range(count):
+		out.append(pool[i])
+	return out
 
 
 func apply_level_up_choice(hero_uid: String, choice_index: int) -> bool:
@@ -450,25 +567,60 @@ func apply_level_up_choice(hero_uid: String, choice_index: int) -> bool:
 			gs.append_log("NEW ABILITY LEARNED! %s learned %s (%s)." % [hero["name"], choice["name"], choice["reason"]], "skill")
 			gs.floater_requested.emit(Vector2i(int(hero["x"]), int(hero["y"])), "+%s" % choice["name"], Color("#a3d4cb"))
 
-		"stat_upgrade":
-			var hp_b: int = int(choice.get("hp_bonus", 0))
-			if hp_b > 0:
-				hero["max_hp"] = int(hero["max_hp"]) + hp_b
-				hero["hp"] = mini(int(hero["max_hp"]), int(hero["hp"]) + hp_b)
-			var dmg_d: int = int(choice.get("dmg_delta", 0))
-			if dmg_d > 0:
-				var target_sid := SkillInterpreter.find_matching_owned_skill_id(dl, hero, "any_damage")
-				if target_sid != "":
-					hero["skill_modifiers"].append({
-						"skill_id": target_sid,
-						"op": "modify_damage",
-						"delta": dmg_d,
-						"note": "+%d dmg" % dmg_d
-					})
-			gs.append_log("%s trained %s: %s" % [hero["name"], choice["name"], choice["description"]], "ap")
+		"skill_upgrade":
+			var target_sid: String = str(choice.get("skill_id", ""))
+			var spec: Dictionary = choice.get("mod", {}).duplicate(true)
+			spec["skill_id"] = target_sid
+			var op: String = str(spec.get("op", ""))
+			if op == "modify_damage":
+				spec["note"] = "+%d dmg" % int(spec.get("delta", 2))
+			elif op == "modify_range":
+				spec["note"] = "+%d Rng" % int(spec.get("delta", 1))
+			elif op == "modify_cooldown":
+				spec["note"] = "%d CD" % int(spec.get("delta", -1))
+			elif op == "modify_effect":
+				spec["note"] = "+%d %s" % [int(spec.get("delta", 2)), str(spec.get("effect_type", "eff"))]
+			hero["skill_modifiers"].append(spec)
+			gs.append_log("ABILITY UPGRADED! %s refined %s." % [hero["name"], choice["name"]], "ap")
+			gs.floater_requested.emit(Vector2i(int(hero["x"]), int(hero["y"])), "UPGRADED!", Color("#f6cf78"))
+
+	# Transition immediately into Stage 2: Secondary Stat Increase Selection!
+	gs.active_level_up_choices.clear()
+	gs.active_level_up_stage = "stat"
+	gs.active_stat_choices = generate_stat_choices(hero)
+	gs.modal_open = true
+	gs.notify_state_changed()
+	gs.stat_up_modal_requested.emit(hero, gs.active_stat_choices)
+	return true
+
+
+func apply_stat_up_choice(hero_uid: String, choice_index: int) -> bool:
+	var hero: Dictionary = gs.get_hero_by_uid(hero_uid)
+	if hero.is_empty() or choice_index < 0 or choice_index >= gs.active_stat_choices.size():
+		return false
+
+	var stat_choice: Dictionary = gs.active_stat_choices[choice_index]
+	var grants: Dictionary = stat_choice.get("grants", {})
+	var hp_b: int = int(grants.get("hp_bonus", 0))
+	if hp_b > 0:
+		hero["max_hp"] = int(hero["max_hp"]) + hp_b
+		hero["hp"] = mini(int(hero["max_hp"]), int(hero["hp"]) + hp_b)
+	var mv_b: int = int(grants.get("move_bonus", 0))
+	if mv_b > 0:
+		hero["move_range"] = int(hero["move_range"]) + mv_b
+	var pow_b: int = int(grants.get("power_bonus", 0))
+	if pow_b > 0:
+		hero["power_bonus"] = int(hero.get("power_bonus", 0)) + pow_b
+	var blk_b: int = int(grants.get("start_block_bonus", 0))
+	if blk_b > 0:
+		hero["start_block_bonus"] = int(hero.get("start_block_bonus", 0)) + blk_b
+
+	gs.append_log("STAT INCREASE! %s trained %s — %s" % [hero["name"], stat_choice["name"], stat_choice.get("description", "")], "ap")
+	gs.floater_requested.emit(Vector2i(int(hero["x"]), int(hero["y"])), "+%s" % stat_choice["name"], Color("#7eb2a8"))
 
 	gs.active_level_up_hero_uid = ""
-	gs.active_level_up_choices.clear()
+	gs.active_level_up_stage = "skill"
+	gs.active_stat_choices.clear()
 	gs.modal_open = false
 	gs.notify_state_changed()
 	process_pending_level_up()
@@ -495,7 +647,7 @@ func award_party_xp(amount: int, source_label: String = "") -> void:
 			leveled = true
 
 			gs.append_log(
-				"LEVEL UP! %s reaches Level %d (+%d Max HP) — 3 ability upgrades queued!" % [
+				"LEVEL UP! %s reaches Level %d (+%d Max HP) — 1-of-5 Ability Draft + Stat Pick queued!" % [
 					hero["name"],
 					int(hero["level"]),
 					dl.level_up_hp_bonus
@@ -518,6 +670,7 @@ func process_pending_level_up() -> void:
 		if hero.is_empty():
 			continue
 		gs.active_level_up_hero_uid = next_uid
+		gs.active_level_up_stage = "skill"
 		gs.active_level_up_choices = generate_level_up_choices(hero)
 		gs.modal_open = true
 		gs.level_up_modal_requested.emit(hero, gs.active_level_up_choices)

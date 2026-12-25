@@ -35,6 +35,14 @@ var action_content: HBoxContainer
 var end_turn_btn: Button
 var cancel_btn: Button
 
+# Floating Selected Ability Description Box (rendered directly above the selected/hovered skill)
+var ability_desc_panel: PanelContainer
+var ability_desc_title: Label
+var ability_desc_body: Label
+var ability_desc_meta: Label
+var _hovered_skill_id: String = ""
+var _skill_btn_map: Dictionary = {}
+
 # Toast & Modals
 var toast_panel: PanelContainer
 var toast_title: Label
@@ -65,6 +73,7 @@ func _ready() -> void:
 	GameState.achievement_unlocked.connect(_on_achievement_unlocked)
 	GameState.reward_modal_requested.connect(_open_reward_modal)
 	GameState.level_up_modal_requested.connect(_open_level_up_modal)
+	GameState.stat_up_modal_requested.connect(_open_stat_up_modal)
 	GameState.outcome_modal_requested.connect(_open_outcome_modal)
 	GameState.log_toggle_requested.connect(_toggle_log_drawer)
 
@@ -348,6 +357,45 @@ func _build_ui() -> void:
 	action_content.add_theme_constant_override("separation", 6)
 	bottom_v.add_child(action_content)
 
+	# 4b. Floating Selected Ability Description Box (positioned directly above selected/hovered ability)
+	ability_desc_panel = PanelContainer.new()
+	ability_desc_panel.anchor_left = 0.0
+	ability_desc_panel.anchor_right = 0.0
+	ability_desc_panel.anchor_top = 1.0
+	ability_desc_panel.anchor_bottom = 1.0
+	ability_desc_panel.offset_left = 12
+	ability_desc_panel.offset_right = 402
+	ability_desc_panel.offset_top = -194
+	ability_desc_panel.offset_bottom = -102
+	ability_desc_panel.visible = false
+	ability_desc_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ability_desc_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.07, 0.09, 0.15, 0.96), Color("#f0c965"), 7, 2, 10, 7))
+	root.add_child(ability_desc_panel)
+
+	var desc_v := VBoxContainer.new()
+	desc_v.add_theme_constant_override("separation", 3)
+	desc_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ability_desc_panel.add_child(desc_v)
+
+	ability_desc_title = Label.new()
+	ability_desc_title.add_theme_color_override("font_color", Color("#f6cf78"))
+	ability_desc_title.add_theme_font_size_override("font_size", 12)
+	ability_desc_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	desc_v.add_child(ability_desc_title)
+
+	ability_desc_body = Label.new()
+	ability_desc_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ability_desc_body.add_theme_color_override("font_color", Color("#e5ebf5"))
+	ability_desc_body.add_theme_font_size_override("font_size", 11)
+	ability_desc_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	desc_v.add_child(ability_desc_body)
+
+	ability_desc_meta = Label.new()
+	ability_desc_meta.add_theme_color_override("font_color", Color("#7eb2a8"))
+	ability_desc_meta.add_theme_font_size_override("font_size", 10)
+	ability_desc_meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	desc_v.add_child(ability_desc_meta)
+
 	# 5. System AI Achievement Toast
 	toast_panel = PanelContainer.new()
 	toast_panel.anchor_left = 0.5
@@ -607,8 +655,19 @@ func _refresh_bottom_bar() -> void:
 	if in_combat and not active_hero.is_empty():
 		if not GameState.pending_skill.is_empty():
 			var p_sk := SkillInterpreter.get_effective_skill(DataLoader, active_hero, str(GameState.pending_skill["skill_id"]))
-			var t_lbl: String = str(GameState.TARGET_LABELS.get(p_sk.get("target", ""), "Target"))
-			active_info_label.text = "Targeting %s (%s) — Click highlighted tile or Esc to cancel" % [p_sk.get("name", "Skill"), t_lbl]
+			var t_mode: String = str(p_sk.get("target", ""))
+			if t_mode == "minion_command":
+				var m_uid: String = str(GameState.pending_skill.get("minion_uid", ""))
+				if m_uid.is_empty():
+					active_info_label.text = "%s — Step 1/2: Click a Skeleton to command (Esc to cancel)" % p_sk.get("name", "Command")
+				else:
+					var mn := GameState.get_minion_by_uid(m_uid)
+					active_info_label.text = "%s — Step 2/2: Click an Enemy for %s to strike!" % [p_sk.get("name", "Command"), mn.get("name", "Skeleton")]
+			elif t_mode == "single_minion":
+				active_info_label.text = "%s — Click a friendly Skeleton to detonate in a 5x5 blast (Esc to cancel)" % p_sk.get("name", "Detonate")
+			else:
+				var t_lbl: String = str(GameState.TARGET_LABELS.get(t_mode, "Target"))
+				active_info_label.text = "Targeting %s (%s) — Click highlighted tile or Esc to cancel" % [p_sk.get("name", "Skill"), t_lbl]
 			active_info_label.add_theme_color_override("font_color", Color("#f6cf78"))
 		else:
 			var step_str: String = "Free Step READY (works at 0 AP!)" if not bool(active_hero.get("free_move_used", false)) else ("Dash: 1 AP" if GameState.ap >= 1 else "No move left")
@@ -619,8 +678,12 @@ func _refresh_bottom_bar() -> void:
 		active_info_label.add_theme_color_override("font_color", Color("#8e9bb2"))
 
 	_clear_children(action_content)
+	_skill_btn_map.clear()
 
 	if not in_combat:
+		_hovered_skill_id = ""
+		if ability_desc_panel != null:
+			ability_desc_panel.visible = false
 		var dpad := HBoxContainer.new()
 		dpad.add_theme_constant_override("separation", 5)
 		action_content.add_child(dpad)
@@ -646,6 +709,8 @@ func _refresh_bottom_bar() -> void:
 		return
 
 	if active_hero.is_empty():
+		if ability_desc_panel != null:
+			ability_desc_panel.visible = false
 		return
 
 	# Compact Combat Ability Hotbar (1-6)
@@ -695,7 +760,17 @@ func _refresh_bottom_bar() -> void:
 			if combat_manager != null:
 				combat_manager.handle_skill_button_click(h_uid, skill_id)
 		)
+		sk_btn.mouse_entered.connect(func() -> void:
+			_hovered_skill_id = skill_id
+			_refresh_ability_description_box()
+		)
+		sk_btn.mouse_exited.connect(func() -> void:
+			if _hovered_skill_id == skill_id:
+				_hovered_skill_id = ""
+				_refresh_ability_description_box()
+		)
 		slot_box.add_child(sk_btn)
+		_skill_btn_map[skill_id] = sk_btn
 
 		if active_hero["unlocked_variants"].has(skill_id):
 			var is_v: bool = bool(active_hero["active_variants"].get(skill_id, false))
@@ -710,6 +785,97 @@ func _refresh_bottom_bar() -> void:
 					combat_manager.toggle_skill_variant(h_uid, skill_id)
 			)
 			slot_box.add_child(tgl)
+
+	_refresh_ability_description_box()
+
+
+func _refresh_ability_description_box() -> void:
+	if ability_desc_panel == null:
+		return
+	if GameState.mode != "combat" or GameState.modal_open:
+		ability_desc_panel.visible = false
+		return
+
+	var shown_hero: Dictionary = {}
+	var shown_sid: String = ""
+	var is_armed: bool = false
+
+	if not GameState.pending_skill.is_empty():
+		shown_hero = GameState.get_hero_by_uid(str(GameState.pending_skill.get("hero_uid", "")))
+		shown_sid = str(GameState.pending_skill.get("skill_id", ""))
+		is_armed = true
+	elif _hovered_skill_id != "":
+		var active_hero := GameState.get_hero_by_uid(GameState.active_hero_uid)
+		if not active_hero.is_empty() and active_hero.get("skills", []).has(_hovered_skill_id):
+			shown_hero = active_hero
+			shown_sid = _hovered_skill_id
+
+	if shown_hero.is_empty() or shown_sid == "":
+		ability_desc_panel.visible = false
+		return
+
+	var eff := SkillInterpreter.get_effective_skill(DataLoader, shown_hero, shown_sid)
+	if eff.is_empty():
+		ability_desc_panel.visible = false
+		return
+
+	var rng_val: int = int(eff.get("range", 0))
+	var t_mode: String = str(eff.get("target", ""))
+	var t_lbl: String = str(GameState.TARGET_LABELS.get(t_mode, t_mode))
+	var cd_val: int = int(eff.get("cooldown", 0))
+	var cd_str: String = "  •  CD %dt" % cd_val if cd_val > 0 else ""
+	var rng_str: String = "Rng %d" % rng_val if rng_val > 0 else t_lbl
+	var var_star: String = " ★" if bool(eff.get("is_variant", false)) else ""
+
+	ability_desc_title.text = "%s%s  —  %d AP  •  %s%s" % [
+		str(eff.get("name", shown_sid)),
+		var_star,
+		int(eff.get("ap_cost", 1)),
+		rng_str,
+		cd_str
+	]
+
+	var body_text: String = str(eff.get("description", ""))
+	if is_armed:
+		if t_mode == "minion_command":
+			var m_uid: String = str(GameState.pending_skill.get("minion_uid", ""))
+			if m_uid.is_empty():
+				body_text += "\n▸ Step 1: Click a friendly Skeleton to issue the attack order."
+			else:
+				var mn := GameState.get_minion_by_uid(m_uid)
+				body_text += "\n▸ Step 2: Click an Enemy for %s to strike!" % str(mn.get("name", "Skeleton"))
+		elif t_mode == "single_minion":
+			body_text += "\n▸ Click a friendly Skeleton to detonate it in a 5x5 blast."
+		elif t_mode == "empty_tile":
+			body_text += "\n▸ Click any highlighted empty tile in range to summon."
+
+	ability_desc_body.text = body_text
+
+	var tags_arr: Array = eff.get("tags", [])
+	var tags_str: String = ", ".join(tags_arr) if not tags_arr.is_empty() else "none"
+	ability_desc_meta.text = "Tags: %s%s" % [tags_str, "   •   ARMED (Esc to cancel)" if is_armed else ""]
+
+	ability_desc_panel.visible = true
+	call_deferred("_position_ability_desc_panel", shown_sid)
+
+
+func _position_ability_desc_panel(skill_id: String) -> void:
+	if ability_desc_panel == null or not ability_desc_panel.visible:
+		return
+	var panel_w: float = 390.0
+	var vp_w: float = 1280.0
+	if get_viewport() != null:
+		vp_w = maxf(640.0, get_viewport().get_visible_rect().size.x)
+	var max_left: float = maxf(12.0, vp_w - 252.0 - panel_w)
+	var target_left: float = 12.0
+	if _skill_btn_map.has(skill_id):
+		var btn: Control = _skill_btn_map[skill_id]
+		if is_instance_valid(btn) and btn.is_inside_tree():
+			var rect := btn.get_global_rect()
+			if rect.size.x > 0.0:
+				target_left = clampf(rect.position.x + rect.size.x * 0.5 - panel_w * 0.5, 12.0, max_left)
+	ability_desc_panel.offset_left = target_left
+	ability_desc_panel.offset_right = target_left + panel_w
 
 
 # ==============================================================================
@@ -765,7 +931,7 @@ func _on_achievement_unlocked(ach: Dictionary) -> void:
 
 
 # ==============================================================================
-# MODALS (SPONSOR REWARD, 3-CHOICE OPTION-2 LEVEL-UP DRAFT, SQUAD 1-3, OUTCOME)
+# MODALS (SPONSOR REWARD, 2-STAGE 1-OF-5 LEVEL-UP + STAT DRAFT, SQUAD 1-3, OUTCOME)
 # ==============================================================================
 
 func _close_modal() -> void:
@@ -775,6 +941,9 @@ func _close_modal() -> void:
 
 
 func _open_reward_modal() -> void:
+	if ability_desc_panel != null:
+		ability_desc_panel.visible = false
+	modal_card.custom_minimum_size = Vector2(760, 0)
 	_clear_children(modal_body)
 	_clear_children(modal_footer)
 	modal_title.text = "SPONSOR BOX & SPOILS"
@@ -812,20 +981,25 @@ func _open_reward_modal() -> void:
 
 
 func _open_level_up_modal(hero: Dictionary, choices: Array) -> void:
+	if ability_desc_panel != null:
+		ability_desc_panel.visible = false
+	modal_card.custom_minimum_size = Vector2(960, 0)
 	_clear_children(modal_body)
 	_clear_children(modal_footer)
-	modal_title.text = "LEVEL %d DRAFT — %s" % [int(hero["level"]), hero["name"]]
+	modal_title.text = "LEVEL %d — STAGE 1/2: ABILITY DRAFT (%s)" % [int(hero["level"]), hero["name"]]
 
 	var habit_parts: Array[String] = []
 	if combat_manager != null:
 		for pair in combat_manager.evo.get_hero_top_tags(hero, 4):
 			habit_parts.append("%s x%d" % [pair[0], pair[1]])
 	var habits_str: String = ", ".join(habit_parts) if not habit_parts.is_empty() else "Balanced Starter"
-	modal_subtitle.text = "Habits: %s  •  Pick 1 of 3 (Max 1 Ability Upgrade; Rare/Epic require linked Achievements):" % habits_str
+	modal_subtitle.text = "Habits: %s  •  Pick 1 of %d Abilities/Upgrades (Class-Weighted; Stat Increase follows next):" % [habits_str, choices.size()]
 
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	modal_body.add_child(row)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	modal_body.add_child(grid)
 
 	var h_uid: String = str(hero["uid"])
 	for idx in range(choices.size()):
@@ -837,24 +1011,75 @@ func _open_level_up_modal(hero: Dictionary, choices: Array) -> void:
 
 		var btn := Button.new()
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(225, 160)
+		btn.custom_minimum_size = Vector2(290, 140)
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.text = "[%s] %s\n%s\n\n%s\n\n%s%s" % [
+		btn.text = "[%s] %s\n%s\n\n%s\n%s%s" % [
 			rarity.to_upper(),
-			c.get("category_label", "Upgrade"),
+			c.get("category_label", "Ability Upgrade"),
 			c["name"],
 			c.get("description", ""),
 			c.get("reason", ""),
 			("\n" + chip_line) if chip_line != "" else ""
 		]
 		btn.add_theme_font_size_override("font_size", 11)
-		_style_button(btn, Color("#171d2b"), rcol, Color("#edf2fa"))
+		var bg_col := Color("#1a2030") if not bool(c.get("is_cross_class", false)) else Color("#181f24")
+		_style_button(btn, bg_col, rcol, Color("#edf2fa"))
 		var choice_i: int = idx
 		btn.pressed.connect(func() -> void:
 			_close_modal()
 			if combat_manager != null:
 				combat_manager.apply_level_up_choice(h_uid, choice_i)
+		)
+		grid.add_child(btn)
+
+	modal_backdrop.visible = true
+
+
+func _open_stat_up_modal(hero: Dictionary, choices: Array) -> void:
+	if ability_desc_panel != null:
+		ability_desc_panel.visible = false
+	modal_card.custom_minimum_size = Vector2(780, 0)
+	_clear_children(modal_body)
+	_clear_children(modal_footer)
+	modal_title.text = "LEVEL %d — STAGE 2/2: STAT CONDITIONING (%s)" % [int(hero["level"]), hero["name"]]
+	modal_subtitle.text = "Ability secured! Now choose 1 of %d permanent stat increases for %s:" % [choices.size(), hero["name"]]
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	modal_body.add_child(row)
+
+	var h_uid: String = str(hero["uid"])
+	for idx in range(choices.size()):
+		var sc: Dictionary = choices[idx]
+		var grants: Dictionary = sc.get("grants", {})
+		var stat_tags: Array[String] = []
+		if int(grants.get("hp_bonus", 0)) > 0:
+			stat_tags.append("+%d Max HP" % int(grants["hp_bonus"]))
+		if int(grants.get("power_bonus", 0)) > 0:
+			stat_tags.append("+%d Power" % int(grants["power_bonus"]))
+		if int(grants.get("move_bonus", 0)) > 0:
+			stat_tags.append("+%d Move" % int(grants["move_bonus"]))
+		if int(grants.get("start_block_bonus", 0)) > 0:
+			stat_tags.append("+%d Start Block" % int(grants["start_block_bonus"]))
+
+		var btn := Button.new()
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(225, 132)
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.text = "[STAT TRAINING]\n%s\n\n%s\n\n%s" % [
+			str(sc.get("name", "Stat Boost")),
+			str(sc.get("description", "")),
+			" | ".join(stat_tags)
+		]
+		btn.add_theme_font_size_override("font_size", 11)
+		_style_button(btn, Color("#152126"), Color("#52b788"), Color("#e8f5ef"))
+		var choice_i: int = idx
+		btn.pressed.connect(func() -> void:
+			_close_modal()
+			if combat_manager != null:
+				combat_manager.apply_stat_up_choice(h_uid, choice_i)
 		)
 		row.add_child(btn)
 
@@ -862,6 +1087,9 @@ func _open_level_up_modal(hero: Dictionary, choices: Array) -> void:
 
 
 func _open_squad_modal() -> void:
+	if ability_desc_panel != null:
+		ability_desc_panel.visible = false
+	modal_card.custom_minimum_size = Vector2(760, 0)
 	_squad_draft = GameState.selected_party_ids.duplicate()
 	GameState.modal_open = true
 	_rebuild_squad_modal()
@@ -926,6 +1154,9 @@ func _rebuild_squad_modal() -> void:
 
 
 func _open_outcome_modal(kind: String) -> void:
+	if ability_desc_panel != null:
+		ability_desc_panel.visible = false
+	modal_card.custom_minimum_size = Vector2(760, 0)
 	_clear_children(modal_body)
 	_clear_children(modal_footer)
 	var is_win: bool = (kind == "victory")

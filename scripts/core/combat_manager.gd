@@ -175,6 +175,8 @@ func _load_floor(index: int, preserve_party: bool) -> void:
 				"hp": int(cls["max_hp"]),
 				"max_hp": int(cls["max_hp"]),
 				"move_range": int(cls.get("move_range", 3)),
+				"power_bonus": 0,
+				"start_block_bonus": 0,
 				"free_move_used": false,
 				"block": 0,
 				"statuses": {},
@@ -613,10 +615,12 @@ func enter_grid_combat(encounter: Dictionary) -> void:
 	var anchor_x: int = int(leader.get("x", bounds["x1"]))
 	var anchor_y: int = int(leader.get("y", bounds["y1"]))
 
+	GameState.combat_start_hp.clear()
 	for hero in GameState.heroes:
 		hero["block"] = 0
 		hero["statuses"] = {}
 		hero["free_move_used"] = false
+		GameState.combat_start_hp[str(hero["uid"])] = int(hero["hp"])
 		for sid in hero["cooldowns"].keys():
 			hero["cooldowns"][sid] = 0
 
@@ -708,6 +712,26 @@ func check_combat_outcome() -> bool:
 		var is_boss: bool = str(enc.get("type", "")) == "boss"
 		var is_final_floor: bool = (GameState.floor_index >= DataLoader.floors.size() - 1)
 		GameState.append_log("Encounter Cleared: %s on Turn %d!" % [enc.get("name", "Room"), GameState.turn], "system")
+
+		# Outcome-based tag achievements evaluated BEFORE post-room revive!
+		var survived_low_hp: bool = false
+		var flawless: bool = true
+		for h in GameState.heroes:
+			var h_hp: int = int(h["hp"])
+			var h_max: int = maxi(1, int(h["max_hp"]))
+			if h_hp > 0 and (float(h_hp) / float(h_max)) <= 0.25:
+				survived_low_hp = true
+			var start_hp: int = int(GameState.combat_start_hp.get(str(h["uid"]), h_max))
+			if h_hp < start_hp:
+				flawless = false
+		if survived_low_hp:
+			evo.trigger_achievement("on_survive_low_hp")
+		if flawless and not GameState.heroes.is_empty():
+			evo.trigger_achievement("on_flawless_victory")
+		if GameState.turn <= 3:
+			evo.trigger_achievement("on_fast_clear")
+		if GameState.minions.size() >= 3:
+			evo.trigger_achievement("on_swarm_victory")
 
 		_revive_fallen_heroes_post_room()
 		GameState.mode = "explore"
@@ -831,6 +855,10 @@ func run_upkeep_phase(run_id: int = -1) -> void:
 		return
 
 	if GameState.turn == 1:
+		for h in GameState.get_living_heroes():
+			var s_blk: int = int(h.get("start_block_bonus", 0))
+			if s_blk > 0:
+				h["block"] = int(h["block"]) + s_blk
 		resolver.trigger_relics("on_combat_start")
 		if check_combat_outcome():
 			return
@@ -857,10 +885,26 @@ func run_upkeep_phase(run_id: int = -1) -> void:
 	GameState.notify_state_changed()
 
 
+## Moves a unit along steps allowing pass-through over allied tiles while guaranteeing
+## the unit never stops on an occupied tile!
 func _move_unit_along_steps(unit: Dictionary, steps: Array[Vector2i], step_delay: float = 0.085) -> void:
 	var uid: String = str(unit.get("uid", ""))
-	for pos in steps:
-		if not GridUtils.is_tile_walkable(GameState, pos.x, pos.y) or GridUtils.is_tile_occupied(GameState, pos.x, pos.y, uid):
+	var team: String = str(unit.get("team", "hero"))
+	# Trim trailing steps that are occupied so the final stopping tile is always unoccupied
+	var valid_end: int = steps.size() - 1
+	while valid_end >= 0:
+		var ep: Vector2i = steps[valid_end]
+		if GridUtils.is_tile_walkable(GameState, ep.x, ep.y) and not GridUtils.is_tile_occupied(GameState, ep.x, ep.y, uid):
+			break
+		valid_end -= 1
+	if valid_end < 0:
+		return
+
+	for idx in range(valid_end + 1):
+		var pos: Vector2i = steps[idx]
+		if not GridUtils.is_tile_walkable(GameState, pos.x, pos.y):
+			break
+		if GridUtils.is_tile_blocked_for_traversal(GameState, pos.x, pos.y, team, uid):
 			break
 		unit["x"] = pos.x
 		unit["y"] = pos.y
@@ -914,7 +958,7 @@ func end_player_turn() -> void:
 					m_pos = Vector2i(int(minion["x"]), int(minion["y"]))
 					dist_to_target = GridUtils.manhattan_dist(m_pos, t_pos)
 			elif dist_to_target > atk_range:
-				var path := GridUtils.find_shortest_path(GameState, m_pos, t_pos, true, str(minion["uid"]), true)
+				var path := GridUtils.find_shortest_path(GameState, m_pos, t_pos, true, str(minion["uid"]), true, "minion")
 				if path.size() > 1:
 					var max_walk: int = mini(4, path.size() - 1)
 					var steps_needed: int = maxi(1, dist_to_target - atk_range)
@@ -989,7 +1033,7 @@ func end_player_turn() -> void:
 		if not chosen_hero.is_empty() and req_range > 0 and req_range < 50:
 			var c_pos := Vector2i(int(chosen_hero["x"]), int(chosen_hero["y"]))
 			if GridUtils.manhattan_dist(e_pos, c_pos) > req_range:
-				var path := GridUtils.find_shortest_path(GameState, e_pos, c_pos, true, str(enemy["uid"]), true)
+				var path := GridUtils.find_shortest_path(GameState, e_pos, c_pos, true, str(enemy["uid"]), true, "enemy")
 				if path.size() > 1:
 					var walk_count: int = mini(int(enemy.get("move_range", 3)), path.size() - 1)
 					var steps: Array[Vector2i] = []
@@ -1186,7 +1230,9 @@ func move_active_hero_in_combat(target_x: int, target_y: int) -> bool:
 		Vector2i(int(hero["x"]), int(hero["y"])),
 		target_pos,
 		true,
-		str(hero["uid"])
+		str(hero["uid"]),
+		false,
+		"hero"
 	)
 	if path.is_empty():
 		return false
@@ -1227,6 +1273,86 @@ func handle_enemy_target_click(enemy_uid: String) -> void:
 		execute_hero_skill(caster, skill, enemy)
 	elif t_mode == "tile_aoe":
 		execute_tile_aoe_skill(caster, skill, int(enemy["x"]), int(enemy["y"]))
+	elif t_mode == "minion_command":
+		var m_uid: String = str(GameState.pending_skill.get("minion_uid", ""))
+		if m_uid.is_empty():
+			GameState.floater_requested.emit(Vector2i(int(enemy["x"]), int(enemy["y"])), "Pick a Skeleton first!", Color("#f6cf78"))
+			return
+		var minion := GameState.get_minion_by_uid(m_uid)
+		if not minion.is_empty():
+			execute_minion_command_skill(caster, skill, minion, enemy)
+
+
+func execute_single_minion_skill(hero: Dictionary, skill: Dictionary, minion: Dictionary) -> bool:
+	if hero.is_empty() or skill.is_empty() or minion.is_empty():
+		return false
+	var m_pos := Vector2i(int(minion["x"]), int(minion["y"]))
+	var max_r: int = int(skill.get("range", 6))
+	if max_r > 0 and GridUtils.manhattan_dist(Vector2i(int(hero["x"]), int(hero["y"])), m_pos) > max_r:
+		GameState.floater_requested.emit(m_pos, "Need Rng %d!" % max_r, Color("#e05a47"))
+		return false
+
+	var rad: int = int(skill.get("aoe_radius", 2))
+	var targets: Array = []
+	for e in GameState.get_living_enemies():
+		if absi(int(e["x"]) - m_pos.x) <= rad and absi(int(e["y"]) - m_pos.y) <= rad:
+			targets.append(e)
+
+	var m_uid: String = str(minion["uid"])
+	GameState.pending_skill.clear()
+	GameState.ap -= int(skill.get("ap_cost", 1))
+	var base_sid: String = str(skill.get("base_id", skill.get("id", "")))
+	if int(skill.get("cooldown", 0)) > 0:
+		hero["cooldowns"][base_sid] = int(skill["cooldown"])
+	evo.record_skill_tags(hero, skill)
+
+	GameState.lunge_triggered.emit(str(hero["uid"]), Vector2i(int(hero["x"]), int(hero["y"])), m_pos)
+	GameState.append_log("%s detonates %s at (%d,%d) blasting %d foe(s)!" % [hero["name"], minion["name"], m_pos.x, m_pos.y, targets.size()], "skill")
+
+	for effect in skill.get("effects", []):
+		var et: String = str(effect.get("type", ""))
+		if et == "sacrifice_minion":
+			var sc: Dictionary = effect.duplicate(true)
+			sc["sacrifice_uid"] = m_uid
+			resolver.resolve_effect(hero, hero, sc)
+		elif et == "summon" or et == "gain_ap" or str(effect.get("target", "")) == "self":
+			resolver.resolve_effect(hero, hero, effect)
+		else:
+			for enemy in targets:
+				if int(enemy["hp"]) > 0:
+					GameState.last_effect_target = enemy
+					resolver.resolve_effect(hero, enemy, effect)
+
+	GameState.notify_state_changed()
+	check_combat_outcome()
+	return true
+
+
+func execute_minion_command_skill(hero: Dictionary, skill: Dictionary, minion: Dictionary, target_enemy: Dictionary) -> bool:
+	if hero.is_empty() or skill.is_empty() or minion.is_empty() or target_enemy.is_empty():
+		return false
+	var m_pos := Vector2i(int(minion["x"]), int(minion["y"]))
+	var e_pos := Vector2i(int(target_enemy["x"]), int(target_enemy["y"]))
+	var eff_r: int = maxi(1, int(minion.get("attack_range", 1))) + 2
+	if GridUtils.manhattan_dist(m_pos, e_pos) > eff_r:
+		GameState.floater_requested.emit(e_pos, "Too Far for Pet!", Color("#e05a47"))
+		return false
+
+	GameState.pending_skill.clear()
+	GameState.ap -= int(skill.get("ap_cost", 1))
+	var base_sid: String = str(skill.get("base_id", skill.get("id", "")))
+	if int(skill.get("cooldown", 0)) > 0:
+		hero["cooldowns"][base_sid] = int(skill["cooldown"])
+	evo.record_skill_tags(hero, skill)
+
+	for effect in skill.get("effects", []):
+		var ec: Dictionary = effect.duplicate(true)
+		ec["minion_uid"] = str(minion["uid"])
+		resolver.resolve_effect(hero, target_enemy, ec)
+
+	GameState.notify_state_changed()
+	check_combat_outcome()
+	return true
 
 
 func execute_tile_summon_skill(hero: Dictionary, skill: Dictionary, target_tile: Vector2i) -> bool:
@@ -1375,6 +1501,36 @@ func handle_tile_click(tile: Vector2i) -> void:
 		if t_mode == "empty_tile":
 			execute_tile_summon_skill(caster, skill, tile)
 			return
+		if t_mode == "single_minion":
+			for m in GameState.minions:
+				if int(m["x"]) == tile.x and int(m["y"]) == tile.y:
+					execute_single_minion_skill(caster, skill, m)
+					return
+			return
+		if t_mode == "minion_command":
+			var chosen_m_uid: String = str(GameState.pending_skill.get("minion_uid", ""))
+			if chosen_m_uid.is_empty():
+				for m in GameState.minions:
+					if int(m["x"]) == tile.x and int(m["y"]) == tile.y:
+						GameState.pending_skill["minion_uid"] = str(m["uid"])
+						GameState.sfx_requested.emit("ui_click")
+						GameState.floater_requested.emit(tile, "Order Ready!", Color("#a3d4cb"))
+						GameState.notify_state_changed()
+						return
+				return
+			else:
+				for e in GameState.get_living_enemies():
+					if int(e["x"]) == tile.x and int(e["y"]) == tile.y:
+						handle_enemy_target_click(str(e["uid"]))
+						return
+				# Allow switching which skeleton is commanded by clicking another skeleton
+				for m in GameState.minions:
+					if int(m["x"]) == tile.x and int(m["y"]) == tile.y:
+						GameState.pending_skill["minion_uid"] = str(m["uid"])
+						GameState.sfx_requested.emit("ui_click")
+						GameState.notify_state_changed()
+						return
+				return
 		if t_mode == "tile_aoe":
 			execute_tile_aoe_skill(caster, skill, tile.x, tile.y)
 			return
@@ -1399,7 +1555,7 @@ func handle_tile_click(tile: Vector2i) -> void:
 
 
 # ==============================================================================
-# 6. REWARD & LEVEL-UP DRAFT ACTIONS
+# 6. REWARD & 2-STAGE LEVEL-UP DRAFT ACTIONS
 # ==============================================================================
 
 func select_reward_relic(relic_id: String) -> void:
@@ -1432,6 +1588,13 @@ func select_reward_campfire() -> void:
 
 func apply_level_up_choice(hero_uid: String, choice_index: int) -> bool:
 	var ok := evo.apply_level_up_choice(hero_uid, choice_index)
+	if ok:
+		save_run()
+	return ok
+
+
+func apply_stat_up_choice(hero_uid: String, choice_index: int) -> bool:
+	var ok := evo.apply_stat_up_choice(hero_uid, choice_index)
 	if ok:
 		save_run()
 	return ok

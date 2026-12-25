@@ -11,6 +11,7 @@ signal camera_focus_requested(grid_pos: Vector2, instant: bool)
 signal achievement_unlocked(achievement: Dictionary)
 signal reward_modal_requested
 signal level_up_modal_requested(hero: Dictionary, choices: Array)
+signal stat_up_modal_requested(hero: Dictionary, choices: Array)
 signal outcome_modal_requested(kind: String)
 signal shake_requested(intensity: float)
 signal sfx_requested(sfx_name: String)
@@ -53,7 +54,9 @@ const TARGET_LABELS: Dictionary = {
 	"all_enemies": "Room AoE",
 	"single_ally": "Ally",
 	"all_heroes": "All Allies",
-	"empty_tile": "Open Tile"
+	"empty_tile": "Open Tile",
+	"single_minion": "Skeleton",
+	"minion_command": "Command Pet"
 }
 
 const ROOM_TYPE_LABELS: Dictionary = {
@@ -87,7 +90,9 @@ var reward_reason: String = ""
 var last_revived_heroes: Array = []
 var level_up_queue: Array = []
 var active_level_up_hero_uid: String = ""
+var active_level_up_stage: String = "skill" # "skill" | "stat"
 var active_level_up_choices: Array = []
+var active_stat_choices: Array = []
 var modal_open: bool = false
 
 var turn: int = 1
@@ -100,10 +105,11 @@ var heroes: Array = []
 var minions: Array = []
 var enemies: Array = []
 var active_hero_uid: String = ""
-var pending_skill: Dictionary = {} # {"hero_uid": String, "skill_id": String}
+var pending_skill: Dictionary = {} # {"hero_uid": String, "skill_id": String, optional "minion_uid": String}
 var is_busy: bool = false
 var outcome: String = "" # "" | "victory" | "defeat"
 var combat_run_id: int = 0
+var combat_start_hp: Dictionary = {} # hero_uid -> hp at combat entry
 
 # Transient resolution context
 var last_effect_target: Dictionary = {}
@@ -172,6 +178,21 @@ func get_enemy_by_uid(uid: String) -> Dictionary:
 		if e["uid"] == uid:
 			return e
 	return {}
+
+
+func get_minion_by_uid(uid: String) -> Dictionary:
+	for m in minions:
+		if m["uid"] == uid:
+			return m
+	return {}
+
+
+func is_same_faction(team_a: String, team_b: String) -> bool:
+	var a_ally: bool = (team_a == "hero" or team_a == "minion")
+	var b_ally: bool = (team_b == "hero" or team_b == "minion")
+	if a_ally and b_ally:
+		return true
+	return team_a == "enemy" and team_b == "enemy"
 
 
 func get_party_leader() -> Dictionary:

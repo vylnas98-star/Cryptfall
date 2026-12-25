@@ -30,6 +30,10 @@
     "skeleton": { "image": "", "shape": "minion", "primary": "#d8e2dc", "secondary": "#7d8a84", "badge": "SK" },
     "skeletal_archer": { "image": "", "shape": "minion", "primary": "#a3d4cb", "secondary": "#436b64", "badge": "SA" },
     "goblin_raider": { "image": "", "shape": "goblin", "primary": "#84a96c", "secondary": "#496339", "badge": "GR" },
+    "ash_wisp": { "image": "", "shape": "flame", "primary": "#f28444", "secondary": "#6e2a17", "badge": "AW" },
+    "plague_leech": { "image": "", "shape": "goblin", "primary": "#6cc270", "secondary": "#284d2a", "badge": "PL" },
+    "bone_warden": { "image": "", "shape": "knight", "primary": "#b8c4cc", "secondary": "#49545e", "badge": "BW" },
+    "hex_weaver": { "image": "", "shape": "skull", "primary": "#b56ce2", "secondary": "#4b2466", "badge": "HW" },
     "crypt_knight": { "image": "", "shape": "knight", "primary": "#d15648", "secondary": "#7d2920", "badge": "CK" },
     "crypt_lord": { "image": "", "shape": "boss", "primary": "#e06d3b", "secondary": "#8c271e", "badge": "CL" }
   }
