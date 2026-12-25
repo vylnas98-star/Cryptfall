@@ -1,0 +1,35 @@
+{
+  "tile_width": 64,
+  "tile_height": 32,
+  "wall_height": 26,
+  "tiles": {
+    "floor": { "image": "", "top": "#1c222e", "alt": "#1f2633", "stroke": "#2a3242" },
+    "wall": { "image": "", "top": "#2f3545", "left": "#1d222e", "right": "#151923", "stroke": "#3f4659" },
+    "door": { "image": "", "top": "#2b2723", "stroke": "#7d623b" },
+    "stairs": { "image": "", "top": "#29231d", "accent": "#d6a24a" },
+    "campfire": { "image": "", "top": "#2a1e18", "accent": "#e57642" },
+    "sponsor_box": { "image": "", "top": "#282319", "accent": "#e2b254" },
+    "prop": { "image": "", "top": "#1f2530", "accent": "#7eb2a8" }
+  },
+  "units": {
+    "man_at_arms": { "image": "", "shape": "shield", "primary": "#d6a24a", "secondary": "#8c6528", "badge": "MA" },
+    "siegebreaker": { "image": "", "shape": "shield", "primary": "#e58942", "secondary": "#94491b", "badge": "SB" },
+    "ironclad_warden": { "image": "", "shape": "shield", "primary": "#74a9d8", "secondary": "#3b658c", "badge": "IW" },
+    "scoundrel": { "image": "", "shape": "blade", "primary": "#52b788", "secondary": "#2b6e50", "badge": "SC" },
+    "gutter_alchemist": { "image": "", "shape": "blade", "primary": "#76c84d", "secondary": "#3e7023", "badge": "GA" },
+    "cutthroat_duelist": { "image": "", "shape": "blade", "primary": "#38b2ac", "secondary": "#1d6663", "badge": "CD" },
+    "flash_elementalist": { "image": "", "shape": "flame", "primary": "#e57642", "secondary": "#963c18", "badge": "FE" },
+    "cinder_pyromaniac": { "image": "", "shape": "flame", "primary": "#f25c3b", "secondary": "#9e2514", "badge": "CP" },
+    "arc_conduit": { "image": "", "shape": "flame", "primary": "#f6bd60", "secondary": "#a67122", "badge": "AC" },
+    "penance_medic": { "image": "", "shape": "cross", "primary": "#e9c46a", "secondary": "#947832", "badge": "PM" },
+    "hospice_zealot": { "image": "", "shape": "cross", "primary": "#f5e3a4", "secondary": "#9c8545", "badge": "HZ" },
+    "inquisitor_bellringer": { "image": "", "shape": "cross", "primary": "#e89454", "secondary": "#8f4c1e", "badge": "IB" },
+    "bone_caller": { "image": "", "shape": "skull", "primary": "#7eb2a8", "secondary": "#436b64", "badge": "BC" },
+    "ossified_marshal": { "image": "", "shape": "skull", "primary": "#a3d4cb", "secondary": "#4f8078", "badge": "OM" },
+    "marrow_bomber": { "image": "", "shape": "skull", "primary": "#93c47d", "secondary": "#4f753e", "badge": "MB" },
+    "skeleton": { "image": "", "shape": "minion", "primary": "#d8e2dc", "secondary": "#7d8a84", "badge": "SK" },
+    "goblin_raider": { "image": "", "shape": "goblin", "primary": "#84a96c", "secondary": "#496339", "badge": "GR" },
+    "crypt_knight": { "image": "", "shape": "knight", "primary": "#d15648", "secondary": "#7d2920", "badge": "CK" },
+    "crypt_lord": { "image": "", "shape": "boss", "primary": "#e06d3b", "secondary": "#8c271e", "badge": "CL" }
+  }
+}

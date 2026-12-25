@@ -1,16 +1,16 @@
 # AGENTS.md — Cryptfall Architecture & Contributor Rules
 
-**Cryptfall** is a data-driven, turn-based dark-fantasy roguelike built in pure vanilla HTML, CSS, and JavaScript. It requires **no frameworks and no build step**, allowing direct static deployment to GitHub Pages.
+**Cryptfall** is a data-driven, 2:1 isometric dungeon crawler and turn-based tactical roguelike inspired by *Dungeons of Dredmor* and *Dungeon Crawler Carl*. It is built in **pure vanilla HTML, CSS, and JavaScript** with **no frameworks and no build step**, ready for direct static hosting on GitHub Pages.
 
 ---
 
 ## Strict Data-Driven Rule
 
-> **MANDATORY RULE:** All playable classes, skills, enemies, encounters, and relics **MUST** be defined declaratively in `data/*.json`.
+> **MANDATORY RULE:** All playable classes, branching evolutions, skills, enemies, floor layouts, interactables, relics, sprite manifests, and System AI achievements **MUST** be defined declaratively in `data/*.json`.
 >
-> **Never hardcode class stats, skill logic, enemy stats, enemy AI patterns, room compositions, or relic definitions inside `engine.js`.**
+> **Never hardcode class stats, evolution paths, skill logic, enemy stats, floor maps, or relic/achievement definitions inside `engine.js` or `iso-renderer.js`.**
 >
-> `engine.js` is strictly an interpreter for JSON schemas, trigger hooks, and atomic effect primitives. When introducing new gameplay mechanics that cannot be expressed with existing atomic effects or modifiers, add a generic, reusable primitive to `resolveEffect(source, target, effect)` or `triggerRelics(triggerName, context)` in `engine.js`, then author the content itself in `data/*.json`.
+> `engine.js` and `iso-renderer.js` are strictly interpreters for JSON schemas, trigger hooks, and atomic effect primitives. When adding new mechanics, extend `resolveEffect(source, target, effect)`, `triggerRelics(triggerName, context)`, or `triggerAchievement(triggerName)` generically, then author the content in `data/*.json`.
 
 ---
 
@@ -18,137 +18,79 @@
 
 ```text
 Cryptfall/
-├── AGENTS.md              # Architecture guide, run & combat loop specs, and data-driven rules
-├── index.html             # Semantic mobile-first UI shell (no inline JS or CSS frameworks)
-├── style.css              # Vanilla dark-fantasy stylesheet (mobile & desktop responsive)
-├── engine.js              # Data loader, 3-room run loop, 4-phase combat engine, and relic system
+├── AGENTS.md              # Architecture guide, grid combat & evolution specs, and data-driven rules
+├── index.html             # Semantic mobile-first UI shell with isometric <canvas> and modals
+├── style.css              # Vanilla dark-fantasy & broadcast-HUD stylesheet
+├── iso-renderer.js        # 2:1 isometric HTML5 Canvas renderer, fog of war, and stand-in sprite loader
+├── engine.js              # Data loader, free exploration, grid combat loop, leveling, and relic/AI hooks
 └── data/
-    ├── classes.json       # Playable hero classes, base HP, starting skill IDs, and passives
-    ├── skills.json        # Skill definitions, AP costs, cooldowns, targets, and effects[]
-    ├── enemies.json       # Enemy & Boss archetypes, HP, and looping intent_pattern[]
-    ├── relics.json        # Passive relics with trigger hooks, conditions, effects, or modifiers
-    └── encounters.json    # Multi-room dungeon sequence, room types, and recovery ratios
+    ├── classes.json       # 5 descriptive classes, 1–3 squad rules, XP thresholds, and Tier-2 evolutions
+    ├── skills.json        # Starter & Tier-2 skills with grid range, tile_aoe radius, and atomic effects[]
+    ├── enemies.json       # Enemy & Boss archetypes, XP rewards, move_range, and intent_pattern[]
+    ├── relics.json        # 10 passive relics with trigger hooks, conditions, effects, or modifiers
+    ├── floors.json        # Isometric ASCII tile map, encounter zones, Sponsor Boxes, Campfire, and props
+    ├── sprites.json       # Sprite manifest (optional PNG `image` overrides + procedural 2.5D fallbacks)
+    ├── achievements.json  # Broadcast System AI achievements (`NEW ACHIEVEMENT!`), XP & Viewer awards
+    └── encounters.json    # Encounter recovery ratios and room metadata
 ```
 
-All data files are loaded via relative `fetch("./data/...")` calls so GitHub Pages subpath hosting works out of the box.
+All data files load via relative `fetch("./data/...")` paths so GitHub Pages subpath deployments work cleanly.
 
 ---
 
-## The 3-Room Dungeon Run Loop
+## Dual-Mode Isometric Gameplay Loop
 
-A full run progresses across the ordered `rooms` array in `data/encounters.json`:
+### 1. Free Exploration Mode (`state.mode === "explore"`)
+- Players assemble a squad of **1 to 3 Crawlers** (`min_party_size: 1`, `max_party_size: 3`).
+- Move freely across the 2:1 isometric dungeon floor using **WASD / Arrow keys**, **click/tap-to-walk** (BFS shortest path), or the on-screen **Isometric D-Pad**.
+- Companion heroes follow smoothly along the leader's trail, and summoned pets (e.g., **Skeletons**) trail right behind their assigned `ownerUid` hero.
+- Fog of War reveals tiles within `vision_radius`, uncovering world humor props (`!`), **Bronze Sponsor Boxes**, **Safe Room Campfires**, ambient room monsters, and the locked **Stairwell Down (`>`)**.
 
-1. **Room 1 — `Crypt Entrance` (`skirmish`)**: 2 Goblin Raiders.
-2. **Post-Combat Reward Draft**:
-   - Hero HP persists across rooms.
-   - Any fallen hero (`0 HP`) automatically revives with **25% Max HP** (`revive_hp_ratio`) upon room victory.
-   - The player chooses **one** reward before advancing:
-     - **Draft 1 of 3 Random Unowned Relics** from `data/relics.json`, **OR**
-     - **Rest at Campfire** to heal all heroes for **40% Max HP** (`campfire_heal_ratio`).
-3. **Room 2 — `Bone Hall` (`elite`)**: 2 Goblin Raiders + 1 Crypt Knight, followed by a second **Post-Combat Reward Draft**.
-4. **Room 3 — `Sanctum of Ash` (`boss`)**: 1 Crypt Lord (`95 HP` Boss) + 1 Goblin Raider.
-5. **Run Summary & Reset**:
-   - Clearing Room 3 (or losing all heroes in any room) opens the **Run Summary Modal** displaying **Rooms Cleared**, **Total Turns**, and **Relics Collected**.
-   - **Restart** or **Start New Run** resets the entire run (clears collected relics, restores full hero HP, and returns to Room 1).
-
----
-
-## The 4-Phase Combat Loop
-
-Every turn within a room executes in a strict four-phase sequence:
-
-1. **`UPKEEP`**
-   - Refresh shared party Action Points (`AP`) to `4`.
-   - Tick start-of-turn damage-over-time statuses on all living combatants:
-     - **`poison`**: Deals damage equal to current stacks (bypasses Block), then decrements stacks by `1`.
-     - **`burn`**: Deals damage equal to current stacks (absorbs into Block first), then decrements stacks by `1`.
-   - On Turn 1 of each room, fire `triggerRelics("on_combat_start")`.
-   - On every turn, fire `triggerRelics("on_turn_start")`.
-   - Lock and display each surviving enemy's next telegraphed intent from its looping `intent_pattern`.
-
-2. **`PLAYER`**
-   - The player spends shared party `AP` across their 3-hero party in **any order**.
-   - Heroes can cast skills whose `ap_cost`, `cooldown`, and `requires_minions` constraints are satisfied.
-   - Supports `"self"`, `"single_enemy"`, `"single_ally"`, `"all_enemies"`, and `"all_heroes"` targeting modes.
-   - Ends when the player presses **End Player Turn**.
-
-3. **`MINION`**
-   - Each active summoned minion (e.g., **Skeleton**, base `4 ATK`, max `3`, boosted dynamically by `passive_modifier` relics such as *Bone Polish*) automatically attacks a random living enemy through `resolveEffect()`.
-
-4. **`ENEMY`**
-   - Each surviving enemy executes its telegraphed intent from its looping `intent_pattern` array.
-   - Single-target enemy attacks (`"front_hero"`, `"random_hero"`) respect **`taunt`** — if any living hero has `taunt > 0`, the attack redirects to a taunting hero.
-   - **End-of-round cleanup** (immediately after enemies act):
-     - Reset hero Block to `0` (enemy Block gained during an earlier round expires before enemies act, while newly raised enemy Block persists across the upcoming player turn).
-     - Tick down all hero skill cooldowns by `1` (minimum `0`).
-     - Decrement `vulnerable`, `bless`, and `taunt` stacks by `1` on all living units.
-   - Increment room `turn` and run `totalTurns`, then loop back to **`UPKEEP`**.
+### 2. Seamless Transition into Tactical Grid Combat (`state.mode === "combat"`)
+- Stepping onto an uncleared encounter's `trigger_tiles` (or approaching within aggro range of room enemies) seamlessly switches the floor into **Isometric Grid Combat** right where the party stands.
+- Heroes and pets deploy onto walkable tiles; the encounter executes a strict **4-phase loop**:
+  1. **`UPKEEP`**: Refresh shared party AP to `4`, grant every living hero **1 Free Step** (`move_range` tiles; additional Dash moves cost `1 AP`), tick Poison & Burn, trigger `on_combat_start` (Turn 1) and `on_turn_start` relics, and lock enemy telegraphed intents.
+  2. **`PLAYER`**: Click reachable highlighted tiles to move, or cast skills (`self`, `single_enemy`, `single_ally`, `tile_aoe` 3×3 blast, `all_enemies`, `all_heroes`) respecting Manhattan `range`, AP cost, cooldowns, and `requires_minions`.
+  3. **`MINION`**: Each Skeleton pet pathfinds toward the nearest living enemy and strikes for `4 + passive_modifier` ATK.
+  4. **`ENEMY`**: Surviving enemies advance via BFS toward their target hero (respecting `taunt`) if out of intent `range`, execute their looping `intent_pattern`, then end-of-round cleanup resets hero Block, decrements cooldowns, and decays `vulnerable`, `bless`, and `taunt`.
+- Clearing an encounter revives fallen crawlers at **25% Max HP**, awards XP, opens the **Sponsor Box / Campfire Draft** (and any unlocked **Branching Class Evolution** modal), and returns smoothly to **Free Exploration**.
 
 ---
 
-## Atomic Effect System (`resolveEffect(source, target, effect)`)
+## Classes, XP Leveling & Branching Evolution Paths
 
-All hero skills, class passives, triggered relics, minion attacks, and enemy intents resolve through a single function in `engine.js`:
-
-```js
-resolveEffect(source, target, effect)
-```
-
-### Supported Atomic Effect Types
-
-| `effect.type` | Key Fields | Behavior |
-| :--- | :--- | :--- |
-| `damage` | `value`, optional `target`, `bonus_if_target_has`, `bonus_multiplier` | Deals attack damage. Applies `bonus_multiplier` if `target` has any status in `bonus_if_target_has`, adds `+3` flat damage if `source` has `bless`, and multiplies by `1.5x` (floored) if `target` has `vulnerable`. Absorbs into `target.block` before reducing `target.hp`. |
-| `block` | `value` (number or `"overheal"`), optional `target` | Grants Block to the resolved target. On heroes, triggers `on_block_gained` class passives and relics. |
-| `heal` | `value`, optional `target` | Restores HP up to `maxHp` and records excess healing as overheal. If `overheal > 0`, triggers `source`'s `on_overheal` passive. |
-| `apply_status` | `status`, `value`, optional `target` | Applies stacks of `poison`, `burn`, `vulnerable`, `bless`, or `taunt`. On hero sources, triggers `on_status_applied` class passives and relics. |
-| `detonate_status` | `status`, `damage_per_stack`, optional `target` | Consumes all stacks of `status` on the resolved target and deals `stacks * damage_per_stack` damage (absorbed by Block before HP). |
-| `summon` | `unit`, `attack`, `max_count` | Summons an allied minion (default Skeleton, `4 ATK`) up to `max_count` (default `3`). |
-| `sacrifice_minion` | `value` | Sacrifices `value` active minion(s) without triggering `on_any_death` passives. |
-| `gain_ap` | `value` | Adds `value` Action Points to the shared party AP pool (can exceed base 4 AP). |
-
-### Target Specifiers (`effect.target`)
-
-- *Omitted*: Uses the `target` passed from the skill, passive, or relic context.
-- `"self"`: Resolves against `source`.
-- `"same_target"`: Resolves against the most recently affected target in the current chain.
-- `"killer"`: Resolves against the hero that scored the killing blow during `on_kill` triggers.
-- `"random_ally"`: Picks a random living hero uniformly (ignores `taunt`, used for friendly buffs).
-- `"random_enemy"`: Picks a random living enemy.
-- `"front_hero"`: Picks a taunting hero if one exists; otherwise the first living hero in party order.
-- `"random_hero"`: Picks a taunting hero if one exists; otherwise a random living hero.
-- `"all_enemies"` / `"all_heroes"`: Broadcasts the atomic effect across all living enemies or heroes.
+Defined in `data/classes.json`:
+- **Man-at-Arms** (`45 HP`, Move `3`) → Level 2 branches: **Siegebreaker** (`Seismic Slam`) or **Ironclad Warden** (`Phalanx Oath`)
+- **Scoundrel** (`30 HP`, Move `4`) → Level 2 branches: **Gutter Alchemist** (`Plague Flask`) or **Cutthroat Duelist** (`Hamstring Lunge`)
+- **Flash Elementalist** (`26 HP`, Move `3`) → Level 2 branches: **Cinder Pyromaniac** (`Napalm Burst`) or **Arc Conduit** (`Chain Scorch`)
+- **Penance Medic** (`34 HP`, Move `3`) → Level 2 branches: **Hospice Zealot** (`Sanctuary Pulse`) or **Inquisitor Bellringer** (`Judgment Flare`)
+- **Bone Caller** (`28 HP`, Move `3`) → Level 2 branches: **Ossified Marshal** (`Skeletal Legion`) or **Marrow Bomber** (`Corpse Rupture`)
 
 ---
 
-## Class Passive & Relic Trigger Hooks
+## Stand-In Sprites & Swapping Real Art (`data/sprites.json`)
 
-### Hero Passive Triggers (`passive.trigger`)
-- `on_block_gained` — Fires when the hero gains Block (e.g., Fighter's *Spiked Bulwark*).
-- `on_kill` — Fires when the hero lands a killing blow on an enemy (e.g., Rogue's *Blood Momentum*).
-- `on_status_applied` — Fires when the hero applies a status effect (e.g., Wizard's *Kindled Cinders*).
-- `on_overheal` — Fires when the hero heals a target past `maxHp` (e.g., Cleric's *Aegis of Grace*).
-- `on_any_death` — Fires when any combatant is slain in battle (e.g., Necromancer's *Grave Harvest*).
+Every tile and unit ID in `data/sprites.json` includes an `"image": ""` slot alongside procedural 2.5D fallback colors and silhouette shapes.
+- When `"image"` is empty, `iso-renderer.js` renders crisp procedural 2.5D isometric stand-in sprites with zero network requests and zero 404 console errors.
+- To drop in custom PNG sprite art later, place assets under `./assets/` and set `"image": "./assets/<file>.png"` in `data/sprites.json` — no code changes required.
 
-### Relic Trigger Hooks (`relic.trigger` via `triggerRelics(triggerName, context)`)
-- `on_combat_start` — Fires once on Turn 1 `UPKEEP` of each room after base AP refresh (e.g., *Iron Spurs*, *Cracked Hourglass*, *Ember Shard*, *Necrotic Bell*).
-- `on_turn_start` — Fires during `UPKEEP` on every turn (e.g., *Sunstone Idol*, *Whetstone*).
-- `on_block_gained` — Fires whenever any hero gains Block (e.g., *Thorn Mantle*).
-- `on_status_applied` — Fires whenever a hero applies a status; supports optional `condition: { "status": "poison" }` filtering (e.g., *Venom Vial*).
-- `on_kill` — Fires whenever a hero slays an enemy, passing `killer` in context (e.g., *Blood Chalice*).
-- `passive_modifier` — Continuous stat aura evaluated dynamically, such as `modifier: { "stat": "minion_attack", "unit": "skeleton", "flat_bonus": 2 }` (e.g., *Bone Polish*).
+---
+
+## Atomic Effect System & Trigger Hooks
+
+- **`resolveEffect(source, target, effect)`**: `damage` (`bonus_if_target_has`, `bonus_multiplier`, `+3` Bless, `1.5x` Vulnerable), `block` (numeric or `"overheal"`), `heal`, `apply_status` (`poison`, `burn`, `vulnerable`, `bless`, `taunt`), `detonate_status`, `summon` (assigns `ownerUid` pet near caster), `sacrifice_minion`, `gain_ap`.
+- **Relic Hooks (`triggerRelics`)**: `on_combat_start`, `on_turn_start`, `on_block_gained`, `on_status_applied` (optional `condition.status`), `on_kill`, `passive_modifier`.
+- **System AI Hooks (`triggerAchievement`)**: `on_combat_engaged`, `on_first_kill`, `on_detonate`, `on_summon`, `on_sponsor_box`, `on_class_evolved`, `on_boss_defeated`.
 
 ---
 
 ## Running & Verifying Locally
-
-Serve the root folder over any static HTTP server rather than opening `index.html` over `file://`:
 
 ```bash
 python3 -m http.server 8000
 ```
 
 Before opening a Pull Request:
-1. Validate all `data/*.json` files with `jq empty data/*.json` and `node --check engine.js`.
-2. Confirm there are zero browser console errors and all `fetch("./data/...")` requests return `HTTP 200`.
-3. Play through a complete 3-room run (Room 1 → Reward Draft → Room 2 → Reward Draft → Room 3 Boss → Run Summary) across desktop and mobile viewports.
+1. Validate all JSON files with `jq empty data/*.json` and JS syntax with `node --check iso-renderer.js && node --check engine.js`.
+2. Confirm zero browser console errors and zero 404s when served statically.
+3. Verify free exploration, pet following, Sponsor Box drafting, grid combat movement & skills, Level 2 branching class evolution, and the Floor 1 Boss victory across desktop and mobile viewports.

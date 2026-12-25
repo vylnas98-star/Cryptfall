@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta
     name="description"
-    content="Cryptfall — A data-driven, turn-based dark-fantasy roguelike with a 3-room dungeon run and passive relic drafting."
+    content="Cryptfall — Data-driven 2:1 isometric dungeon crawler with free exploration, tactical grid combat, branching class evolutions, and broadcast System AI."
   />
-  <title>Cryptfall — Tactical Dark-Fantasy Roguelike</title>
+  <title>Cryptfall — Isometric Broadcast Dungeon Crawler</title>
   <link
     rel="icon"
     type="image/svg+xml"
@@ -16,14 +16,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <div class="app-container">
-    <!-- TOP BAR: Title, 4-Phase Indicator, Party Picker & Restart -->
+    <!-- TOP BAR: Brand, Mode/Viewer HUD, 4-Phase Tracker & Controls -->
     <header class="top-bar" role="banner">
       <div class="brand-cluster">
         <div class="brand-mark" aria-hidden="true">
@@ -34,12 +34,16 @@
         </div>
         <div class="brand-copy">
           <h1 class="brand-title">Cryptfall</h1>
-          <span id="turn-badge" class="turn-badge">Room 1/3 &bull; Turn 1</span>
+          <span id="mode-badge" class="mode-badge is-explore">FREE EXPLORE</span>
+          <span class="viewer-pill" title="Live Dungeon Broadcast Viewers">
+            <span class="viewer-dot" aria-hidden="true"></span>
+            <span id="viewer-count">420</span> Viewers
+          </span>
         </div>
       </div>
 
       <nav class="phase-tracker" aria-label="Combat Phase">
-        <span id="phase-pill-upkeep" class="phase-pill is-active">UPKEEP</span>
+        <span id="phase-pill-upkeep" class="phase-pill">UPKEEP</span>
         <span class="phase-sep" aria-hidden="true">&rsaquo;</span>
         <span id="phase-pill-player" class="phase-pill">PLAYER</span>
         <span class="phase-sep" aria-hidden="true">&rsaquo;</span>
@@ -50,7 +54,7 @@
 
       <div class="top-actions">
         <button type="button" id="open-party-btn" class="btn btn-secondary">
-          Choose 3 Heroes
+          Squad (1–3)
         </button>
         <button type="button" id="restart-btn" class="btn btn-ghost">
           Restart
@@ -59,8 +63,8 @@
     </header>
 
     <!-- DUNGEON PROGRESS BAR & RELIC TRAY -->
-    <section class="run-status-strip" aria-label="Dungeon Run Progress and Relics">
-      <div class="dungeon-map-bar" aria-label="Dungeon Progress">
+    <section class="run-status-strip" aria-label="Floor Progress and Relics">
+      <div class="dungeon-map-bar" aria-label="Encounter Progress">
         <div id="dungeon-map-nodes" class="dungeon-map-nodes"></div>
       </div>
 
@@ -76,82 +80,107 @@
       </div>
     </section>
 
-    <!-- BATTLEFIELD: PARTY PANEL & ENEMY PANEL -->
-    <main class="battlefield" aria-label="Battlefield">
-      <!-- PARTY PANEL -->
-      <section class="arena-panel party-panel" aria-labelledby="party-heading">
-        <div class="panel-header">
-          <div class="panel-title-wrap">
-            <h2 id="party-heading" class="panel-title">Party Vanguard</h2>
-            <span class="panel-sub">HP persists across rooms &bull; Tap a hero to view skills</span>
-          </div>
-          <div class="ap-cluster" aria-live="polite">
-            <div id="ap-pips" class="ap-pips"></div>
-            <span id="ap-badge-value" class="ap-badge">4 / 4 AP</span>
-          </div>
-        </div>
+    <!-- MAIN STAGE: ISOMETRIC CANVAS + COMPACT TACTICAL SIDEBAR -->
+    <main class="crawler-stage" aria-label="Isometric Dungeon Viewport and Party Status">
+      <!-- LEFT / PRIMARY: 2:1 ISOMETRIC DUNGEON CANVAS -->
+      <section class="canvas-stage-panel" aria-label="Isometric Dungeon Map">
+        <canvas id="dungeon-canvas" class="dungeon-canvas"></canvas>
 
-        <div id="heroes-list" class="units-stack"></div>
-
-        <!-- MINION BAR -->
-        <div class="minion-bar" aria-label="Active Summons">
-          <div class="minion-bar-header">
-            <span class="minion-bar-title">Active Skeletons</span>
-            <span id="minion-bar-rule" class="minion-bar-rule">Auto-attack random enemy (4 ATK)</span>
-            <span id="minion-count" class="minion-count-badge">0 / 3</span>
-          </div>
-          <div id="minion-slots" class="minion-slots"></div>
+        <!-- SYSTEM AI ACHIEVEMENT TOAST OVERLAY -->
+        <div id="ai-toast" class="ai-toast" role="status" aria-live="polite" hidden>
+          <div class="ai-toast-kicker">SYSTEM AI BROADCAST</div>
+          <div id="ai-toast-title" class="ai-toast-title">NEW ACHIEVEMENT!</div>
+          <div id="ai-toast-desc" class="ai-toast-desc"></div>
+          <div id="ai-toast-bonus" class="ai-toast-bonus"></div>
         </div>
       </section>
 
-      <!-- ENEMY PANEL -->
-      <section class="arena-panel enemy-panel" aria-labelledby="enemy-heading">
-        <div class="panel-header">
-          <div class="panel-title-wrap">
-            <h2 id="enemy-heading" class="panel-title">Crypt Entrance</h2>
-            <span class="panel-sub">Telegraphed intents execute in Enemy phase</span>
+      <!-- RIGHT SIDEBAR: SQUAD & RECON / ACTIVE ENEMIES -->
+      <aside class="tactical-sidebar">
+        <section class="arena-panel party-panel" aria-labelledby="party-heading">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <h2 id="party-heading" class="panel-title">Crawler Squad</h2>
+              <span id="minion-count" class="panel-sub">0 / 3 Skeletons (4 ATK)</span>
+            </div>
+            <div class="ap-cluster" aria-live="polite">
+              <div id="ap-pips" class="ap-pips"></div>
+              <span id="ap-badge-value" class="ap-badge">FREE ROAM</span>
+            </div>
           </div>
-          <span id="enemy-count-badge" class="count-pill">2 / 2 Alive</span>
-        </div>
 
-        <div id="enemies-list" class="units-stack"></div>
-      </section>
+          <div id="heroes-list" class="units-stack"></div>
+        </section>
+
+        <section class="arena-panel enemy-panel" aria-labelledby="enemy-heading">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <h2 id="enemy-heading" class="panel-title">Floor Recon</h2>
+            </div>
+            <span id="enemy-count-badge" class="count-pill">3 Rooms Left</span>
+          </div>
+
+          <div id="enemies-list" class="units-stack"></div>
+        </section>
+      </aside>
     </main>
 
-    <!-- ACTION BAR: Active Hero Skills, Targeting Hint & End Player Turn -->
-    <section class="action-bar" aria-label="Hero Command Bar">
+    <!-- ACTION BAR: Hero Tabs, Targeting/Explore Hint, Exploration D-Pad OR Combat Skills -->
+    <section class="action-bar" aria-label="Command Bar">
       <div class="action-bar-header">
-        <div id="action-hero-tabs" class="hero-tabs" role="tablist" aria-label="Select Active Hero"></div>
+        <div id="action-hero-tabs" class="hero-tabs" role="tablist" aria-label="Select Active Crawler"></div>
         <div id="active-hero-passive" class="passive-banner"></div>
       </div>
 
       <div id="targeting-hint-box" class="targeting-hint" aria-live="polite">
-        <span id="targeting-hint-text">Loading encounter data...</span>
+        <span id="targeting-hint-text">Loading Broadcast Catacombs...</span>
         <button type="button" id="cancel-target-btn" class="btn btn-compact" hidden>
           Cancel
         </button>
       </div>
 
-      <div class="action-controls-row">
+      <!-- FREE EXPLORATION CONTROLS -->
+      <div id="explore-dpad-panel" class="explore-controls-row">
+        <div class="dpad-cluster" aria-label="Isometric Movement Pad">
+          <button type="button" id="dpad-nw" class="btn btn-secondary dpad-btn" title="Move Up-Left (W / Up)">
+            &#8598; W / Up
+          </button>
+          <button type="button" id="dpad-ne" class="btn btn-secondary dpad-btn" title="Move Up-Right (D / Right)">
+            &#8599; D / Right
+          </button>
+          <button type="button" id="dpad-sw" class="btn btn-secondary dpad-btn" title="Move Down-Left (A / Left)">
+            &#8601; A / Left
+          </button>
+          <button type="button" id="dpad-se" class="btn btn-secondary dpad-btn" title="Move Down-Right (S / Down)">
+            &#8600; S / Down
+          </button>
+        </div>
+        <p class="explore-tip-copy">
+          Click or tap any illuminated floor tile to auto-walk. Pets and companions trail automatically behind their assigned hero.
+        </p>
+      </div>
+
+      <!-- GRID COMBAT SKILL CONTROLS -->
+      <div id="combat-skills-panel" class="action-controls-row" hidden>
         <div id="active-hero-skills" class="skills-grid"></div>
         <button type="button" id="end-turn-btn" class="btn btn-primary end-turn-btn">
           <span>End Player Turn</span>
-          <span class="end-turn-sub">Minions &amp; Enemies Act &rarr;</span>
+          <span class="end-turn-sub">Pets &amp; Enemies Act &rarr;</span>
         </button>
       </div>
     </section>
 
-    <!-- SCROLLABLE COMBAT LOG -->
+    <!-- SCROLLABLE BROADCAST & COMBAT LOG -->
     <section class="log-panel" aria-labelledby="log-heading">
       <div class="log-header">
-        <h2 id="log-heading" class="log-title">Combat Chronicle</h2>
-        <button type="button" id="clear-log-btn" class="btn-link">Clear Log</button>
+        <h2 id="log-heading" class="log-title">Broadcast &amp; Combat Feed</h2>
+        <button type="button" id="clear-log-btn" class="btn-link">Clear Feed</button>
       </div>
       <div id="combat-log" class="combat-log" role="log" aria-live="polite"></div>
     </section>
   </div>
 
-  <!-- MODAL: POST-COMBAT REWARD DRAFT (3 RELICS OR CAMPFIRE) -->
+  <!-- MODAL: SPONSOR BOX / POST-COMBAT REWARD DRAFT -->
   <div
     id="reward-modal"
     class="modal-backdrop"
@@ -163,20 +192,17 @@
     <div class="modal-card modal-wide">
       <div class="modal-header">
         <div>
-          <h2 id="reward-modal-title" class="modal-title outcome-victory">Spoils of the Crypt</h2>
+          <h2 id="reward-modal-title" class="modal-title outcome-victory">Sponsor Box &amp; Spoils</h2>
           <p id="reward-modal-subtitle" class="modal-subtitle">
-            Room cleared! Choose 1 Relic to empower your run, or Rest at Campfire.
+            Choose 1 Relic to empower your squad, or Rest at Campfire.
           </p>
         </div>
       </div>
 
-      <div id="reward-party-status" class="reward-party-status" aria-label="Party Current HP"></div>
-
+      <div id="reward-party-status" class="reward-party-status" aria-label="Squad Current HP"></div>
       <div id="reward-relics-grid" class="reward-relics-grid"></div>
 
-      <div class="reward-divider">
-        <span>OR</span>
-      </div>
+      <div class="reward-divider"><span>OR</span></div>
 
       <button type="button" id="campfire-rest-btn" class="campfire-card-btn">
         <div class="campfire-icon" aria-hidden="true">
@@ -188,7 +214,7 @@
         <div class="campfire-copy">
           <span class="campfire-title">Rest at Campfire</span>
           <span id="campfire-heal-preview" class="campfire-desc">
-            Heal all heroes for 40% Max HP before entering the next chamber.
+            Heal all crawlers for 40% Max HP.
           </span>
         </div>
         <span class="campfire-cta">Rest &amp; Continue &rarr;</span>
@@ -196,7 +222,29 @@
     </div>
   </div>
 
-  <!-- MODAL: CHOOSE 3 HEROES -->
+  <!-- MODAL: BRANCHING CLASS EVOLUTION (LEVEL 2) -->
+  <div
+    id="evolution-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="evolution-modal-title"
+    hidden
+  >
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="evolution-modal-title" class="modal-title outcome-victory">Class Evolution Unlocked</h2>
+          <p id="evolution-modal-subtitle" class="modal-subtitle">
+            Pick a Tier-2 specialization branch to gain bonus stats and unlock a signature grid skill.
+          </p>
+        </div>
+      </div>
+      <div id="evolution-choices-grid" class="evolution-choices-grid"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: CHOOSE 1–3 CRAWLERS -->
   <div
     id="party-modal"
     class="modal-backdrop"
@@ -208,9 +256,9 @@
     <div class="modal-card modal-wide">
       <div class="modal-header">
         <div>
-          <h2 id="party-modal-title" class="modal-title">Choose 3 Heroes</h2>
+          <h2 id="party-modal-title" class="modal-title">Assemble Your Squad (1–3 Crawlers)</h2>
           <p class="modal-subtitle">
-            Assemble any 3 of the 5 classes to start a fresh 3-room run. Order sets front-line priority.
+            Go solo, duo, or full 3-crawler squad. Each class branches into two Tier-2 evolutions at Level 2.
           </p>
         </div>
         <button type="button" id="close-party-btn" class="icon-close-btn" aria-label="Close modal">
@@ -221,11 +269,11 @@
       <div id="party-classes-grid" class="party-classes-grid"></div>
 
       <div class="modal-footer">
-        <span id="party-modal-count" class="party-selection-count">3 / 3 Heroes Selected</span>
+        <span id="party-modal-count" class="party-selection-count">3 Crawlers Selected (1–3 allowed)</span>
         <div class="modal-footer-actions">
           <button type="button" id="cancel-party-btn" class="btn btn-ghost">Cancel</button>
           <button type="button" id="confirm-party-btn" class="btn btn-primary">
-            Start New Run
+            Deploy to Floor 1
           </button>
         </div>
       </div>
@@ -243,7 +291,7 @@
   >
     <div class="modal-card modal-medium">
       <div>
-        <h2 id="outcome-title" class="modal-title">Sanctum Conquered</h2>
+        <h2 id="outcome-title" class="modal-title">Floor 1 Broadcast Complete!</h2>
         <p id="outcome-message" class="modal-subtitle"></p>
       </div>
 
@@ -253,17 +301,17 @@
           <strong id="summary-rooms-cleared" class="summary-stat-value">3 / 3</strong>
         </div>
         <div class="summary-stat-box">
-          <span class="summary-stat-label">Total Turns</span>
+          <span class="summary-stat-label">Combat Turns</span>
           <strong id="summary-total-turns" class="summary-stat-value">0</strong>
         </div>
         <div class="summary-stat-box">
-          <span class="summary-stat-label">Relics Collected</span>
-          <strong id="summary-relics-count" class="summary-stat-value">0</strong>
+          <span class="summary-stat-label">Peak Viewers</span>
+          <strong id="summary-viewers" class="summary-stat-value">420</strong>
         </div>
       </div>
 
       <div class="summary-relics-block">
-        <span class="summary-relics-heading">Run Relics</span>
+        <span class="summary-relics-heading">Final Squad &amp; Relics</span>
         <div id="summary-relics-list" class="summary-relics-list"></div>
       </div>
 
@@ -272,12 +320,13 @@
           Start New Run
         </button>
         <button type="button" id="outcome-party-btn" class="btn btn-secondary">
-          Choose 3 Heroes
+          Change Squad (1–3)
         </button>
       </div>
     </div>
   </div>
 
+  <script src="./iso-renderer.js"></script>
   <script src="./engine.js"></script>
 </body>
 </html>
