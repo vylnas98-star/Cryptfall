@@ -52,7 +52,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 
-	# Combat hotkeys: Space = End Turn, Tab = Next Living Hero, 1-6 = Cast/Arm Skill
+	# Combat hotkeys: Space = End Turn, Tab = Next Living Hero, 1-9 = Cast/Arm Skill
 	if GameState.mode == "combat" and GameState.phase == "PLAYER":
 		if event.is_action_pressed("end_turn"):
 			end_player_turn()
@@ -64,7 +64,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if event is InputEventKey:
 			var ke := event as InputEventKey
-			if ke.pressed and not ke.echo and ke.keycode >= KEY_1 and ke.keycode <= KEY_6:
+			if ke.pressed and not ke.echo and ke.keycode >= KEY_1 and ke.keycode <= KEY_9:
 				var slot_idx: int = int(ke.keycode) - int(KEY_1)
 				var hero := GameState.get_hero_by_uid(GameState.active_hero_uid)
 				var skills: Array = hero.get("skills", [])
@@ -145,73 +145,45 @@ func _load_floor(index: int, preserve_party: bool) -> void:
 			minion["y"] = spot.y
 	else:
 		GameState.heroes.clear()
-		for idx in range(GameState.selected_party_ids.size()):
-			var class_id: String = str(GameState.selected_party_ids[idx])
-			var cls: Dictionary = DataLoader.classes_by_id.get(class_id, {})
-			if cls.is_empty():
-				push_error("CombatManager: Unknown class id '%s'" % class_id)
-				continue
-
-			var cooldowns: Dictionary = {}
-			var skills_copy: Array = []
-			for sid in cls.get("skills", []):
-				var s_str: String = str(sid)
-				skills_copy.append(s_str)
-				cooldowns[s_str] = 0
-
+		for idx in range(GameState.selected_party_builds.size()):
+			var spec: Dictionary = GameState.selected_party_builds[idx]
 			var pos: Vector2i = spawn_trail[idx] if idx < spawn_trail.size() else Vector2i(sx, sy)
 			if not GridUtils.is_tile_walkable(GameState, pos.x, pos.y):
 				pos = Vector2i(sx, sy)
-			GameState.heroes.append({
-				"uid": "hero_%d" % idx,
-				"team": "hero",
-				"class_id": str(cls["id"]),
-				"base_name": str(cls["name"]),
-				"name": str(cls["name"]),
-				"title": str(cls.get("title", "")),
-				"sprite_id": str(cls["id"]),
-				"level": 1,
-				"xp": 0,
-				"hp": int(cls["max_hp"]),
-				"max_hp": int(cls["max_hp"]),
-				"move_range": int(cls.get("move_range", 3)),
-				"power_bonus": 0,
-				"start_block_bonus": 0,
-				"free_move_used": false,
-				"block": 0,
-				"statuses": {},
-				"skills": skills_copy,
-				"cooldowns": cooldowns,
-				"passive": cls.get("passive", {}).duplicate(true),
-				"tracker": {
-					"tags": {},
-					"milestones": {
-						"kills": 0,
-						"damage_blocked": 0,
-						"overheal_converted": 0,
-						"burn_detonated": 0,
-						"summon_kills": 0,
-						"kill_resistant_enemy": 0
-					}
-				},
-				"unlocked_variants": {},
-				"active_variants": {},
-				"claimed_evolutions": [],
-				"skill_modifiers": [],
-				"x": pos.x,
-				"y": pos.y
-			})
+			var hero_dict: Dictionary = CrawlerBuilder.instantiate_hero(DataLoader, spec, idx, pos)
+			GameState.heroes.append(hero_dict)
 
 	GameState.active_hero_uid = str(GameState.heroes[0]["uid"]) if not GameState.heroes.is_empty() else ""
 	GridUtils.update_visibility(GameState)
 	GameState.camera_focus_requested.emit(Vector2(float(sx), float(sy)), true)
 
 
-func start_new_run(custom_party_ids: Array = []) -> void:
-	if not custom_party_ids.is_empty():
-		GameState.selected_party_ids = custom_party_ids.duplicate()
-	elif GameState.selected_party_ids.is_empty():
-		GameState.selected_party_ids = DataLoader.default_party.duplicate()
+func _normalize_party_selection(custom_party: Array) -> void:
+	var builds: Array = []
+	var ids: Array = []
+	for entry in custom_party:
+		if entry is Dictionary:
+			var norm: Dictionary = CrawlerBuilder.normalize_and_autofill_build(DataLoader, entry)
+			builds.append(norm)
+			var pid: String = str(norm.get("preset_id", ""))
+			ids.append(pid if pid != "" else "custom")
+		else:
+			var preset_id: String = str(entry)
+			var spec: Dictionary = CrawlerBuilder.preset_to_build_spec(DataLoader, preset_id)
+			if not spec.is_empty():
+				builds.append(spec)
+				ids.append(preset_id)
+	if not builds.is_empty():
+		GameState.selected_party_builds = builds
+		GameState.selected_party_ids = ids
+
+
+func start_new_run(custom_party: Array = []) -> void:
+	if not custom_party.is_empty():
+		_normalize_party_selection(custom_party)
+	elif GameState.selected_party_builds.is_empty():
+		var src_ids: Array = GameState.selected_party_ids if not GameState.selected_party_ids.is_empty() else DataLoader.default_party
+		_normalize_party_selection(src_ids)
 
 	GameState.combat_run_id += 1
 	GameState.explore_walk_token += 1
@@ -237,6 +209,7 @@ func start_new_run(custom_party_ids: Array = []) -> void:
 	GameState.last_trigger_killer = {}
 	GameState.active_passive_locks.clear()
 	GameState.active_relic_locks.clear()
+	GameState.clear_trigger_counts(true)
 	GameState.suppress_death_triggers = false
 
 	_load_floor(0, false)
@@ -250,7 +223,7 @@ func start_new_run(custom_party_ids: Array = []) -> void:
 	for h in GameState.heroes:
 		names.append(str(h["name"]))
 	GameState.append_log(
-		"Squad deployed (%s). WASD/Click to explore; 1-6 skills, Tab next hero, Space End Turn, L toggle log." % ", ".join(names),
+		"Squad deployed (%s). WASD/Click to explore; 1-9 skills, Tab next hero, Space End Turn, L toggle log." % ", ".join(names),
 		"normal"
 	)
 	GameState.notify_state_changed()
@@ -286,9 +259,10 @@ func save_run(path: String = SAVE_PATH) -> bool:
 		relic_ids.append(str(r["id"]))
 
 	var payload := {
-		"version": 1,
+		"version": 2,
 		"floor_index": GameState.floor_index,
 		"selected_party_ids": GameState.selected_party_ids,
+		"selected_party_builds": GameState.selected_party_builds,
 		"heroes": GameState.heroes,
 		"minions": GameState.minions,
 		"relic_ids": relic_ids,
@@ -298,7 +272,8 @@ func save_run(path: String = SAVE_PATH) -> bool:
 		"explored_tiles": explored_arr,
 		"unlocked_achievements": GameState.unlocked_achievements.keys(),
 		"viewers": GameState.viewers,
-		"total_turns": GameState.total_turns
+		"total_turns": GameState.total_turns,
+		"level_up_queue": GameState.level_up_queue
 	}
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
@@ -306,6 +281,55 @@ func save_run(path: String = SAVE_PATH) -> bool:
 	f.store_string(JSON.stringify(payload))
 	f.close()
 	return true
+
+
+func _normalize_hero_after_load(hero: Dictionary, save_version: int) -> void:
+	for int_key in ["level", "xp", "hp", "max_hp", "move_range", "power_bonus", "start_block_bonus", "block", "x", "y"]:
+		if hero.has(int_key):
+			hero[int_key] = int(hero[int_key])
+	if hero.has("cooldowns") and hero["cooldowns"] is Dictionary:
+		for sk in hero["cooldowns"].keys():
+			hero["cooldowns"][sk] = int(hero["cooldowns"][sk])
+	if hero.has("statuses") and hero["statuses"] is Dictionary:
+		for sk in hero["statuses"].keys():
+			hero["statuses"][sk] = int(hero["statuses"][sk])
+	if hero.has("tracker") and hero["tracker"] is Dictionary:
+		var tr: Dictionary = hero["tracker"]
+		if tr.has("tags") and tr["tags"] is Dictionary:
+			for tk in tr["tags"].keys():
+				tr["tags"][tk] = int(tr["tags"][tk])
+		if tr.has("milestones") and tr["milestones"] is Dictionary:
+			for mk in tr["milestones"].keys():
+				tr["milestones"][mk] = int(tr["milestones"][mk])
+
+	# v1 -> v2 migration: wrap singular passive into passives[] and backfill pillar metadata
+	if not hero.has("passives") or not (hero["passives"] is Array) or hero["passives"].is_empty():
+		var leg: Dictionary = hero.get("passive", {})
+		if not leg.is_empty():
+			var wrapped: Dictionary = leg.duplicate(true)
+			if not wrapped.has("id"):
+				wrapped["id"] = "pas_legacy_%s" % str(hero.get("class_id", "hero"))
+			if not wrapped.has("tags"):
+				wrapped["tags"] = []
+			hero["passives"] = [wrapped]
+		else:
+			hero["passives"] = []
+	if save_version < 2 or not hero.has("pillar_weights"):
+		var cid: String = str(hero.get("class_id", ""))
+		var spec: Dictionary = CrawlerBuilder.preset_to_build_spec(DataLoader, cid)
+		if not spec.is_empty():
+			var prev: Dictionary = CrawlerBuilder.compute_preview(DataLoader, spec)
+			hero["pillar_weights"] = prev["pillar_weights"]
+			hero["pillar_seed_tags"] = prev["pillar_seed_tags"]
+			hero["build_spec"] = spec
+			if not hero.has("emergent_title"):
+				hero["emergent_title"] = str(hero.get("name", prev["emergent_title"]))
+			if not hero.has("subtitle"):
+				hero["subtitle"] = str(hero.get("title", prev["subtitle"]))
+	if not hero.has("emergent_title"):
+		hero["emergent_title"] = str(hero.get("name", "Crawler"))
+	if not hero.has("subtitle"):
+		hero["subtitle"] = str(hero.get("title", ""))
 
 
 func load_saved_run(path: String = SAVE_PATH) -> bool:
@@ -316,20 +340,44 @@ func load_saved_run(path: String = SAVE_PATH) -> bool:
 	if not (parsed is Dictionary):
 		return false
 	var data: Dictionary = parsed
+	var save_version: int = int(data.get("version", 1))
 
 	GameState.combat_run_id += 1
 	GameState.explore_walk_token += 1
 	GameState.selected_party_ids = data.get("selected_party_ids", DataLoader.default_party).duplicate()
+	if data.has("selected_party_builds") and data["selected_party_builds"] is Array and not data["selected_party_builds"].is_empty():
+		_normalize_party_selection(data["selected_party_builds"])
+	else:
+		_normalize_party_selection(GameState.selected_party_ids)
+
 	_load_floor(int(data.get("floor_index", 0)), false)
 
 	GameState.heroes = data.get("heroes", []).duplicate(true)
+	for h in GameState.heroes:
+		if h is Dictionary:
+			_normalize_hero_after_load(h, save_version)
+
 	GameState.minions = data.get("minions", []).duplicate(true)
+	for m in GameState.minions:
+		if m is Dictionary:
+			for ik in ["attack", "attack_range", "x", "y"]:
+				if m.has(ik):
+					m[ik] = int(m[ik])
+
 	GameState.interactables = data.get("interactables", GameState.interactables).duplicate(true)
+	for it in GameState.interactables:
+		if it is Dictionary:
+			for ik in ["x", "y", "viewers_bonus", "xp_reward"]:
+				if it.has(ik):
+					it[ik] = int(it[ik])
+
 	GameState.boss_defeated = bool(data.get("boss_defeated", false))
 	GameState.viewers = int(data.get("viewers", 420))
 	GameState.total_turns = int(data.get("total_turns", 0))
+	GameState.level_up_queue = data.get("level_up_queue", []).duplicate()
 	GameState.outcome = ""
 	GameState.modal_open = false
+	GameState.clear_trigger_counts(true)
 
 	GameState.cleared_encounters.clear()
 	for cid in data.get("cleared_encounters", []):
@@ -356,7 +404,7 @@ func load_saved_run(path: String = SAVE_PATH) -> bool:
 	if not leader.is_empty():
 		GameState.camera_focus_requested.emit(Vector2(float(leader["x"]), float(leader["y"])), true)
 
-	GameState.append_log("Loaded saved run on %s." % str(GameState.floor_data.get("name", "Floor 1")), "system")
+	GameState.append_log("Loaded saved run (v%d) on %s." % [save_version, str(GameState.floor_data.get("name", "Floor 1"))], "system")
 	GameState.notify_state_changed()
 	return true
 
@@ -570,6 +618,7 @@ func enter_grid_combat(encounter: Dictionary) -> void:
 	GameState.last_trigger_killer = {}
 	GameState.active_passive_locks.clear()
 	GameState.active_relic_locks.clear()
+	GameState.clear_trigger_counts(true)
 	GameState.suppress_death_triggers = false
 
 	var counts: Dictionary = {}
@@ -737,6 +786,7 @@ func check_combat_outcome() -> bool:
 		GameState.mode = "explore"
 		GameState.active_encounter = {}
 		GameState.enemies.clear()
+		GameState.clear_trigger_counts(true)
 
 		var leader := GameState.get_party_leader()
 		if not leader.is_empty():
@@ -779,28 +829,37 @@ func _tick_start_of_turn_dots(unit: Dictionary) -> void:
 	if unit.is_empty() or int(unit.get("hp", 0)) <= 0:
 		return
 	var statuses: Dictionary = unit["statuses"]
-
-	if int(statuses.get("poison", 0)) > 0 and int(unit["hp"]) > 0:
-		var stacks: int = int(statuses["poison"])
-		statuses["poison"] = stacks - 1
-		if int(statuses["poison"]) <= 0:
-			statuses.erase("poison")
-		resolver.inflict_raw_damage({"name": "Poison", "team": "status"}, unit, stacks, {
-			"bypass_block": true,
-			"label": "Poison",
-			"color": Color("#52b788")
-		})
-
-	if int(statuses.get("burn", 0)) > 0 and int(unit["hp"]) > 0:
-		var stacks: int = int(statuses["burn"])
-		statuses["burn"] = stacks - 1
-		if int(statuses["burn"]) <= 0:
-			statuses.erase("burn")
-		resolver.inflict_raw_damage({"name": "Burn", "team": "status"}, unit, stacks, {
-			"bypass_block": false,
-			"label": "Burn",
-			"color": Color("#e57642")
-		})
+	for sdef in DataLoader.statuses_list:
+		if str(sdef.get("tick_phase", "none")) != "upkeep":
+			continue
+		if int(unit["hp"]) <= 0:
+			break
+		var skey: String = str(sdef["id"])
+		var stacks: int = int(statuses.get(skey, 0))
+		if stacks <= 0:
+			continue
+		var dmg_per: int = int(sdef.get("damage_per_stack", 1))
+		var decay_amt: int = int(sdef.get("decay_per_tick", 1)) if str(sdef.get("decay_phase", "")) == "upkeep" else 0
+		if decay_amt > 0:
+			statuses[skey] = stacks - decay_amt
+			if int(statuses[skey]) <= 0:
+				statuses.erase(skey)
+		var label: String = str(sdef.get("label", skey))
+		var dmg_type: String = str(sdef.get("damage_type", ""))
+		var bypass: bool = bool(sdef.get("bypass_block", false))
+		var col := Color(str(sdef.get("color", "#e57642")))
+		resolver.inflict_raw_damage(
+			{"name": label, "team": "status"},
+			unit,
+			stacks * dmg_per,
+			{
+				"bypass_block": bypass,
+				"damage_type": dmg_type,
+				"label": label,
+				"color": col
+			},
+			{"source_type": "status", "tags": sdef.get("tags", []).duplicate(), "is_triggered": true, "depth": 0}
+		)
 
 
 func _lock_enemy_intent(enemy: Dictionary) -> void:
@@ -825,6 +884,7 @@ func _lock_enemy_intent(enemy: Dictionary) -> void:
 		"intent_type": str(step.get("intent_type", "attack")),
 		"range": int(step.get("range", 1)),
 		"summary": str(step.get("summary", "")),
+		"tags": step.get("tags", []).duplicate(),
 		"effects": effects,
 		"preview_hero_uid": preview_hero_uid
 	}
@@ -839,6 +899,7 @@ func run_upkeep_phase(run_id: int = -1) -> void:
 	GameState.is_busy = true
 	GameState.pending_skill.clear()
 	GameState.phase = "UPKEEP"
+	GameState.clear_trigger_counts(false)
 	GameState.append_log("— Turn %d: UPKEEP —" % GameState.turn, "phase")
 
 	GameState.ap = GameState.base_ap
@@ -859,10 +920,13 @@ func run_upkeep_phase(run_id: int = -1) -> void:
 			var s_blk: int = int(h.get("start_block_bonus", 0))
 			if s_blk > 0:
 				h["block"] = int(h["block"]) + s_blk
+			resolver.trigger_hero_passives(h, "on_combat_start", h, {"source_type": "phase", "tags": [], "is_triggered": true, "depth": 0})
 		resolver.trigger_relics("on_combat_start")
 		if check_combat_outcome():
 			return
 
+	for h in GameState.get_living_heroes():
+		resolver.trigger_hero_passives(h, "on_turn_start", h, {"source_type": "phase", "tags": [], "is_triggered": true, "depth": 0})
 	resolver.trigger_relics("on_turn_start")
 	if check_combat_outcome():
 		return
@@ -977,7 +1041,7 @@ func end_player_turn() -> void:
 					"type": "damage",
 					"damage_type": "necrotic",
 					"value": eff_atk
-				})
+				}, {"source_type": "minion", "tags": ["melee", "necrotic", "pet_synergy"], "is_triggered": false, "depth": 0})
 			else:
 				GameState.append_log("%s repositions toward %s." % [minion["name"], target_enemy["name"]], "summon")
 
@@ -1055,6 +1119,12 @@ func end_player_turn() -> void:
 				GameState.lunge_triggered.emit(str(enemy["uid"]), e_pos, Vector2i(int(chosen_hero["x"]), int(chosen_hero["y"])))
 			GameState.append_log("%s executes %s!" % [enemy["name"], intent["name"]], "enemy-hit")
 			GameState.last_effect_target = {}
+			var enemy_ctx: Dictionary = {
+				"source_type": "enemy_intent",
+				"tags": intent.get("tags", []).duplicate(),
+				"is_triggered": false,
+				"depth": 0
+			}
 
 			for eff in effects:
 				var eff_t: String = str(eff.get("target", ""))
@@ -1064,9 +1134,9 @@ func end_player_turn() -> void:
 					if not target_hero.is_empty():
 						var explicit_eff: Dictionary = eff.duplicate(true)
 						explicit_eff["target"] = "explicit"
-						resolver.resolve_effect(enemy, target_hero, explicit_eff)
+						resolver.resolve_effect(enemy, target_hero, explicit_eff, enemy_ctx)
 				else:
-					resolver.resolve_effect(enemy, enemy, eff)
+					resolver.resolve_effect(enemy, enemy, eff, enemy_ctx)
 		else:
 			GameState.append_log(
 				"%s advances across the tiles toward %s (out of range for %s)!" % [enemy["name"], chosen_hero["name"], intent["name"]],
@@ -1106,11 +1176,17 @@ func end_player_turn() -> void:
 		if int(u["hp"]) <= 0:
 			continue
 		var st: Dictionary = u["statuses"]
-		for skey in ["vulnerable", "bless", "taunt"]:
-			if int(st.get(skey, 0)) > 0:
-				st[skey] = int(st[skey]) - 1
-				if int(st[skey]) <= 0:
+		for sdef in DataLoader.statuses_list:
+			if str(sdef.get("decay_phase", "")) != "end_of_round":
+				continue
+			var skey: String = str(sdef["id"])
+			var cur_val: int = int(st.get(skey, 0))
+			if cur_val > 0:
+				var next_val: int = cur_val - int(sdef.get("decay_per_tick", 1))
+				if next_val <= 0:
 					st.erase(skey)
+				else:
+					st[skey] = next_val
 
 	GameState.notify_state_changed()
 	await _wait_seconds(0.14)
@@ -1308,20 +1384,28 @@ func execute_single_minion_skill(hero: Dictionary, skill: Dictionary, minion: Di
 
 	GameState.lunge_triggered.emit(str(hero["uid"]), Vector2i(int(hero["x"]), int(hero["y"])), m_pos)
 	GameState.append_log("%s detonates %s at (%d,%d) blasting %d foe(s)!" % [hero["name"], minion["name"], m_pos.x, m_pos.y, targets.size()], "skill")
+	var skill_ctx: Dictionary = {
+		"source_type": "skill",
+		"skill_id": base_sid,
+		"tags": skill.get("tags", []).duplicate(),
+		"damage_type": str(skill.get("damage_type", "")),
+		"is_triggered": false,
+		"depth": 0
+	}
 
 	for effect in skill.get("effects", []):
 		var et: String = str(effect.get("type", ""))
 		if et == "sacrifice_minion":
 			var sc: Dictionary = effect.duplicate(true)
 			sc["sacrifice_uid"] = m_uid
-			resolver.resolve_effect(hero, hero, sc)
+			resolver.resolve_effect(hero, hero, sc, skill_ctx)
 		elif et == "summon" or et == "gain_ap" or str(effect.get("target", "")) == "self":
-			resolver.resolve_effect(hero, hero, effect)
+			resolver.resolve_effect(hero, hero, effect, skill_ctx)
 		else:
 			for enemy in targets:
 				if int(enemy["hp"]) > 0:
 					GameState.last_effect_target = enemy
-					resolver.resolve_effect(hero, enemy, effect)
+					resolver.resolve_effect(hero, enemy, effect, skill_ctx)
 
 	GameState.notify_state_changed()
 	check_combat_outcome()
@@ -1344,11 +1428,19 @@ func execute_minion_command_skill(hero: Dictionary, skill: Dictionary, minion: D
 	if int(skill.get("cooldown", 0)) > 0:
 		hero["cooldowns"][base_sid] = int(skill["cooldown"])
 	evo.record_skill_tags(hero, skill)
+	var skill_ctx: Dictionary = {
+		"source_type": "skill",
+		"skill_id": base_sid,
+		"tags": skill.get("tags", []).duplicate(),
+		"damage_type": str(skill.get("damage_type", "")),
+		"is_triggered": false,
+		"depth": 0
+	}
 
 	for effect in skill.get("effects", []):
 		var ec: Dictionary = effect.duplicate(true)
 		ec["minion_uid"] = str(minion["uid"])
-		resolver.resolve_effect(hero, target_enemy, ec)
+		resolver.resolve_effect(hero, target_enemy, ec, skill_ctx)
 
 	GameState.notify_state_changed()
 	check_combat_outcome()
@@ -1371,6 +1463,14 @@ func execute_tile_summon_skill(hero: Dictionary, skill: Dictionary, target_tile:
 	if int(skill.get("cooldown", 0)) > 0:
 		hero["cooldowns"][base_sid] = int(skill["cooldown"])
 	evo.record_skill_tags(hero, skill)
+	var skill_ctx: Dictionary = {
+		"source_type": "skill",
+		"skill_id": base_sid,
+		"tags": skill.get("tags", []).duplicate(),
+		"damage_type": str(skill.get("damage_type", "")),
+		"is_triggered": false,
+		"depth": 0
+	}
 
 	GameState.lunge_triggered.emit(str(hero["uid"]), Vector2i(int(hero["x"]), int(hero["y"])), target_tile)
 	GameState.append_log("%s channels %s onto tile (%d,%d)." % [hero["name"], skill["name"], target_tile.x, target_tile.y], "skill")
@@ -1378,7 +1478,7 @@ func execute_tile_summon_skill(hero: Dictionary, skill: Dictionary, target_tile:
 	for effect in skill.get("effects", []):
 		var eff_copy: Dictionary = effect.duplicate(true)
 		eff_copy["spawn_tile"] = target_tile
-		resolver.resolve_effect(hero, hero, eff_copy)
+		resolver.resolve_effect(hero, hero, eff_copy, skill_ctx)
 
 	GameState.notify_state_changed()
 	check_combat_outcome()
@@ -1404,6 +1504,14 @@ func execute_tile_aoe_skill(hero: Dictionary, skill: Dictionary, center_x: int, 
 	if int(skill.get("cooldown", 0)) > 0:
 		hero["cooldowns"][base_sid] = int(skill["cooldown"])
 	evo.record_skill_tags(hero, skill)
+	var skill_ctx: Dictionary = {
+		"source_type": "skill",
+		"skill_id": base_sid,
+		"tags": skill.get("tags", []).duplicate(),
+		"damage_type": str(skill.get("damage_type", "")),
+		"is_triggered": false,
+		"depth": 0
+	}
 
 	GameState.lunge_triggered.emit(str(hero["uid"]), Vector2i(int(hero["x"]), int(hero["y"])), Vector2i(center_x, center_y))
 	GameState.append_log("%s unleashes %s on tile (%d,%d) hitting %d foe(s)!" % [hero["name"], skill["name"], center_x, center_y, targets.size()], "skill")
@@ -1411,12 +1519,12 @@ func execute_tile_aoe_skill(hero: Dictionary, skill: Dictionary, center_x: int, 
 	for effect in skill.get("effects", []):
 		var et: String = str(effect.get("type", ""))
 		if et == "sacrifice_minion" or et == "summon" or et == "gain_ap" or str(effect.get("target", "")) == "self":
-			resolver.resolve_effect(hero, hero, effect)
+			resolver.resolve_effect(hero, hero, effect, skill_ctx)
 		else:
 			for enemy in targets:
 				if int(enemy["hp"]) > 0:
 					GameState.last_effect_target = enemy
-					resolver.resolve_effect(hero, enemy, effect)
+					resolver.resolve_effect(hero, enemy, effect, skill_ctx)
 
 	GameState.notify_state_changed()
 	check_combat_outcome()
@@ -1430,6 +1538,14 @@ func execute_hero_skill(hero: Dictionary, skill: Dictionary, target_unit: Dictio
 	if int(skill.get("cooldown", 0)) > 0:
 		hero["cooldowns"][base_sid] = int(skill["cooldown"])
 	evo.record_skill_tags(hero, skill)
+	var skill_ctx: Dictionary = {
+		"source_type": "skill",
+		"skill_id": base_sid,
+		"tags": skill.get("tags", []).duplicate(),
+		"damage_type": str(skill.get("damage_type", "")),
+		"is_triggered": false,
+		"depth": 0
+	}
 
 	if not target_unit.is_empty() and str(target_unit.get("uid", "")) != str(hero["uid"]):
 		GameState.lunge_triggered.emit(str(hero["uid"]), Vector2i(int(hero["x"]), int(hero["y"])), Vector2i(int(target_unit["x"]), int(target_unit["y"])))
@@ -1444,28 +1560,28 @@ func execute_hero_skill(hero: Dictionary, skill: Dictionary, target_unit: Dictio
 		for effect in skill.get("effects", []):
 			var et: String = str(effect.get("type", ""))
 			if et == "sacrifice_minion" or et == "summon" or et == "gain_ap" or str(effect.get("target", "")) == "self":
-				resolver.resolve_effect(hero, hero, effect)
+				resolver.resolve_effect(hero, hero, effect, skill_ctx)
 			else:
 				for enemy in targets:
 					if int(enemy["hp"]) > 0:
 						GameState.last_effect_target = enemy
-						resolver.resolve_effect(hero, enemy, effect)
+						resolver.resolve_effect(hero, enemy, effect, skill_ctx)
 	elif t_mode == "all_heroes":
 		var targets := GameState.get_living_heroes()
 		for effect in skill.get("effects", []):
 			var et: String = str(effect.get("type", ""))
 			if et == "sacrifice_minion" or et == "summon" or et == "gain_ap" or str(effect.get("target", "")) == "self":
-				resolver.resolve_effect(hero, hero, effect)
+				resolver.resolve_effect(hero, hero, effect, skill_ctx)
 			else:
 				for ally in targets:
 					if int(ally["hp"]) > 0:
 						GameState.last_effect_target = ally
-						resolver.resolve_effect(hero, ally, effect)
+						resolver.resolve_effect(hero, ally, effect, skill_ctx)
 	else:
 		var primary_target: Dictionary = target_unit if not target_unit.is_empty() else hero
 		for effect in skill.get("effects", []):
 			GameState.last_effect_target = primary_target
-			resolver.resolve_effect(hero, primary_target, effect)
+			resolver.resolve_effect(hero, primary_target, effect, skill_ctx)
 
 	GameState.notify_state_changed()
 	check_combat_outcome()

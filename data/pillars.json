@@ -1,0 +1,843 @@
+{
+  "schema_version": "1.0",
+  "point_budget": 10,
+  "min_points_per_pillar": 0,
+  "max_points_per_pillar": 10,
+  "squad_rules": {
+    "default_party": [
+      "man_at_arms",
+      "flash_elementalist",
+      "bone_caller"
+    ],
+    "min_party_size": 1,
+    "max_party_size": 3,
+    "recommended_party_size": 3,
+    "allow_duplicate_builds": true,
+    "party_size_labels": {
+      "1": "Solo Challenge (Extreme)",
+      "2": "Duo Challenge (Hard)",
+      "3": "Standard Squad (Balanced)"
+    }
+  },
+  "progression": {
+    "level_thresholds": [
+      0,
+      75,
+      195,
+      340,
+      520
+    ],
+    "evolution_level": 2,
+    "level_up_hp_bonus": 2
+  },
+  "base_chassis": {
+    "max_hp": 34,
+    "move_range": 3,
+    "starting_skill_slots": 3,
+    "max_active_skills": 6,
+    "primary_passive_slots": 1
+  },
+  "builder_rules": {
+    "hp_rounding_mode": "floor_total",
+    "passive_unlock_points": 4,
+    "hybrid_perk_points": 4,
+    "specialist_capstone_points": 8,
+    "pure_mastery_points": 10,
+    "archetype_perk_priority": [
+      "specialist_capstone",
+      "hybrid_perk",
+      "versatile_generalist",
+      "jack_of_all_trades"
+    ],
+    "fallback_allow_top_pillar_fill": true,
+    "secondary_tint_min_points": 3,
+    "max_skills_by_points": [
+      {
+        "min_points": 0,
+        "max_skills": 0
+      },
+      {
+        "min_points": 2,
+        "max_skills": 1
+      },
+      {
+        "min_points": 5,
+        "max_skills": 2
+      },
+      {
+        "min_points": 8,
+        "max_skills": 3
+      }
+    ]
+  },
+  "pillars": [
+    {
+      "id": "vanguard",
+      "name": "Vanguard",
+      "short_label": "VG",
+      "mono_title": "Man-at-Arms",
+      "subtitle": "Dented Frontliner",
+      "prefix_adjective": "Ironclad",
+      "noun": "Vanguard",
+      "dominant_tag": "block",
+      "sprite_id": "man_at_arms",
+      "accent_color": "#d6a24a",
+      "stat_per_point": {
+        "max_hp": 1.5
+      },
+      "stat_thresholds": [],
+      "seeded_tags_per_point": {
+        "melee": 1,
+        "block": 1,
+        "physical": 0.5
+      },
+      "starter_skills": [
+        "shield_bash",
+        "iron_wall",
+        "pommel_shove"
+      ],
+      "primary_passive": {
+        "id": "pas_spiked_bulwark",
+        "name": "Spiked Bulwark",
+        "trigger": "on_block_gained",
+        "tags": [
+          "block",
+          "physical"
+        ],
+        "description": "Whenever this Crawler gains Block, deal 2 physical damage to a random enemy in combat.",
+        "effect": {
+          "type": "damage",
+          "damage_type": "physical",
+          "target": "random_enemy",
+          "value": 2
+        }
+      },
+      "specialist_capstone": {
+        "id": "cap_bulwark_readiness",
+        "name": "Bulwark Readiness",
+        "tags": [
+          "block"
+        ],
+        "description": "Specialist (8+ pts): Start every combat with +3 Block (+4 at pure 10 pts).",
+        "stat_bonuses": {
+          "start_block_bonus": 3
+        },
+        "pure_10_stat_bonuses": {
+          "start_block_bonus": 4
+        }
+      }
+    },
+    {
+      "id": "scoundrel",
+      "name": "Scoundrel",
+      "short_label": "SC",
+      "mono_title": "Scoundrel",
+      "subtitle": "Alley Opportunist",
+      "prefix_adjective": "Venomous",
+      "noun": "Scoundrel",
+      "dominant_tag": "poison",
+      "sprite_id": "scoundrel",
+      "accent_color": "#52b788",
+      "stat_per_point": {
+        "max_hp": 0.7
+      },
+      "stat_thresholds": [
+        {
+          "min_points": 6,
+          "move_range": 1
+        }
+      ],
+      "seeded_tags_per_point": {
+        "poison": 1,
+        "burst": 1,
+        "ranged": 0.5
+      },
+      "starter_skills": [
+        "venom_shiv",
+        "backstab",
+        "smoke_bomb"
+      ],
+      "primary_passive": {
+        "id": "pas_blood_momentum",
+        "name": "Blood Momentum",
+        "trigger": "on_kill",
+        "tags": [
+          "burst",
+          "economy"
+        ],
+        "description": "Whenever this Crawler kills an enemy, the party gains +1 AP.",
+        "effect": {
+          "type": "gain_ap",
+          "target": "party",
+          "value": 1
+        }
+      },
+      "specialist_capstone": {
+        "id": "cap_venom_opening",
+        "name": "Venom-Coated Opening",
+        "trigger": "on_damage_dealt",
+        "max_triggers_per_combat": 1,
+        "condition": {
+          "is_triggered": false
+        },
+        "tags": [
+          "poison",
+          "status"
+        ],
+        "description": "Specialist (8+ pts): First attack hit each combat applies +1 extra Poison (+2 at pure 10 pts).",
+        "effect": {
+          "type": "apply_status",
+          "target": "same_target",
+          "status": "poison",
+          "value": 1
+        },
+        "pure_10_effect": {
+          "type": "apply_status",
+          "target": "same_target",
+          "status": "poison",
+          "value": 2
+        }
+      }
+    },
+    {
+      "id": "elementalist",
+      "name": "Elementalist",
+      "short_label": "EL",
+      "mono_title": "Flash Elementalist",
+      "subtitle": "Pyro Showrunner",
+      "prefix_adjective": "Scorched",
+      "noun": "Pyromancer",
+      "dominant_tag": "fire",
+      "sprite_id": "flash_elementalist",
+      "accent_color": "#e57642",
+      "stat_per_point": {
+        "max_hp": 0.4
+      },
+      "stat_thresholds": [],
+      "seeded_tags_per_point": {
+        "fire": 1,
+        "ranged": 1,
+        "status": 0.5
+      },
+      "starter_skills": [
+        "firebolt",
+        "arcane_detonation",
+        "cinder_whip"
+      ],
+      "primary_passive": {
+        "id": "pas_kindled_cinders",
+        "name": "Kindled Cinders",
+        "trigger": "on_status_applied",
+        "condition": {
+          "is_triggered": false
+        },
+        "tags": [
+          "fire",
+          "status"
+        ],
+        "description": "Whenever this Crawler actively applies a status, apply 1 extra Burn to the same target.",
+        "effect": {
+          "type": "apply_status",
+          "target": "same_target",
+          "status": "burn",
+          "value": 1
+        }
+      },
+      "specialist_capstone": {
+        "id": "cap_pilot_light",
+        "name": "Pilot Light",
+        "trigger": "on_damage_dealt",
+        "max_triggers_per_combat": 1,
+        "condition": {
+          "is_triggered": false
+        },
+        "tags": [
+          "fire",
+          "status"
+        ],
+        "description": "Specialist (8+ pts): First attack hit each combat applies +1 Burn (+2 at pure 10 pts).",
+        "effect": {
+          "type": "apply_status",
+          "target": "same_target",
+          "status": "burn",
+          "value": 1
+        },
+        "pure_10_effect": {
+          "type": "apply_status",
+          "target": "same_target",
+          "status": "burn",
+          "value": 2
+        }
+      }
+    },
+    {
+      "id": "medic",
+      "name": "Medic",
+      "short_label": "MD",
+      "mono_title": "Penance Medic",
+      "subtitle": "Field Triage Zealot",
+      "prefix_adjective": "Sanctified",
+      "noun": "Medic",
+      "dominant_tag": "heal",
+      "sprite_id": "penance_medic",
+      "accent_color": "#e9c46a",
+      "stat_per_point": {
+        "max_hp": 0.3
+      },
+      "stat_thresholds": [],
+      "seeded_tags_per_point": {
+        "heal": 1,
+        "radiant": 1,
+        "overheal_synergy": 0.5
+      },
+      "starter_skills": [
+        "radiant_mend",
+        "smite",
+        "martyr_vow"
+      ],
+      "primary_passive": {
+        "id": "pas_aegis_of_grace",
+        "name": "Aegis of Grace",
+        "trigger": "on_overheal",
+        "tags": [
+          "heal",
+          "block",
+          "overheal_synergy"
+        ],
+        "description": "Convert any overheal amount into Block on the healed target.",
+        "effect": {
+          "type": "block",
+          "target": "same_target",
+          "value": "overheal"
+        }
+      },
+      "specialist_capstone": {
+        "id": "cap_triage_ward",
+        "name": "Triage Ward",
+        "trigger": "on_heal_cast",
+        "max_triggers_per_combat": 1,
+        "condition": {
+          "is_triggered": false
+        },
+        "tags": [
+          "heal",
+          "block"
+        ],
+        "description": "Specialist (8+ pts): First heal each combat grants +2 extra Block to the target (+3 at pure 10 pts).",
+        "effect": {
+          "type": "block",
+          "target": "same_target",
+          "value": 2
+        },
+        "pure_10_effect": {
+          "type": "block",
+          "target": "same_target",
+          "value": 3
+        }
+      }
+    },
+    {
+      "id": "bone_caller",
+      "name": "Bone Caller",
+      "short_label": "BC",
+      "mono_title": "Bone Caller",
+      "subtitle": "Unpaid Intern Manager",
+      "prefix_adjective": "Ossuary",
+      "noun": "Necromancer",
+      "dominant_tag": "summon",
+      "sprite_id": "bone_caller",
+      "accent_color": "#7eb2a8",
+      "stat_per_point": {
+        "max_hp": 0.4
+      },
+      "stat_thresholds": [],
+      "seeded_tags_per_point": {
+        "summon": 1,
+        "necrotic": 1,
+        "pet_synergy": 0.5
+      },
+      "starter_skills": [
+        "raise_skeleton",
+        "command_skeleton",
+        "bone_shatter"
+      ],
+      "primary_passive": {
+        "id": "pas_grave_harvest",
+        "name": "Grave Harvest",
+        "trigger": "on_any_death",
+        "tags": [
+          "summon",
+          "necrotic"
+        ],
+        "description": "Whenever any combatant dies, summon a Skeleton pet beside this Crawler (4 ATK, max 5).",
+        "effect": {
+          "type": "summon",
+          "target": "self",
+          "unit": "skeleton",
+          "name": "Skeleton",
+          "attack": 4,
+          "ai_behavior": "rush_nearest",
+          "max_count": 5
+        }
+      },
+      "specialist_capstone": {
+        "id": "cap_ossuary_discipline",
+        "name": "Ossuary Discipline",
+        "trigger": "on_summon",
+        "max_triggers_per_combat": 1,
+        "tags": [
+          "summon",
+          "block"
+        ],
+        "description": "Specialist (8+ pts): First Skeleton summoned each combat grants +3 Block to self (+4 at pure 10 pts).",
+        "effect": {
+          "type": "block",
+          "target": "self",
+          "value": 3
+        },
+        "pure_10_effect": {
+          "type": "block",
+          "target": "self",
+          "value": 4
+        }
+      }
+    }
+  ],
+  "jack_of_all_trades": {
+    "title": "Wildcard Freelancer",
+    "subtitle": "Unlicensed Generalist",
+    "passive": {
+      "id": "pas_improvised_specialist",
+      "name": "Improvised Specialist",
+      "tags": [
+        "block",
+        "control"
+      ],
+      "description": "No pillar >= 4 pts: Start every combat with +4 Block and gain +1 seed affinity across every pillar with 2+ pts.",
+      "stat_bonuses": {
+        "start_block_bonus": 4
+      },
+      "all_active_pillars_seed_bonus": 1
+    }
+  },
+  "versatile_generalist_perk": {
+    "id": "perk_cross_trained",
+    "name": "Cross-Trained Specialist",
+    "tags": [
+      "block"
+    ],
+    "description": "One pillar 4–7 pts with broad splashes: Gain +2 Max HP and +2 Start Block.",
+    "stat_bonuses": {
+      "max_hp": 2,
+      "start_block_bonus": 2
+    }
+  },
+  "hybrid_perks": [
+    {
+      "id": "hyb_molten_guard",
+      "pillars": [
+        "vanguard",
+        "elementalist"
+      ],
+      "hybrid_title": "Crucible Brawler",
+      "name": "Molten Guard",
+      "trigger": "on_block_gained",
+      "max_triggers_per_turn": 1,
+      "condition": {
+        "is_triggered": false
+      },
+      "tags": [
+        "block",
+        "fire"
+      ],
+      "description": "First active Block gained each turn applies 1 Burn to all adjacent enemies.",
+      "effect": {
+        "type": "apply_status",
+        "target": "adjacent_enemies",
+        "status": "burn",
+        "value": 1
+      }
+    },
+    {
+      "id": "hyb_dirty_counter",
+      "pillars": [
+        "vanguard",
+        "scoundrel"
+      ],
+      "hybrid_title": "Alley Enforcer",
+      "name": "Dirty Counter",
+      "trigger": "on_block_gained",
+      "max_triggers_per_turn": 1,
+      "condition": {
+        "is_triggered": false
+      },
+      "tags": [
+        "block",
+        "poison"
+      ],
+      "description": "First active Block gained each turn applies 1 Poison to a random enemy.",
+      "effect": {
+        "type": "apply_status",
+        "target": "random_enemy",
+        "status": "poison",
+        "value": 1
+      }
+    },
+    {
+      "id": "hyb_templar_bulwark",
+      "pillars": [
+        "vanguard",
+        "medic"
+      ],
+      "hybrid_title": "Templar Bulwark",
+      "name": "Sanctified Plate",
+      "trigger": "on_heal_cast",
+      "max_triggers_per_turn": 1,
+      "condition": {
+        "is_triggered": false
+      },
+      "tags": [
+        "heal",
+        "block"
+      ],
+      "description": "First active heal each turn grants +2 Block to self.",
+      "effect": {
+        "type": "block",
+        "target": "self",
+        "value": 2
+      }
+    },
+    {
+      "id": "hyb_bone_phalanx",
+      "pillars": [
+        "vanguard",
+        "bone_caller"
+      ],
+      "hybrid_title": "Ossuary Knight",
+      "name": "Bone Phalanx",
+      "trigger": "on_summon",
+      "max_triggers_per_turn": 1,
+      "condition": {
+        "is_triggered": false
+      },
+      "tags": [
+        "summon",
+        "block"
+      ],
+      "description": "First active summon each turn grants +3 Block to self.",
+      "effect": {
+        "type": "block",
+        "target": "self",
+        "value": 3
+      }
+    },
+    {
+      "id": "hyb_volatile_fuse",
+      "pillars": [
+        "scoundrel",
+        "elementalist"
+      ],
+      "hybrid_title": "Arson Saboteur",
+      "name": "Volatile Fuse",
+      "trigger": "on_status_applied",
+      "max_triggers_per_turn": 1,
+      "condition": {
+        "status": "poison",
+        "is_triggered": false
+      },
+      "tags": [
+        "poison",
+        "fire"
+      ],
+      "description": "First active Poison applied each turn also applies 1 Burn to the same target.",
+      "effect": {
+        "type": "apply_status",
+        "target": "same_target",
+        "status": "burn",
+        "value": 1
+      }
+    },
+    {
+      "id": "hyb_venomous_triage",
+      "pillars": [
+        "scoundrel",
+        "medic"
+      ],
+      "hybrid_title": "Plague Surgeon",
+      "name": "Venomous Triage",
+      "trigger": "on_kill",
+      "max_triggers_per_turn": 1,
+      "condition": {
+        "is_triggered": false
+      },
+      "tags": [
+        "burst",
+        "heal"
+      ],
+      "description": "First kill each turn heals the lowest-HP ally for 3 HP.",
+      "effect": {
+        "type": "heal",
+        "target": "lowest_hp_ally",
+        "value": 3
+      }
+    },
+    {
+      "id": "hyb_blight_handler",
+      "pillars": [
+        "scoundrel",
+        "bone_caller"
+      ],
+      "hybrid_title": "Plague Shepherd",
+      "name": "Blight Handler",
+      "trigger": "on_minion_damage",
+      "max_triggers_per_turn": 1,
+      "tags": [
+        "pet_synergy",
+        "poison"
+      ],
+      "description": "First Skeleton attack hit each turn applies 1 Poison to its target.",
+      "effect": {
+        "type": "apply_status",
+        "target": "same_target",
+        "status": "poison",
+        "value": 1
+      }
+    },
+    {
+      "id": "hyb_solar_cautery",
+      "pillars": [
+        "elementalist",
+        "medic"
+      ],
+      "hybrid_title": "Cauterize Zealot",
+      "name": "Solar Cautery",
+      "trigger": "on_heal_cast",
+      "max_triggers_per_turn": 1,
+      "condition": {
+        "is_triggered": false
+      },
+      "tags": [
+        "heal",
+        "fire"
+      ],
+      "description": "First active heal each turn applies 1 Burn to a random enemy.",
+      "effect": {
+        "type": "apply_status",
+        "target": "random_enemy",
+        "status": "burn",
+        "value": 1
+      }
+    },
+    {
+      "id": "hyb_cinder_corpse",
+      "pillars": [
+        "elementalist",
+        "bone_caller"
+      ],
+      "hybrid_title": "Ash Necromancer",
+      "name": "Cinder Corpse",
+      "trigger": "on_minion_sacrificed",
+      "max_triggers_per_turn": 1,
+      "condition": {
+        "is_triggered": false
+      },
+      "tags": [
+        "sacrifice",
+        "fire"
+      ],
+      "description": "First active minion sacrifice each turn applies 1 Burn to all enemies.",
+      "effect": {
+        "type": "apply_status",
+        "target": "all_enemies",
+        "status": "burn",
+        "value": 1
+      }
+    },
+    {
+      "id": "hyb_martyr_ossuary",
+      "pillars": [
+        "medic",
+        "bone_caller"
+      ],
+      "hybrid_title": "Soul Shepherd",
+      "name": "Martyr's Ossuary",
+      "trigger": "on_summon",
+      "max_triggers_per_turn": 1,
+      "condition": {
+        "is_triggered": false
+      },
+      "tags": [
+        "summon",
+        "heal"
+      ],
+      "description": "First active summon each turn heals the lowest-HP ally for 2 HP.",
+      "effect": {
+        "type": "heal",
+        "target": "lowest_hp_ally",
+        "value": 2
+      }
+    }
+  ],
+  "hybrid_fallback_rules": [
+    {
+      "id": "hyb_fallback_default",
+      "match_any": true,
+      "name": "Dual-Discipline Flow",
+      "tags": [
+        "block"
+      ],
+      "description": "Hybrid fallback for pillar pairs without a bespoke perk: Start every combat with +2 Block and +1 Max HP.",
+      "stat_bonuses": {
+        "start_block_bonus": 2,
+        "max_hp": 1
+      }
+    }
+  ],
+  "presets": [
+    {
+      "id": "man_at_arms",
+      "name": "Man-at-Arms",
+      "title": "Dented Frontliner",
+      "flavor": "Paid by the bruise. Prefers doors that open outward.",
+      "pillar_weights": {
+        "vanguard": 10
+      },
+      "selected_skills": [
+        "shield_bash",
+        "iron_wall",
+        "pommel_shove"
+      ],
+      "selected_passive_pillar": "vanguard"
+    },
+    {
+      "id": "scoundrel",
+      "name": "Scoundrel",
+      "title": "Alley Opportunist",
+      "flavor": "Never starts a fair fight; rarely loses an unfair one.",
+      "pillar_weights": {
+        "scoundrel": 10
+      },
+      "selected_skills": [
+        "venom_shiv",
+        "backstab",
+        "smoke_bomb"
+      ],
+      "selected_passive_pillar": "scoundrel"
+    },
+    {
+      "id": "flash_elementalist",
+      "name": "Flash Elementalist",
+      "title": "Pyro Showrunner",
+      "flavor": "Technically licensed in 0 jurisdictions. Ratings spike whenever things ignite.",
+      "pillar_weights": {
+        "elementalist": 10
+      },
+      "selected_skills": [
+        "firebolt",
+        "arcane_detonation",
+        "cinder_whip"
+      ],
+      "selected_passive_pillar": "elementalist"
+    },
+    {
+      "id": "penance_medic",
+      "name": "Penance Medic",
+      "title": "Field Triage Zealot",
+      "flavor": "Patches holes with holy light and passive-aggressive lectures.",
+      "pillar_weights": {
+        "medic": 10
+      },
+      "selected_skills": [
+        "radiant_mend",
+        "smite",
+        "martyr_vow"
+      ],
+      "selected_passive_pillar": "medic"
+    },
+    {
+      "id": "bone_caller",
+      "name": "Bone Caller",
+      "title": "Unpaid Intern Manager",
+      "flavor": "Recruits skeleton pets straight from the dungeon floor. Zero benefits.",
+      "pillar_weights": {
+        "bone_caller": 10
+      },
+      "selected_skills": [
+        "raise_skeleton",
+        "command_skeleton",
+        "bone_shatter"
+      ],
+      "selected_passive_pillar": "bone_caller"
+    }
+  ],
+  "benchmark_hybrids": [
+    {
+      "id": "bench_crucible_brawler",
+      "pillar_weights": {
+        "vanguard": 5,
+        "elementalist": 5
+      },
+      "selected_skills": [
+        "shield_bash",
+        "iron_wall",
+        "firebolt"
+      ],
+      "selected_passive_pillar": "vanguard"
+    },
+    {
+      "id": "bench_plague_shepherd",
+      "pillar_weights": {
+        "scoundrel": 5,
+        "bone_caller": 5
+      },
+      "selected_skills": [
+        "venom_shiv",
+        "raise_skeleton",
+        "bone_shatter"
+      ],
+      "selected_passive_pillar": "bone_caller"
+    },
+    {
+      "id": "bench_templar_bulwark",
+      "pillar_weights": {
+        "vanguard": 5,
+        "medic": 5
+      },
+      "selected_skills": [
+        "shield_bash",
+        "radiant_mend",
+        "smite"
+      ],
+      "selected_passive_pillar": "medic"
+    },
+    {
+      "id": "bench_scout_pyro_6_4",
+      "pillar_weights": {
+        "scoundrel": 6,
+        "elementalist": 4
+      },
+      "selected_skills": [
+        "venom_shiv",
+        "backstab",
+        "firebolt"
+      ],
+      "selected_passive_pillar": "scoundrel"
+    },
+    {
+      "id": "bench_wildcard_freelancer",
+      "pillar_weights": {
+        "vanguard": 2,
+        "scoundrel": 2,
+        "elementalist": 2,
+        "medic": 2,
+        "bone_caller": 2
+      },
+      "selected_skills": [
+        "shield_bash",
+        "firebolt",
+        "radiant_mend"
+      ],
+      "selected_passive_pillar": ""
+    }
+  ]
+}

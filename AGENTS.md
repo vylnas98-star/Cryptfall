@@ -33,27 +33,31 @@ Cryptfall/
 │   │   └── game_state.gd              # Autoload `GameState`: run/combat state + decoupled event signals
 │   ├── core/
 │   │   ├── grid_utils.gd              # 2:1 iso math, BFS pathfinding, range queries, Fog of War
-│   │   ├── skill_interpreter.gd       # 11 declarative modification ops for skill variants & evolutions
-│   │   ├── evolution_system.gd        # Tag habit tracking, 3-choice Level-Up drafts, XP, System AI
-│   │   ├── effect_resolver.gd         # 9 atomic effect primitives, resistance/pierce, passives, relics
-│   │   └── combat_manager.gd          # Free exploration -> 4-phase grid combat loop & input controller
+│   │   ├── condition_evaluator.gd     # Pure declarative DSL evaluator (tags, statuses, party preds)
+│   │   ├── crawler_builder.gd         # 10-Point Pillar Affinity Slider builder & hero instantiator
+│   │   ├── skill_interpreter.gd       # 13 declarative modification ops + virtual_selectors
+│   │   ├── evolution_system.gd        # Normalized 1/sqrt(N) tag affinity, 1-of-5 drafts, System AI
+│   │   ├── effect_resolver.gd         # 9 atomic effects, multi-passives, depth/rate limits, relics
+│   │   └── combat_manager.gd          # Free exploration -> 4-phase grid combat loop & save v2
 │   ├── world/
-│   │   └── iso_dungeon_view.gd        # 2:1 isometric renderer, depth-sorted 3D walls, Camera2D, floaters
+│   │   └── iso_dungeon_view.gd        # 2:1 iso renderer, secondary cloak tint, Camera2D, floaters
 │   └── ui/
-│       └── main_hud.gd                # Dark-fantasy Broadcast HUD, skill/variant bar, toasts & modals
+│       └── main_hud.gd                # Broadcast HUD, tag pills, adaptive hotbar, 10-pt builder
 ├── tests/
 │   └── test_godot_engine.gd           # Headless Godot 4 automated end-to-end verification suite
 ├── data/                              # SINGLE SOURCE OF TRUTH (read by both Godot 4 and sim.js)
-│   ├── classes.json                   # 5 base crawler classes, 1–3 squad rules, XP thresholds, passives
-│   ├── skills.json                    # 20 skills with tags[], damage_type, ranges, effects[], variants
-│   ├── evolutions.json                # Tag & milestone-gated ability evolutions + rarity/achievement weights
-│   ├── enemies.json                   # Enemy & Boss archetypes, XP rewards, resistances[], intent_pattern[]
-│   ├── relics.json                    # 10 passive relics with trigger hooks, conditions, effects/modifiers
-│   ├── floors.json                    # Isometric ASCII tile map, encounter zones, Sponsor Boxes, Campfire, props
-│   ├── sprites.json                   # Sprite manifest (optional PNG `image` overrides + procedural 2.5D fallbacks)
-│   ├── achievements.json              # Broadcast System AI achievements (`NEW ACHIEVEMENT!`), XP & Viewer awards
-│   └── encounters.json                # Encounter recovery ratios and room metadata
-├── sim.js                             # Headless Node.js balance simulator (`node sim.js 1000`)
+│   ├── tags.json                      # 4-axis tag registry (21 active + 9 reserved), affinity math
+│   ├── statuses.json                  # Declarative status defs (DoT tick/decay/damage_type/mods)
+│   ├── pillars.json                   # 10-pt Pillar Affinity Slider, capstones, hybrids & presets
+│   ├── classes.json                   # Legacy web-prototype fallback class definitions
+│   ├── skills.json                    # 37 skills (tier 1–3, tags[], draft_requires, variants)
+│   ├── evolutions.json                # Tag & outcome evolutions (no allowed_base), draft_slots[]
+│   ├── enemies.json                   # Enemy & Boss archetypes, XP, resistances[], intent tags[]
+│   ├── relics.json                    # 10 passive relics with trigger hooks, tags[], effects/mods
+│   ├── floors.json                    # Isometric ASCII tile map, encounter zones, props, campfires
+│   ├── sprites.json                   # Sprite manifest (optional PNG overrides + 2.5D fallbacks)
+│   └── achievements.json              # Broadcast System AI achievements & milestone_condition
+├── sim.js                             # Full-parity Node.js sim & 4-tier QA (`node sim.js 1000`)
 └── (legacy web prototype files: index.html, style.css, engine.js, iso-renderer.js)
 ```
 

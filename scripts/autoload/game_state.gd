@@ -19,34 +19,6 @@ signal log_toggle_requested
 
 const BASE_PARTY_AP: int = 4
 
-const STATUS_DEFINITIONS: Dictionary = {
-	"poison": {
-		"label": "Poison",
-		"color": "#52b788",
-		"description": "Start of turn: deals damage equal to stacks (bypasses Block), then reduces by 1."
-	},
-	"burn": {
-		"label": "Burn",
-		"color": "#e57642",
-		"description": "Start of turn: deals damage equal to stacks (absorbed by Block), then reduces by 1."
-	},
-	"vulnerable": {
-		"label": "Vulnerable",
-		"color": "#e05a47",
-		"description": "Takes 1.5x damage from attacks. Decrements by 1 at end of round."
-	},
-	"bless": {
-		"label": "Bless",
-		"color": "#f0c965",
-		"description": "Deals +3 damage with attacks. Decrements by 1 at end of round."
-	},
-	"taunt": {
-		"label": "Taunt",
-		"color": "#6bb5e8",
-		"description": "Forces single-target enemy attacks to target this hero. Decrements by 1 at end of round."
-	}
-}
-
 const TARGET_LABELS: Dictionary = {
 	"self": "Self",
 	"single_enemy": "Enemy",
@@ -100,6 +72,7 @@ var phase: String = "UPKEEP"
 var ap: int = BASE_PARTY_AP
 var base_ap: int = BASE_PARTY_AP
 var selected_party_ids: Array = []
+var selected_party_builds: Array = []
 
 var heroes: Array = []
 var minions: Array = []
@@ -111,12 +84,14 @@ var outcome: String = "" # "" | "victory" | "defeat"
 var combat_run_id: int = 0
 var combat_start_hp: Dictionary = {} # hero_uid -> hp at combat entry
 
-# Transient resolution context
+# Transient resolution context & trigger rate limits (not serialized into saves)
 var last_effect_target: Dictionary = {}
 var last_overheal: int = 0
 var last_trigger_killer: Dictionary = {}
 var active_passive_locks: Dictionary = {}
 var active_relic_locks: Dictionary = {}
+var turn_trigger_counts: Dictionary = {}
+var combat_trigger_counts: Dictionary = {}
 var suppress_death_triggers: bool = false
 var hovered_tile: Vector2i = Vector2i(-1, -1)
 var log_history: Array = []
@@ -185,6 +160,23 @@ func get_minion_by_uid(uid: String) -> Dictionary:
 		if m["uid"] == uid:
 			return m
 	return {}
+
+
+func clear_trigger_counts(clear_combat: bool = false) -> void:
+	turn_trigger_counts.clear()
+	if clear_combat:
+		combat_trigger_counts.clear()
+
+
+func get_hero_passives(hero: Dictionary) -> Array:
+	if hero.is_empty():
+		return []
+	if hero.has("passives") and hero["passives"] is Array and not hero["passives"].is_empty():
+		return hero["passives"]
+	var legacy: Dictionary = hero.get("passive", {})
+	if not legacy.is_empty():
+		return [legacy]
+	return []
 
 
 func is_same_faction(team_a: String, team_b: String) -> bool:

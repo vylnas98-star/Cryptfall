@@ -3,154 +3,228 @@
     {
       "id": "ach_first_combat",
       "trigger": "on_combat_engaged",
-      "tags": ["control"],
+      "tags": [
+        "control"
+      ],
       "title": "NEW ACHIEVEMENT! Smile for the Camera",
       "description": "You wandered straight into an active kill-box on Floor 1. Viewer ratings just ticked up!",
-      "xp_bonus": 10,
+      "xp_bonus": 5,
       "viewers_bonus": 180
     },
     {
       "id": "ach_first_blood",
       "trigger": "on_first_kill",
-      "tags": ["melee", "ranged", "burst"],
+      "tags": [
+        "melee",
+        "ranged",
+        "burst"
+      ],
       "title": "NEW ACHIEVEMENT! Workplace Hazard",
       "description": "You dropped your first Floor 1 denizen. HR has been notified and does not care.",
-      "xp_bonus": 10,
+      "xp_bonus": 5,
       "viewers_bonus": 220
     },
     {
       "id": "ach_pyromania",
       "trigger": "on_detonate",
-      "tags": ["fire", "aoe", "status"],
+      "tags": [
+        "fire",
+        "aoe",
+        "status"
+      ],
       "title": "NEW ACHIEVEMENT! Fire Code Violation",
       "description": "Detonating Burn indoors voids the catacombs' fire insurance. Rarer Fire evolutions are now unlocked!",
-      "xp_bonus": 15,
+      "xp_bonus": 8,
       "viewers_bonus": 340
     },
     {
       "id": "ach_unpaid_labor",
       "trigger": "on_summon",
-      "tags": ["summon", "necrotic"],
+      "tags": [
+        "summon",
+        "necrotic"
+      ],
       "title": "NEW ACHIEVEMENT! Unpaid Interns",
       "description": "Summoned a Skeleton straight off the dungeon tile. Zero payroll, maximum enthusiasm.",
-      "xp_bonus": 10,
+      "xp_bonus": 5,
       "viewers_bonus": 160
     },
     {
       "id": "ach_sponsor_box",
       "trigger": "on_sponsor_box",
-      "tags": ["control"],
+      "tags": [
+        "control"
+      ],
       "title": "NEW ACHIEVEMENT! Sponsored Content",
       "description": "You cracked open a Sponsor Box. Please nod approvingly toward the nearest ceiling lens.",
-      "xp_bonus": 10,
+      "xp_bonus": 5,
       "viewers_bonus": 260
     },
     {
       "id": "ach_ability_evolved",
       "trigger": "on_ability_evolved",
-      "tags": ["burst"],
+      "tags": [
+        "burst"
+      ],
       "title": "NEW ACHIEVEMENT! Organic Synergy",
       "description": "Your combat habits forged a new ability evolution! Producers love an unscripted build.",
-      "xp_bonus": 15,
+      "xp_bonus": 8,
       "viewers_bonus": 420
     },
     {
       "id": "ach_resist_breaker",
       "trigger": "on_kill_resistant",
-      "tags": ["fire", "necrotic", "burst"],
+      "tags": [
+        "fire",
+        "necrotic",
+        "burst"
+      ],
       "title": "NEW ACHIEVEMENT! Brute-Force Thermodynamics",
       "description": "Killed a resistant enemy using its own resisted damage type! Piercing evolutions just entered your draft pool.",
-      "xp_bonus": 20,
+      "xp_bonus": 10,
       "viewers_bonus": 550
     },
     {
       "id": "ach_iron_bastion",
       "trigger": "on_block_milestone",
-      "tags": ["block", "control"],
+      "tags": [
+        "block",
+        "control"
+      ],
       "title": "NEW ACHIEVEMENT! Human Sandbag",
       "description": "Absorbed 35+ damage with Block. Rare defensive evolutions are now unlocked!",
-      "xp_bonus": 15,
-      "viewers_bonus": 320
+      "xp_bonus": 8,
+      "viewers_bonus": 320,
+      "milestone_condition": {
+        "milestone": "damage_blocked",
+        "threshold": 35
+      }
     },
     {
       "id": "ach_overheal_shield",
       "trigger": "on_overheal_milestone",
-      "tags": ["heal", "radiant", "block"],
+      "tags": [
+        "heal",
+        "radiant",
+        "block"
+      ],
       "title": "NEW ACHIEVEMENT! Aggressive Wellness",
       "description": "Converted 15+ overheal into shields. Rare support evolutions are now unlocked!",
-      "xp_bonus": 15,
-      "viewers_bonus": 320
+      "xp_bonus": 8,
+      "viewers_bonus": 320,
+      "milestone_condition": {
+        "milestone": "overheal_converted",
+        "threshold": 15
+      }
     },
     {
       "id": "ach_skeleton_crew",
       "trigger": "on_summon_kills_milestone",
-      "tags": ["summon", "necrotic"],
+      "tags": [
+        "summon",
+        "necrotic"
+      ],
       "title": "NEW ACHIEVEMENT! Skeleton Crew",
       "description": "Your summoned pets scored 3+ kills. Rare necromantic evolutions are now unlocked!",
-      "xp_bonus": 15,
-      "viewers_bonus": 350
+      "xp_bonus": 8,
+      "viewers_bonus": 350,
+      "milestone_condition": {
+        "milestone": "summon_kills",
+        "threshold": 3
+      }
     },
     {
       "id": "ach_executioner",
       "trigger": "on_kills_milestone",
-      "tags": ["melee", "burst"],
+      "tags": [
+        "melee",
+        "burst"
+      ],
       "title": "NEW ACHIEVEMENT! Highlight Reel",
       "description": "A single crawler racked up 4+ kills. Rare execution evolutions are now unlocked!",
-      "xp_bonus": 15,
-      "viewers_bonus": 360
+      "xp_bonus": 8,
+      "viewers_bonus": 360,
+      "milestone_condition": {
+        "milestone": "kills",
+        "threshold": 4
+      }
     },
     {
       "id": "ach_scraping_by",
       "trigger": "on_survive_low_hp",
-      "tags": ["heal", "melee", "burst", "block"],
+      "tags": [
+        "heal",
+        "melee",
+        "burst",
+        "block"
+      ],
       "title": "NEW ACHIEVEMENT! Running on Fumes",
       "description": "Survived an encounter with a crawler at <=25% HP! Unlocked Field First Aid and Blood-Frenzy Berserking evolutions.",
-      "xp_bonus": 20,
+      "xp_bonus": 10,
       "viewers_bonus": 480
     },
     {
       "id": "ach_untouchable",
       "trigger": "on_flawless_victory",
-      "tags": ["block", "control", "ranged"],
+      "tags": [
+        "block",
+        "control",
+        "ranged"
+      ],
       "title": "NEW ACHIEVEMENT! Not a Scratch",
       "description": "Cleared an encounter without losing a single net HP! Unlocked Broadcast Perfection (Tempo Surge).",
-      "xp_bonus": 20,
+      "xp_bonus": 10,
       "viewers_bonus": 520
     },
     {
       "id": "ach_blitz_clear",
       "trigger": "on_fast_clear",
-      "tags": ["burst", "melee", "ranged"],
+      "tags": [
+        "burst",
+        "melee",
+        "ranged"
+      ],
       "title": "NEW ACHIEVEMENT! Speedrun Strats",
       "description": "Cleared a combat room in 3 turns or fewer! Unlocked Relentless Blitz evolutions.",
-      "xp_bonus": 15,
+      "xp_bonus": 8,
       "viewers_bonus": 420
     },
     {
       "id": "ach_overwhelming_swarm",
       "trigger": "on_swarm_victory",
-      "tags": ["summon", "necrotic", "control"],
+      "tags": [
+        "summon",
+        "necrotic",
+        "control"
+      ],
       "title": "NEW ACHIEVEMENT! Bone Union Strike",
       "description": "Finished an encounter with 3+ active Skeleton pets! Unlocked Graveyard Shift swarm evolutions.",
-      "xp_bonus": 15,
+      "xp_bonus": 8,
       "viewers_bonus": 390
     },
     {
       "id": "ach_status_melt",
       "trigger": "on_dot_kill",
-      "tags": ["poison", "fire", "status"],
+      "tags": [
+        "poison",
+        "fire",
+        "status"
+      ],
       "title": "NEW ACHIEVEMENT! Slow Cooker",
       "description": "Eliminated a foe with Poison or Burn damage over time! Unlocked Alchemical Collapse evolutions.",
-      "xp_bonus": 15,
+      "xp_bonus": 8,
       "viewers_bonus": 380
     },
     {
       "id": "ach_boss_slayer",
       "trigger": "on_boss_defeated",
-      "tags": ["burst", "control"],
+      "tags": [
+        "burst",
+        "control"
+      ],
       "title": "NEW ACHIEVEMENT! Floor Headliner",
       "description": "You flattened the Floor Boss on live broadcast. The stairwell down is officially yours!",
-      "xp_bonus": 30,
+      "xp_bonus": 20,
       "viewers_bonus": 1200
     }
   ]

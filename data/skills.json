@@ -3,7 +3,6 @@
     {
       "id": "shield_bash",
       "name": "Shield Bash",
-      "class_id": "man_at_arms",
       "ap_cost": 1,
       "cooldown": 0,
       "target": "single_enemy",
@@ -17,7 +16,8 @@
       "tags": [
         "melee",
         "block",
-        "control"
+        "control",
+        "physical"
       ],
       "description": "Melee (Rng 1): Deal 6 physical dmg, gain 5 Block, and apply 1 Vulnerable.",
       "effects": [
@@ -63,14 +63,23 @@
               "distance": 1,
               "collision_damage": 4
             }
+          },
+          {
+            "op": "add_tag",
+            "tag": "displacement"
           }
+        ],
+        "rarity": "Rare",
+        "relevant_achievements": [
+          "ach_iron_bastion"
         ]
-      }
+      },
+      "tier": 1,
+      "pillar_affinity": "vanguard"
     },
     {
       "id": "iron_wall",
       "name": "Iron Wall",
-      "class_id": "man_at_arms",
       "ap_cost": 1,
       "cooldown": 2,
       "target": "self",
@@ -126,13 +135,18 @@
               "value": 1
             }
           }
+        ],
+        "rarity": "Rare",
+        "relevant_achievements": [
+          "ach_iron_bastion"
         ]
-      }
+      },
+      "tier": 1,
+      "pillar_affinity": "vanguard"
     },
     {
       "id": "seismic_slam",
       "name": "Seismic Slam",
-      "class_id": "siegebreaker",
       "ap_cost": 2,
       "cooldown": 2,
       "target": "tile_aoe",
@@ -146,7 +160,8 @@
       "tags": [
         "melee",
         "aoe",
-        "control"
+        "control",
+        "physical"
       ],
       "description": "Blast (Rng 2, 3x3): Deal 13 physical dmg and apply 2 Vulnerable to enemies in area.",
       "effects": [
@@ -160,12 +175,13 @@
           "status": "vulnerable",
           "value": 2
         }
-      ]
+      ],
+      "tier": 2,
+      "pillar_affinity": "vanguard"
     },
     {
       "id": "phalanx_oath",
       "name": "Phalanx Oath",
-      "class_id": "ironclad_warden",
       "ap_cost": 1,
       "cooldown": 2,
       "target": "all_heroes",
@@ -193,12 +209,13 @@
           "status": "taunt",
           "value": 1
         }
-      ]
+      ],
+      "tier": 2,
+      "pillar_affinity": "vanguard"
     },
     {
       "id": "venom_shiv",
       "name": "Venom Shiv",
-      "class_id": "scoundrel",
       "ap_cost": 1,
       "cooldown": 0,
       "target": "single_enemy",
@@ -252,13 +269,18 @@
               "value": 1
             }
           }
+        ],
+        "rarity": "Rare",
+        "relevant_achievements": [
+          "ach_executioner"
         ]
-      }
+      },
+      "tier": 1,
+      "pillar_affinity": "scoundrel"
     },
     {
       "id": "backstab",
       "name": "Backstab",
-      "class_id": "scoundrel",
       "ap_cost": 1,
       "cooldown": 2,
       "target": "single_enemy",
@@ -271,7 +293,8 @@
       "damage_type": "physical",
       "tags": [
         "melee",
-        "burst"
+        "burst",
+        "physical"
       ],
       "description": "Melee (Rng 1): Deal 9 physical dmg (2x if Vulnerable or Poisoned, 2t CD).",
       "effects": [
@@ -303,14 +326,23 @@
             "op": "modify_damage",
             "bonus_multiplier": 1.5,
             "bypass_block": true
+          },
+          {
+            "op": "add_tag",
+            "tag": "pierce"
           }
+        ],
+        "rarity": "Rare",
+        "relevant_achievements": [
+          "ach_executioner"
         ]
-      }
+      },
+      "tier": 1,
+      "pillar_affinity": "scoundrel"
     },
     {
       "id": "plague_flask",
       "name": "Plague Flask",
-      "class_id": "gutter_alchemist",
       "ap_cost": 1,
       "cooldown": 2,
       "target": "tile_aoe",
@@ -339,12 +371,13 @@
           "status": "poison",
           "value": 4
         }
-      ]
+      ],
+      "tier": 2,
+      "pillar_affinity": "scoundrel"
     },
     {
       "id": "hamstring_lunge",
       "name": "Hamstring Lunge",
-      "class_id": "cutthroat_duelist",
       "ap_cost": 1,
       "cooldown": 2,
       "target": "single_enemy",
@@ -359,7 +392,9 @@
         "melee",
         "burst",
         "control",
-        "block"
+        "block",
+        "physical",
+        "movement"
       ],
       "description": "Reach (Rng 2): Deal 9 physical dmg, apply 1 Vulnerable, and gain 4 Block (2t CD).",
       "effects": [
@@ -378,12 +413,13 @@
           "target": "self",
           "value": 4
         }
-      ]
+      ],
+      "tier": 2,
+      "pillar_affinity": "scoundrel"
     },
     {
       "id": "firebolt",
       "name": "Firebolt",
-      "class_id": "flash_elementalist",
       "ap_cost": 1,
       "cooldown": 0,
       "target": "single_enemy",
@@ -429,7 +465,7 @@
           {
             "op": "modify_damage",
             "delta": 3,
-            "pierce_resist": 1.0,
+            "pierce_resist": 1,
             "bypass_block": true
           },
           {
@@ -439,14 +475,23 @@
           {
             "op": "add_tag",
             "tag": "burst"
+          },
+          {
+            "op": "add_tag",
+            "tag": "pierce"
           }
+        ],
+        "rarity": "Epic",
+        "relevant_achievements": [
+          "ach_resist_breaker"
         ]
-      }
+      },
+      "tier": 1,
+      "pillar_affinity": "elementalist"
     },
     {
       "id": "arcane_detonation",
       "name": "Arcane Detonation",
-      "class_id": "flash_elementalist",
       "ap_cost": 2,
       "cooldown": 2,
       "target": "all_enemies",
@@ -463,7 +508,7 @@
         "aoe",
         "burst"
       ],
-      "description": "Room AoE (2 AP): Deal 6 fire dmg to all enemies and detonate Burn for 4 dmg per stack (2t CD).",
+      "description": "Room AoE (2 AP): Deal 7 fire dmg to all enemies and detonate Burn for 4 dmg per stack (2t CD).",
       "effects": [
         {
           "type": "damage",
@@ -483,7 +528,7 @@
           "milestone": "burn_detonated",
           "threshold": 12
         },
-        "tradeoff_summary": "Reduces detonation multiplier from 5 to 3 dmg/stack, but costs 1 AP instead of 2 AP.",
+        "tradeoff_summary": "Reduces detonation multiplier from 4 to 3 dmg/stack, but costs 1 AP instead of 2 AP.",
         "modifications": [
           {
             "op": "modify_ap_cost",
@@ -494,13 +539,21 @@
             "status": "burn",
             "damage_per_stack": 3
           }
+        ],
+        "rarity": "Rare",
+        "relevant_achievements": [
+          "ach_pyromania"
         ]
+      },
+      "tier": 1,
+      "pillar_affinity": "elementalist",
+      "draft_requires": {
+        "party_applies_status": "burn"
       }
     },
     {
       "id": "napalm_burst",
       "name": "Napalm Burst",
-      "class_id": "cinder_pyromaniac",
       "ap_cost": 2,
       "cooldown": 2,
       "target": "tile_aoe",
@@ -529,12 +582,13 @@
           "status": "burn",
           "value": 5
         }
-      ]
+      ],
+      "tier": 2,
+      "pillar_affinity": "elementalist"
     },
     {
       "id": "chain_scorch",
       "name": "Chain Scorch",
-      "class_id": "arc_conduit",
       "ap_cost": 1,
       "cooldown": 2,
       "target": "single_enemy",
@@ -568,12 +622,13 @@
           "status": "vulnerable",
           "value": 1
         }
-      ]
+      ],
+      "tier": 2,
+      "pillar_affinity": "elementalist"
     },
     {
       "id": "radiant_mend",
       "name": "Radiant Mend",
-      "class_id": "penance_medic",
       "ap_cost": 1,
       "cooldown": 1,
       "target": "single_ally",
@@ -587,7 +642,8 @@
       "tags": [
         "heal",
         "radiant",
-        "status"
+        "status",
+        "overheal_synergy"
       ],
       "description": "Ally (Rng 4): Heal an ally for 6 HP and grant 1 Bless (1t CD).",
       "effects": [
@@ -630,13 +686,18 @@
             "op": "add_tag",
             "tag": "block"
           }
+        ],
+        "rarity": "Rare",
+        "relevant_achievements": [
+          "ach_overheal_shield"
         ]
-      }
+      },
+      "tier": 1,
+      "pillar_affinity": "medic"
     },
     {
       "id": "smite",
       "name": "Smite",
-      "class_id": "penance_medic",
       "ap_cost": 1,
       "cooldown": 0,
       "target": "single_enemy",
@@ -695,13 +756,18 @@
             "op": "add_tag",
             "tag": "fire"
           }
+        ],
+        "rarity": "Rare",
+        "relevant_achievements": [
+          "ach_executioner"
         ]
-      }
+      },
+      "tier": 1,
+      "pillar_affinity": "medic"
     },
     {
       "id": "sanctuary_pulse",
       "name": "Sanctuary Pulse",
-      "class_id": "hospice_zealot",
       "ap_cost": 2,
       "cooldown": 2,
       "target": "all_heroes",
@@ -716,7 +782,8 @@
         "heal",
         "radiant",
         "aoe",
-        "status"
+        "status",
+        "overheal_synergy"
       ],
       "description": "Squad: Heal all heroes for 7 HP and grant 2 Bless (triggers overheal shields).",
       "effects": [
@@ -729,12 +796,13 @@
           "status": "bless",
           "value": 2
         }
-      ]
+      ],
+      "tier": 2,
+      "pillar_affinity": "medic"
     },
     {
       "id": "judgment_flare",
       "name": "Judgment Flare",
-      "class_id": "inquisitor_bellringer",
       "ap_cost": 1,
       "cooldown": 2,
       "target": "single_enemy",
@@ -768,12 +836,13 @@
           "status": "burn",
           "value": 2
         }
-      ]
+      ],
+      "tier": 2,
+      "pillar_affinity": "medic"
     },
     {
       "id": "raise_skeleton",
       "name": "Raise Skeleton",
-      "class_id": "bone_caller",
       "ap_cost": 1,
       "cooldown": 0,
       "target": "empty_tile",
@@ -821,13 +890,19 @@
             "op": "add_tag",
             "tag": "ranged"
           }
+        ],
+        "rarity": "Rare",
+        "relevant_achievements": [
+          "ach_skeleton_crew",
+          "ach_unpaid_labor"
         ]
-      }
+      },
+      "tier": 1,
+      "pillar_affinity": "bone_caller"
     },
     {
       "id": "bone_shatter",
       "name": "Bone Shatter",
-      "class_id": "bone_caller",
       "ap_cost": 2,
       "cooldown": 1,
       "target": "single_minion",
@@ -842,7 +917,8 @@
       "tags": [
         "necrotic",
         "aoe",
-        "burst"
+        "burst",
+        "sacrifice"
       ],
       "description": "Explode Skeleton (Rng 6, 5x5 Blast, 2 AP): Detonate a specific Skeleton pet for 13 necrotic dmg to enemies around it.",
       "effects": [
@@ -887,13 +963,22 @@
               "value": 2
             }
           }
+        ],
+        "rarity": "Rare",
+        "relevant_achievements": [
+          "ach_skeleton_crew",
+          "ach_unpaid_labor"
         ]
+      },
+      "tier": 1,
+      "pillar_affinity": "bone_caller",
+      "draft_requires": {
+        "party_has_tag": "summon"
       }
     },
     {
       "id": "skeletal_legion",
       "name": "Skeletal Legion",
-      "class_id": "ossified_marshal",
       "ap_cost": 1,
       "cooldown": 2,
       "target": "all_heroes",
@@ -908,7 +993,8 @@
         "summon",
         "necrotic",
         "block",
-        "aoe"
+        "aoe",
+        "pet_synergy"
       ],
       "description": "Squad (1 AP): Summon 2 Skeleton pets (4 ATK, cap 5) and grant all heroes 6 Block.",
       "effects": [
@@ -934,12 +1020,13 @@
           "type": "block",
           "value": 6
         }
-      ]
+      ],
+      "tier": 2,
+      "pillar_affinity": "bone_caller"
     },
     {
       "id": "corpse_rupture",
       "name": "Corpse Rupture",
-      "class_id": "marrow_bomber",
       "ap_cost": 2,
       "cooldown": 1,
       "target": "tile_aoe",
@@ -955,7 +1042,8 @@
         "necrotic",
         "poison",
         "aoe",
-        "burst"
+        "burst",
+        "sacrifice"
       ],
       "description": "Blast (Rng 4, 3x3, 2 AP): Sacrifice 1 Skeleton for 12 necrotic dmg + 4 Poison in area.",
       "effects": [
@@ -973,12 +1061,16 @@
           "status": "poison",
           "value": 4
         }
-      ]
+      ],
+      "tier": 2,
+      "pillar_affinity": "bone_caller",
+      "draft_requires": {
+        "party_has_tag": "summon"
+      }
     },
     {
       "id": "pommel_shove",
       "name": "Pommel Shove",
-      "class_id": "man_at_arms",
       "ap_cost": 1,
       "cooldown": 2,
       "target": "single_enemy",
@@ -992,7 +1084,9 @@
       "tags": [
         "melee",
         "control",
-        "block"
+        "block",
+        "physical",
+        "displacement"
       ],
       "description": "Melee (Rng 1): Deal 7 physical dmg, Push 1 tile (3 wall slam dmg), and gain 6 Block (2t CD).",
       "effects": [
@@ -1012,12 +1106,13 @@
           "target": "self",
           "value": 6
         }
-      ]
+      ],
+      "tier": 1,
+      "pillar_affinity": "vanguard"
     },
     {
       "id": "bulwark_charge",
       "name": "Bulwark Charge",
-      "class_id": "shock_vanguard",
       "ap_cost": 1,
       "cooldown": 3,
       "target": "single_enemy",
@@ -1031,7 +1126,9 @@
       "tags": [
         "melee",
         "burst",
-        "block"
+        "block",
+        "physical",
+        "movement"
       ],
       "description": "Lunge (Rng 2): Deal 9 physical dmg (1.5x if Vulnerable) and gain 7 Block (3t CD).",
       "effects": [
@@ -1049,12 +1146,13 @@
           "target": "self",
           "value": 7
         }
-      ]
+      ],
+      "tier": 2,
+      "pillar_affinity": "vanguard"
     },
     {
       "id": "smoke_bomb",
       "name": "Smoke Bomb",
-      "class_id": "scoundrel",
       "ap_cost": 1,
       "cooldown": 3,
       "target": "tile_aoe",
@@ -1088,12 +1186,13 @@
           "status": "vulnerable",
           "value": 1
         }
-      ]
+      ],
+      "tier": 1,
+      "pillar_affinity": "scoundrel"
     },
     {
       "id": "toxic_catalyst",
       "name": "Toxic Catalyst",
-      "class_id": "venom_savant",
       "ap_cost": 1,
       "cooldown": 3,
       "target": "single_enemy",
@@ -1122,12 +1221,16 @@
           "status": "poison",
           "damage_per_stack": 2
         }
-      ]
+      ],
+      "tier": 2,
+      "pillar_affinity": "scoundrel",
+      "draft_requires": {
+        "party_applies_status": "poison"
+      }
     },
     {
       "id": "cinder_whip",
       "name": "Cinder Whip",
-      "class_id": "flash_elementalist",
       "ap_cost": 1,
       "cooldown": 2,
       "target": "single_enemy",
@@ -1142,7 +1245,8 @@
         "ranged",
         "fire",
         "control",
-        "status"
+        "status",
+        "displacement"
       ],
       "description": "Ranged (Rng 3): Deal 7 fire dmg, Pull 1 tile (3 slam dmg), and apply 2 Burn (2t CD).",
       "effects": [
@@ -1162,12 +1266,13 @@
           "status": "burn",
           "value": 2
         }
-      ]
+      ],
+      "tier": 1,
+      "pillar_affinity": "elementalist"
     },
     {
       "id": "solar_flare",
       "name": "Solar Flare",
-      "class_id": "helios_broadcast",
       "ap_cost": 1,
       "cooldown": 3,
       "target": "tile_aoe",
@@ -1201,12 +1306,13 @@
           "status": "vulnerable",
           "value": 1
         }
-      ]
+      ],
+      "tier": 2,
+      "pillar_affinity": "elementalist"
     },
     {
       "id": "martyr_vow",
       "name": "Martyr's Vow",
-      "class_id": "penance_medic",
       "ap_cost": 1,
       "cooldown": 3,
       "target": "single_ally",
@@ -1221,7 +1327,8 @@
         "heal",
         "block",
         "radiant",
-        "control"
+        "control",
+        "overheal_synergy"
       ],
       "description": "Ally (Rng 4): Heal 3 HP, grant 7 Block and 1 Bless to an ally (3t CD).",
       "effects": [
@@ -1238,12 +1345,13 @@
           "status": "bless",
           "value": 1
         }
-      ]
+      ],
+      "tier": 1,
+      "pillar_affinity": "medic"
     },
     {
       "id": "consecrate_ground",
       "name": "Consecrate Ground",
-      "class_id": "sanctified_auditor",
       "ap_cost": 1,
       "cooldown": 3,
       "target": "tile_aoe",
@@ -1277,12 +1385,13 @@
           "target": "self",
           "value": 3
         }
-      ]
+      ],
+      "tier": 2,
+      "pillar_affinity": "medic"
     },
     {
       "id": "grave_tether",
       "name": "Grave Tether",
-      "class_id": "bone_caller",
       "ap_cost": 1,
       "cooldown": 2,
       "target": "single_enemy",
@@ -1297,7 +1406,8 @@
         "ranged",
         "necrotic",
         "control",
-        "status"
+        "status",
+        "displacement"
       ],
       "description": "Ranged (Rng 4): Deal 6 necrotic dmg, apply 1 Vulnerable, and Pull 1 tile (3 slam dmg, 2t CD).",
       "effects": [
@@ -1317,12 +1427,13 @@
           "distance": 1,
           "collision_damage": 3
         }
-      ]
+      ],
+      "tier": 2,
+      "pillar_affinity": "bone_caller"
     },
     {
       "id": "ossuary_barrage",
       "name": "Ossuary Barrage",
-      "class_id": "bone_artillerist",
       "ap_cost": 1,
       "cooldown": 3,
       "target": "single_enemy",
@@ -1338,7 +1449,9 @@
         "ranged",
         "necrotic",
         "summon",
-        "burst"
+        "burst",
+        "pet_synergy",
+        "pierce"
       ],
       "description": "Volley (Rng 4, Needs 1 Minion): Deal 8 necrotic dmg (bypasses Block) + 1 Vulnerable without sacrificing minion (3t CD).",
       "effects": [
@@ -1353,12 +1466,16 @@
           "status": "vulnerable",
           "value": 1
         }
-      ]
+      ],
+      "tier": 2,
+      "pillar_affinity": "bone_caller",
+      "draft_requires": {
+        "party_has_tag": "summon"
+      }
     },
     {
       "id": "command_skeleton",
       "name": "Command Strike",
-      "class_id": "bone_caller",
       "ap_cost": 1,
       "cooldown": 0,
       "target": "minion_command",
@@ -1373,7 +1490,8 @@
       "tags": [
         "summon",
         "necrotic",
-        "control"
+        "control",
+        "pet_synergy"
       ],
       "description": "Order Minion (1 AP): Pick a specific Skeleton to advance and strike a target enemy for its ATK + 2 necrotic dmg.",
       "effects": [
@@ -1383,14 +1501,18 @@
           "bonus_move": 2,
           "damage_type": "necrotic"
         }
-      ]
+      ],
+      "tier": 1,
+      "pillar_affinity": "bone_caller",
+      "draft_requires": {
+        "party_has_tag": "summon"
+      }
     },
     {
       "id": "field_first_aid",
       "name": "Field First Aid",
-      "class_id": "any",
       "ap_cost": 1,
-      "cooldown": 2,
+      "cooldown": 3,
       "target": "single_ally",
       "range": 2,
       "min_range": 0,
@@ -1404,23 +1526,24 @@
         "block",
         "control"
       ],
-      "description": "Emergency Triage (Rng 2, 1 AP): Heal self or ally for 11 HP (16 HP if below 50% HP) and grant 6 Block (2t CD).",
+      "description": "Emergency Triage (Rng 2, 1 AP): Heal self or ally for 7 HP (11 HP if <=50% HP) and grant 4 Block (3t CD).",
       "effects": [
         {
           "type": "heal",
-          "value": 11,
-          "low_hp_bonus": 5
+          "value": 7,
+          "low_hp_bonus": 4
         },
         {
           "type": "block",
-          "value": 6
+          "value": 4
         }
-      ]
+      ],
+      "tier": 3,
+      "pillar_affinity": "any"
     },
     {
       "id": "reckless_berserk",
       "name": "Blood-Frenzy Strike",
-      "class_id": "any",
       "ap_cost": 1,
       "cooldown": 2,
       "target": "single_enemy",
@@ -1434,14 +1557,16 @@
       "tags": [
         "melee",
         "burst",
-        "control"
+        "control",
+        "physical",
+        "pierce"
       ],
-      "description": "Berserk (Rng 2, 1 AP): Deal 12 physical dmg bypassing Block (1.5x if caster <=50% HP) and gain 2 Bless (2t CD).",
+      "description": "Berserk (Rng 2, 1 AP): Deal 10 physical dmg bypassing Block (1.5x if caster <=50% HP), +1 self Bless, +1 self Vulnerable (2t CD).",
       "effects": [
         {
           "type": "damage",
           "damage_type": "physical",
-          "value": 12,
+          "value": 10,
           "bypass_block": true,
           "bonus_if_source_low_hp": 0.5,
           "bonus_multiplier": 1.5
@@ -1450,16 +1575,23 @@
           "type": "apply_status",
           "target": "self",
           "status": "bless",
-          "value": 2
+          "value": 1
+        },
+        {
+          "type": "apply_status",
+          "target": "self",
+          "status": "vulnerable",
+          "value": 1
         }
-      ]
+      ],
+      "tier": 3,
+      "pillar_affinity": "any"
     },
     {
       "id": "tempo_surge",
       "name": "Tempo Surge",
-      "class_id": "any",
       "ap_cost": 0,
-      "cooldown": 3,
+      "cooldown": 4,
       "target": "self",
       "range": 0,
       "min_range": 0,
@@ -1470,9 +1602,10 @@
       "damage_type": "none",
       "tags": [
         "control",
-        "burst"
+        "burst",
+        "economy"
       ],
-      "description": "Free Action (0 AP): Gain +1 party AP and grant yourself 2 Bless (3t CD).",
+      "description": "Free Action (0 AP, Unique): Gain +1 party AP, +1 self Bless, and +1 self Vulnerable (4t CD).",
       "effects": [
         {
           "type": "gain_ap",
@@ -1483,16 +1616,24 @@
           "type": "apply_status",
           "target": "self",
           "status": "bless",
-          "value": 2
+          "value": 1
+        },
+        {
+          "type": "apply_status",
+          "target": "self",
+          "status": "vulnerable",
+          "value": 1
         }
-      ]
+      ],
+      "tier": 3,
+      "pillar_affinity": "any",
+      "unique_per_party": true
     },
     {
       "id": "blitz_flurry",
       "name": "Blitz Flurry",
-      "class_id": "any",
       "ap_cost": 1,
-      "cooldown": 2,
+      "cooldown": 3,
       "target": "single_enemy",
       "range": 3,
       "min_range": 1,
@@ -1504,26 +1645,28 @@
       "tags": [
         "ranged",
         "burst",
-        "melee"
+        "melee",
+        "physical"
       ],
-      "description": "Blitz (Rng 3, 1 AP): Deal 10 physical dmg and apply 2 Vulnerable (2t CD).",
+      "description": "Blitz (Rng 3, 1 AP): Deal 9 physical dmg and apply 1 Vulnerable (3t CD).",
       "effects": [
         {
           "type": "damage",
           "damage_type": "physical",
-          "value": 10
+          "value": 9
         },
         {
           "type": "apply_status",
           "status": "vulnerable",
-          "value": 2
+          "value": 1
         }
-      ]
+      ],
+      "tier": 3,
+      "pillar_affinity": "any"
     },
     {
       "id": "bone_frenzy",
       "name": "Bone Frenzy",
-      "class_id": "bone_caller",
       "ap_cost": 1,
       "cooldown": 2,
       "target": "self",
@@ -1537,7 +1680,8 @@
       "tags": [
         "summon",
         "necrotic",
-        "control"
+        "control",
+        "pet_synergy"
       ],
       "description": "Swarm Rally (1 AP): Summon 1 Skeleton (cap 5) and grant 2 Bless + 6 Block to self (2t CD).",
       "effects": [
@@ -1560,14 +1704,18 @@
           "target": "self",
           "value": 6
         }
-      ]
+      ],
+      "tier": 3,
+      "pillar_affinity": "bone_caller",
+      "draft_requires": {
+        "hero_has_skill_tag": "summon"
+      }
     },
     {
       "id": "alchemical_surge",
       "name": "Alchemical Surge",
-      "class_id": "any",
       "ap_cost": 1,
-      "cooldown": 2,
+      "cooldown": 3,
       "target": "tile_aoe",
       "range": 4,
       "min_range": 1,
@@ -1582,19 +1730,26 @@
         "status",
         "aoe"
       ],
-      "description": "Blast (Rng 4, 3x3, 1 AP): Apply 3 Poison and 3 Burn to all enemies in area (2t CD).",
+      "description": "Blast (Rng 4, 3x3, 1 AP): Deal 3 poison dmg and apply 2 Poison + 2 Burn to all enemies in area (3t CD).",
       "effects": [
         {
-          "type": "apply_status",
-          "status": "poison",
+          "type": "damage",
+          "damage_type": "poison",
           "value": 3
         },
         {
           "type": "apply_status",
+          "status": "poison",
+          "value": 2
+        },
+        {
+          "type": "apply_status",
           "status": "burn",
-          "value": 3
+          "value": 2
         }
-      ]
+      ],
+      "tier": 3,
+      "pillar_affinity": "any"
     }
   ]
 }

@@ -1,0 +1,82 @@
+{
+  "schema_version": "1.0",
+  "statuses": [
+    {
+      "id": "poison",
+      "label": "Poison",
+      "short_label": "PSN",
+      "color": "#52b788",
+      "kind": "debuff",
+      "tags": ["poison", "status"],
+      "tick_phase": "upkeep",
+      "damage_per_stack": 1,
+      "damage_type": "poison",
+      "bypass_block": true,
+      "decay_phase": "upkeep",
+      "decay_per_tick": 1,
+      "detonatable": true,
+      "description": "Start of turn: deals damage equal to stacks (bypasses Block), then reduces by 1."
+    },
+    {
+      "id": "burn",
+      "label": "Burn",
+      "short_label": "BRN",
+      "color": "#e57642",
+      "kind": "debuff",
+      "tags": ["fire", "status"],
+      "tick_phase": "upkeep",
+      "damage_per_stack": 1,
+      "damage_type": "fire",
+      "bypass_block": false,
+      "decay_phase": "upkeep",
+      "decay_per_tick": 1,
+      "detonatable": true,
+      "description": "Start of turn: deals damage equal to stacks (absorbed by Block), then reduces by 1."
+    },
+    {
+      "id": "vulnerable",
+      "label": "Vulnerable",
+      "short_label": "VLN",
+      "color": "#e05a47",
+      "kind": "debuff",
+      "tags": ["status", "control"],
+      "tick_phase": "none",
+      "damage_type": "",
+      "incoming_damage_multiplier": 1.5,
+      "decay_phase": "end_of_round",
+      "decay_per_tick": 1,
+      "detonatable": false,
+      "description": "Takes 1.5x damage from attacks. Decrements by 1 at end of round."
+    },
+    {
+      "id": "bless",
+      "label": "Bless",
+      "short_label": "BLS",
+      "color": "#f0c965",
+      "kind": "buff",
+      "tags": ["radiant", "status"],
+      "tick_phase": "none",
+      "damage_type": "",
+      "outgoing_damage_bonus": 3,
+      "decay_phase": "end_of_round",
+      "decay_per_tick": 1,
+      "detonatable": false,
+      "description": "Deals +3 damage with attacks. Decrements by 1 at end of round."
+    },
+    {
+      "id": "taunt",
+      "label": "Taunt",
+      "short_label": "TNT",
+      "color": "#6bb5e8",
+      "kind": "buff",
+      "tags": ["block", "control"],
+      "tick_phase": "none",
+      "damage_type": "",
+      "forces_single_target": true,
+      "decay_phase": "end_of_round",
+      "decay_per_tick": 1,
+      "detonatable": false,
+      "description": "Forces single-target enemy attacks to target this hero. Decrements by 1 at end of round."
+    }
+  ]
+}

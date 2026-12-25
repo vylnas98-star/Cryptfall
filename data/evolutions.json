@@ -1,22 +1,6 @@
 {
-  "schema_version": "2.0",
+  "schema_version": "3.0",
   "design_model": "primal_hunter_ability_evolutions",
-  "controlled_tags": [
-    "melee",
-    "ranged",
-    "fire",
-    "necrotic",
-    "poison",
-    "radiant",
-    "block",
-    "heal",
-    "summon",
-    "aoe",
-    "burst",
-    "control",
-    "status"
-  ],
-  "weighted_draft_formula": "1 + (matching_tag_uses * 0.5)",
   "achievement_weight_multiplier": 2.5,
   "achievement_locked_rarities": [
     "Rare",
@@ -29,7 +13,7 @@
     "Common"
   ],
   "rarity_weights": {
-    "Epic": 3.0,
+    "Epic": 3,
     "Rare": 2.2,
     "Uncommon": 1.5,
     "Common": 0.9
@@ -40,7 +24,6 @@
       "name": "Battle-Hardened Technique",
       "tier": 2,
       "rarity": "Common",
-      "allowed_base": "any",
       "tags": [
         "melee",
         "ranged",
@@ -62,11 +45,11 @@
       "name": "Tactical Footwork",
       "tier": 2,
       "rarity": "Common",
-      "allowed_base": "any",
       "tags": [
         "control",
         "block",
-        "melee"
+        "melee",
+        "movement"
       ],
       "requires": {},
       "description": "Gain +1 Move Range and reduce one utility skill's cooldown by 1 (min 1).",
@@ -85,7 +68,6 @@
       "name": "Field Conditioning",
       "tier": 2,
       "rarity": "Common",
-      "allowed_base": "any",
       "tags": [
         "status",
         "heal",
@@ -103,28 +85,10 @@
       }
     },
     {
-      "id": "evo_common_iron_sinew",
-      "name": "Iron Sinew",
-      "tier": 2,
-      "rarity": "Common",
-      "allowed_base": "any",
-      "tags": [
-        "block",
-        "melee",
-        "heal"
-      ],
-      "requires": {},
-      "description": "Harden your resilience: gain +8 Max HP immediately.",
-      "grants": {
-        "hp_bonus": 8
-      }
-    },
-    {
       "id": "evo_common_spell_focus",
       "name": "Arcane Calibration",
       "tier": 2,
       "rarity": "Common",
-      "allowed_base": "any",
       "tags": [
         "fire",
         "necrotic",
@@ -143,39 +107,22 @@
       }
     },
     {
-      "id": "evo_common_strider_drills",
-      "name": "Broadcast Cardio",
-      "tier": 2,
-      "rarity": "Common",
-      "allowed_base": "any",
-      "tags": [
-        "ranged",
-        "control",
-        "burst"
-      ],
-      "requires": {},
-      "description": "Gain +1 Move Range and +4 Max HP for sharper Free Step positioning.",
-      "grants": {
-        "hp_bonus": 4,
-        "move_bonus": 1
-      }
-    },
-    {
       "id": "evo_uncommon_siege_impact",
       "name": "Siege Impact",
       "tier": 2,
       "rarity": "Uncommon",
-      "allowed_base": "man_at_arms",
       "tags": [
         "melee",
         "block",
-        "control"
+        "control",
+        "displacement"
       ],
       "requires": {
         "tags": {
           "melee": 2,
           "block": 1
-        }
+        },
+        "owns_skill": "shield_bash"
       },
       "relevant_achievements": [
         "ach_first_blood"
@@ -192,11 +139,12 @@
       "name": "Vanguard Momentum",
       "tier": 2,
       "rarity": "Uncommon",
-      "allowed_base": "man_at_arms",
       "tags": [
         "melee",
         "burst",
-        "block"
+        "block",
+        "physical",
+        "movement"
       ],
       "requires": {
         "tags": {
@@ -217,7 +165,6 @@
       "name": "Aegis Phalanx",
       "tier": 2,
       "rarity": "Rare",
-      "allowed_base": "man_at_arms",
       "tags": [
         "block",
         "control"
@@ -229,7 +176,8 @@
         },
         "milestones": {
           "damage_blocked": 35
-        }
+        },
+        "owns_skill": "iron_wall"
       },
       "relevant_achievements": [
         "ach_iron_bastion"
@@ -239,14 +187,14 @@
         "hp_bonus": 5,
         "unlock_variant": "iron_wall_bastion_stance",
         "unlock_skill": "phalanx_oath"
-      }
+      },
+      "earned_epithet": "Aegis Warden"
     },
     {
       "id": "evo_uncommon_plague_brewer",
       "name": "Plague Brewer",
       "tier": 2,
       "rarity": "Uncommon",
-      "allowed_base": "scoundrel",
       "tags": [
         "poison",
         "status",
@@ -256,7 +204,8 @@
         "tags": {
           "poison": 2,
           "status": 2
-        }
+        },
+        "owns_skill": "venom_shiv"
       },
       "relevant_achievements": [
         "ach_first_blood"
@@ -273,7 +222,6 @@
       "name": "Venom Alchemist",
       "tier": 2,
       "rarity": "Uncommon",
-      "allowed_base": "scoundrel",
       "tags": [
         "poison",
         "burst",
@@ -282,7 +230,8 @@
       "requires": {
         "tags": {
           "poison": 2
-        }
+        },
+        "party_applies_status": "poison"
       },
       "relevant_achievements": [
         "ach_first_blood"
@@ -298,10 +247,11 @@
       "name": "Artery Reaper",
       "tier": 2,
       "rarity": "Rare",
-      "allowed_base": "scoundrel",
       "tags": [
         "melee",
-        "burst"
+        "burst",
+        "physical",
+        "pierce"
       ],
       "requires": {
         "tags": {
@@ -310,7 +260,8 @@
         },
         "milestones": {
           "kills": 4
-        }
+        },
+        "owns_skill": "backstab"
       },
       "relevant_achievements": [
         "ach_executioner",
@@ -322,14 +273,14 @@
         "move_bonus": 1,
         "unlock_variant": "backstab_artery_sever",
         "unlock_skill": "hamstring_lunge"
-      }
+      },
+      "earned_epithet": "Artery Reaper"
     },
     {
       "id": "evo_uncommon_napalm_savant",
       "name": "Napalm Savant",
       "tier": 2,
       "rarity": "Uncommon",
-      "allowed_base": "flash_elementalist",
       "tags": [
         "fire",
         "aoe",
@@ -339,7 +290,8 @@
         "tags": {
           "fire": 3,
           "aoe": 1
-        }
+        },
+        "owns_skill": "arcane_detonation"
       },
       "relevant_achievements": [
         "ach_pyromania"
@@ -356,7 +308,6 @@
       "name": "Helios Showrunner",
       "tier": 2,
       "rarity": "Uncommon",
-      "allowed_base": "flash_elementalist",
       "tags": [
         "fire",
         "aoe",
@@ -381,11 +332,11 @@
       "name": "Ash-Piercing Arcanist",
       "tier": 2,
       "rarity": "Epic",
-      "allowed_base": "any",
       "tags": [
         "fire",
         "ranged",
-        "burst"
+        "burst",
+        "pierce"
       ],
       "requires": {
         "tags": {
@@ -393,7 +344,8 @@
         },
         "milestones": {
           "burn_detonated": 10
-        }
+        },
+        "owns_skill": "firebolt"
       },
       "alt_requires": {
         "tags": {
@@ -401,7 +353,8 @@
         },
         "milestones": {
           "kill_resistant_enemy": 1
-        }
+        },
+        "owns_skill": "firebolt"
       },
       "relevant_achievements": [
         "ach_resist_breaker",
@@ -412,18 +365,19 @@
         "hp_bonus": 4,
         "unlock_variant": "firebolt_ash_piercing_lance",
         "unlock_skill": "chain_scorch"
-      }
+      },
+      "earned_epithet": "Ash-Piercer"
     },
     {
       "id": "evo_rare_grace_warden",
       "name": "Grace Warden",
       "tier": 2,
       "rarity": "Rare",
-      "allowed_base": "penance_medic",
       "tags": [
         "heal",
         "radiant",
-        "block"
+        "block",
+        "overheal_synergy"
       ],
       "requires": {
         "tags": {
@@ -432,7 +386,8 @@
         },
         "milestones": {
           "overheal_converted": 15
-        }
+        },
+        "owns_skill": "radiant_mend"
       },
       "relevant_achievements": [
         "ach_overheal_shield"
@@ -442,14 +397,14 @@
         "hp_bonus": 5,
         "unlock_variant": "radiant_mend_martyr_ward",
         "unlock_skill": "sanctuary_pulse"
-      }
+      },
+      "earned_epithet": "Grace Warden"
     },
     {
       "id": "evo_uncommon_searing_inquisitor",
       "name": "Searing Inquisitor",
       "tier": 2,
       "rarity": "Uncommon",
-      "allowed_base": "penance_medic",
       "tags": [
         "radiant",
         "status",
@@ -459,7 +414,8 @@
         "tags": {
           "radiant": 2,
           "status": 2
-        }
+        },
+        "owns_skill": "smite"
       },
       "relevant_achievements": [
         "ach_first_blood"
@@ -476,7 +432,6 @@
       "name": "Sanctified Auditor",
       "tier": 2,
       "rarity": "Uncommon",
-      "allowed_base": "penance_medic",
       "tags": [
         "radiant",
         "aoe",
@@ -501,11 +456,11 @@
       "name": "Ossuary Commander",
       "tier": 2,
       "rarity": "Rare",
-      "allowed_base": "bone_caller",
       "tags": [
         "summon",
         "necrotic",
-        "control"
+        "control",
+        "pet_synergy"
       ],
       "requires": {
         "tags": {
@@ -514,7 +469,8 @@
         },
         "milestones": {
           "summon_kills": 3
-        }
+        },
+        "owns_skill": "raise_skeleton"
       },
       "relevant_achievements": [
         "ach_skeleton_crew",
@@ -525,23 +481,26 @@
         "hp_bonus": 5,
         "unlock_variant": "raise_skeleton_bone_archer",
         "unlock_skill": "skeletal_legion"
-      }
+      },
+      "earned_epithet": "Ossuary Marshal"
     },
     {
       "id": "evo_uncommon_ossuary_barrage",
       "name": "Bone Artillerist",
       "tier": 2,
       "rarity": "Uncommon",
-      "allowed_base": "bone_caller",
       "tags": [
         "necrotic",
         "summon",
-        "burst"
+        "burst",
+        "pet_synergy",
+        "pierce"
       ],
       "requires": {
         "tags": {
           "summon": 2
-        }
+        },
+        "party_has_tag": "summon"
       },
       "relevant_achievements": [
         "ach_skeleton_crew"
@@ -557,11 +516,11 @@
       "name": "Marrow Detonator",
       "tier": 2,
       "rarity": "Epic",
-      "allowed_base": "any",
       "tags": [
         "necrotic",
         "aoe",
-        "burst"
+        "burst",
+        "sacrifice"
       ],
       "requires": {
         "tags": {
@@ -570,7 +529,8 @@
         },
         "milestones": {
           "kills": 4
-        }
+        },
+        "owns_skill": "bone_shatter"
       },
       "alt_requires": {
         "tags": {
@@ -578,7 +538,8 @@
         },
         "milestones": {
           "kill_resistant_enemy": 1
-        }
+        },
+        "owns_skill": "bone_shatter"
       },
       "relevant_achievements": [
         "ach_executioner",
@@ -589,14 +550,14 @@
         "hp_bonus": 4,
         "unlock_variant": "bone_shatter_marrow_implosion",
         "unlock_skill": "corpse_rupture"
-      }
+      },
+      "earned_epithet": "Marrow Detonator"
     },
     {
       "id": "evo_rare_field_first_aid",
       "name": "Emergency Triage",
       "tier": 2,
       "rarity": "Rare",
-      "allowed_base": "any",
       "tags": [
         "heal",
         "block",
@@ -606,17 +567,18 @@
       "relevant_achievements": [
         "ach_scraping_by"
       ],
-      "description": "Unlocked by surviving <=25% HP: learn Field First Aid (11-16 HP heal + 6 Block).",
+      "description": "Unlocked by surviving <=25% HP: learn Field First Aid (7-11 HP heal + 4 Block, 3t CD).",
       "grants": {
         "unlock_skill": "field_first_aid"
-      }
+      },
+      "is_outcome": true,
+      "earned_epithet": "Field Medic"
     },
     {
       "id": "evo_rare_blood_berserk",
       "name": "Cornered Berserker",
       "tier": 2,
       "rarity": "Rare",
-      "allowed_base": "any",
       "tags": [
         "melee",
         "burst",
@@ -626,37 +588,40 @@
       "relevant_achievements": [
         "ach_scraping_by"
       ],
-      "description": "Unlocked by surviving <=25% HP: learn Blood-Frenzy Strike (12 dmg, 1.5x at low HP, bypasses Block + 2 Bless).",
+      "description": "Unlocked by surviving <=25% HP: learn Blood-Frenzy Strike (10 dmg bypass-Block, 1.5x low HP, +1 Bless, +1 self Vuln).",
       "grants": {
         "unlock_skill": "reckless_berserk"
-      }
+      },
+      "is_outcome": true,
+      "earned_epithet": "Blood Berserker"
     },
     {
       "id": "evo_rare_flawless_tempo",
       "name": "Broadcast Perfection",
       "tier": 2,
       "rarity": "Rare",
-      "allowed_base": "any",
       "tags": [
         "control",
         "burst",
-        "ranged"
+        "ranged",
+        "economy"
       ],
       "requires": {},
       "relevant_achievements": [
         "ach_untouchable"
       ],
-      "description": "Unlocked by a Flawless Victory: learn Tempo Surge (0 AP: +1 Party AP and +2 Bless).",
+      "description": "Unlocked by a Flawless Victory: learn Tempo Surge (0 AP, Unique: +1 Party AP, +1 Bless, +1 self Vuln, 4t CD).",
       "grants": {
         "unlock_skill": "tempo_surge"
-      }
+      },
+      "is_outcome": true,
+      "earned_epithet": "Tempo Sovereign"
     },
     {
       "id": "evo_rare_blitz_flurry",
       "name": "Relentless Blitz",
       "tier": 2,
       "rarity": "Rare",
-      "allowed_base": "any",
       "tags": [
         "burst",
         "melee",
@@ -666,26 +631,29 @@
       "relevant_achievements": [
         "ach_blitz_clear"
       ],
-      "description": "Unlocked by a <=3-turn clear: learn Blitz Flurry (10 dmg + 2 Vulnerable, Rng 3).",
+      "description": "Unlocked by a <=3-turn clear: learn Blitz Flurry (9 physical dmg + 1 Vulnerable, Rng 3, 3t CD).",
       "grants": {
         "unlock_skill": "blitz_flurry"
-      }
+      },
+      "is_outcome": true,
+      "earned_epithet": "Blitz Striker"
     },
     {
       "id": "evo_rare_bone_tide",
       "name": "Graveyard Shift",
       "tier": 2,
       "rarity": "Rare",
-      "allowed_base": "bone_caller",
       "tags": [
         "summon",
         "necrotic",
-        "control"
+        "control",
+        "pet_synergy"
       ],
       "requires": {
         "tags": {
           "summon": 2
-        }
+        },
+        "hero_has_skill_tag": "summon"
       },
       "relevant_achievements": [
         "ach_overwhelming_swarm"
@@ -693,14 +661,15 @@
       "description": "Unlocked by finishing with 3+ Skeletons: learn Bone Frenzy (summon Skeleton + 2 Bless + 6 Block).",
       "grants": {
         "unlock_skill": "bone_frenzy"
-      }
+      },
+      "is_outcome": true,
+      "earned_epithet": "Grave Marshal"
     },
     {
       "id": "evo_rare_virulent_bloom",
       "name": "Alchemical Collapse",
       "tier": 2,
       "rarity": "Rare",
-      "allowed_base": "any",
       "tags": [
         "poison",
         "fire",
@@ -710,16 +679,39 @@
       "relevant_achievements": [
         "ach_status_melt"
       ],
-      "description": "Unlocked by a Poison/Burn DoT kill: learn Alchemical Surge (3x3 area 3 Poison + 3 Burn).",
+      "description": "Unlocked by a Poison/Burn DoT kill: learn Alchemical Surge (3x3 area 3 poison dmg + 2 Poison + 2 Burn, 3t CD).",
       "grants": {
         "unlock_skill": "alchemical_surge"
+      },
+      "is_outcome": true,
+      "earned_epithet": "Plague Alchemist"
+    },
+    {
+      "id": "evo_uncommon_grave_tether",
+      "name": "Soul Tether Mastery",
+      "tier": 2,
+      "rarity": "Uncommon",
+      "tags": [
+        "ranged",
+        "necrotic",
+        "displacement",
+        "control"
+      ],
+      "requires": {
+        "tags": {
+          "necrotic": 2
+        }
+      },
+      "relevant_achievements": [
+        "ach_first_blood"
+      ],
+      "description": "Unlocks Grave Tether (Rng 4: 6 necrotic dmg, 1 Vulnerable, Pull 1 tile with 3 slam dmg) and grants +3 Max HP.",
+      "grants": {
+        "hp_bonus": 3,
+        "unlock_skill": "grave_tether"
       }
     }
   ],
-  "ability_draft_count": 5,
-  "stat_draft_count": 3,
-  "own_class_weight_multiplier": 3.2,
-  "cross_class_low_tier_chance": 0.25,
   "stat_upgrades": [
     {
       "id": "stat_vitality_surge",
@@ -773,6 +765,105 @@
         "hp_bonus": 6,
         "start_block_bonus": 3
       }
+    }
+  ],
+  "draft_config": {
+    "ability_draft_count": 5,
+    "stat_draft_count": 3,
+    "max_active_skills": 6,
+    "wildcard_upgrade_threshold_skills": 5,
+    "soft_skill_cap_upgrade_multiplier": 2,
+    "achievement_locked_rarities": [
+      "Rare",
+      "Epic"
+    ],
+    "draft_slots": [
+      {
+        "slot": 1,
+        "pool": "core_identity",
+        "fallback": [
+          "any_eligible",
+          "fallback_upgrade"
+        ]
+      },
+      {
+        "slot": 2,
+        "pool": "core_identity",
+        "fallback": [
+          "any_eligible",
+          "fallback_upgrade"
+        ]
+      },
+      {
+        "slot": 3,
+        "pool": "variant_or_bridge",
+        "fallback": [
+          "core_identity",
+          "fallback_upgrade"
+        ]
+      },
+      {
+        "slot": 4,
+        "pool": "outcome_or_core",
+        "max_outcome_per_draft": 1,
+        "fallback": [
+          "core_identity",
+          "fallback_upgrade"
+        ]
+      },
+      {
+        "slot": 5,
+        "pool": "wildcard_pivot",
+        "prefer_upgrade_if_skills_gte": 5,
+        "fallback": [
+          "fallback_upgrade",
+          "any_eligible"
+        ]
+      }
+    ]
+  },
+  "fallback_skill_upgrades": [
+    {
+      "id": "fb_honed_strike",
+      "match_tag": "any_damage",
+      "op": "modify_damage",
+      "delta": 2,
+      "label": "Honed Strike",
+      "desc": "Upgrade %s: +2 base damage."
+    },
+    {
+      "id": "fb_extended_reach",
+      "match_tag": "any_ranged",
+      "op": "modify_range",
+      "delta": 1,
+      "label": "Extended Reach",
+      "desc": "Upgrade %s: +1 tile range."
+    },
+    {
+      "id": "fb_practiced_cadence",
+      "match_tag": "",
+      "op": "modify_cooldown",
+      "delta": -1,
+      "min": 0,
+      "label": "Practiced Cadence",
+      "desc": "Upgrade %s: -1 turn cooldown."
+    },
+    {
+      "id": "fb_sharpened_mastery",
+      "match_tag": "any_damage",
+      "op": "modify_damage",
+      "delta": 3,
+      "label": "Sharpened Mastery",
+      "desc": "Upgrade %s: +3 base damage."
+    },
+    {
+      "id": "fb_reinforced_form",
+      "match_tag": "block",
+      "op": "modify_effect",
+      "effect_type": "block",
+      "delta": 3,
+      "label": "Reinforced Form",
+      "desc": "Upgrade %s: +3 Block gained."
     }
   ]
 }

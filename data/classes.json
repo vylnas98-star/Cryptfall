@@ -8,9 +8,10 @@
   "max_party_size": 3,
   "level_thresholds": [
     0,
-    55,
-    130,
-    220
+    75,
+    195,
+    340,
+    520
   ],
   "evolution_level": 2,
   "level_up_hp_bonus": 2,
@@ -235,8 +236,7 @@
       "skills": [
         "raise_skeleton",
         "command_skeleton",
-        "bone_shatter",
-        "grave_tether"
+        "bone_shatter"
       ],
       "passive": {
         "name": "Grave Harvest",
