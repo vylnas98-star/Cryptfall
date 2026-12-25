@@ -2,24 +2,25 @@
   "default_party": ["man_at_arms", "flash_elementalist", "bone_caller"],
   "min_party_size": 1,
   "max_party_size": 3,
-  "level_thresholds": [0, 35, 90, 165],
+  "level_thresholds": [0, 55, 130, 220],
   "evolution_level": 2,
-  "level_up_hp_bonus": 4,
+  "level_up_hp_bonus": 3,
   "classes": [
     {
       "id": "man_at_arms",
       "name": "Man-at-Arms",
       "title": "Dented Frontliner",
       "flavor": "Paid by the bruise. Prefers doors that open outward.",
-      "max_hp": 45,
+      "max_hp": 42,
       "move_range": 3,
       "skills": ["shield_bash", "iron_wall"],
       "passive": {
         "name": "Spiked Bulwark",
         "trigger": "on_block_gained",
-        "description": "Whenever Man-at-Arms gains Block, deal 2 damage to a random enemy in combat.",
+        "description": "Whenever Man-at-Arms gains Block, deal 2 physical damage to a random enemy in combat.",
         "effect": {
           "type": "damage",
+          "damage_type": "physical",
           "target": "random_enemy",
           "value": 2
         }
@@ -30,7 +31,7 @@
           "name": "Siegebreaker",
           "title": "Structural Liability",
           "description": "Specialize in shattering armor and knocking whole rooms sideways.",
-          "hp_bonus": 10,
+          "hp_bonus": 5,
           "move_bonus": 1,
           "unlock_skill": "seismic_slam"
         },
@@ -38,8 +39,8 @@
           "id": "ironclad_warden",
           "name": "Ironclad Warden",
           "title": "Walking Bunker",
-          "description": "Fortify the entire squad with shared shields and relentless Taunt.",
-          "hp_bonus": 14,
+          "description": "Fortify the entire squad with shared shields and disciplined Taunt.",
+          "hp_bonus": 6,
           "move_bonus": 0,
           "unlock_skill": "phalanx_oath"
         }
@@ -50,7 +51,7 @@
       "name": "Scoundrel",
       "title": "Alley Opportunist",
       "flavor": "Never starts a fair fight; rarely loses an unfair one.",
-      "max_hp": 30,
+      "max_hp": 37,
       "move_range": 4,
       "skills": ["venom_shiv", "backstab"],
       "passive": {
@@ -69,7 +70,7 @@
           "name": "Gutter Alchemist",
           "title": "OSHA Nightmare",
           "description": "Lob unstable toxin flasks to melt entire clusters of dungeon trash.",
-          "hp_bonus": 6,
+          "hp_bonus": 4,
           "move_bonus": 0,
           "unlock_skill": "plague_flask"
         },
@@ -78,7 +79,7 @@
           "name": "Cutthroat Duelist",
           "title": "Back-Alley Surgeon",
           "description": "Close gaps fast, expose weak spots, and stay slippery in melee.",
-          "hp_bonus": 8,
+          "hp_bonus": 5,
           "move_bonus": 1,
           "unlock_skill": "hamstring_lunge"
         }
@@ -89,7 +90,7 @@
       "name": "Flash Elementalist",
       "title": "Pyro Showrunner",
       "flavor": "Technically licensed in 0 jurisdictions. Ratings spike whenever things ignite.",
-      "max_hp": 26,
+      "max_hp": 34,
       "move_range": 3,
       "skills": ["firebolt", "arcane_detonation"],
       "passive": {
@@ -109,7 +110,7 @@
           "name": "Cinder Pyromaniac",
           "title": "Prime-Time Arsonist",
           "description": "Carpet tile clusters in heavy Burn stacks ready for massive detonations.",
-          "hp_bonus": 6,
+          "hp_bonus": 4,
           "move_bonus": 0,
           "unlock_skill": "napalm_burst"
         },
@@ -118,7 +119,7 @@
           "name": "Arc Conduit",
           "title": "Overclocked Caster",
           "description": "Sear distant targets with high-voltage fire that cracks their guard.",
-          "hp_bonus": 8,
+          "hp_bonus": 5,
           "move_bonus": 1,
           "unlock_skill": "chain_scorch"
         }
@@ -129,7 +130,7 @@
       "name": "Penance Medic",
       "title": "Field Triage Zealot",
       "flavor": "Patches holes with holy light and passive-aggressive lectures.",
-      "max_hp": 34,
+      "max_hp": 35,
       "move_range": 3,
       "skills": ["radiant_mend", "smite"],
       "passive": {
@@ -148,7 +149,7 @@
           "name": "Hospice Zealot",
           "title": "Miracle Malpractice",
           "description": "Flood the whole squad with healing, Bless, and overheal shields.",
-          "hp_bonus": 10,
+          "hp_bonus": 5,
           "move_bonus": 0,
           "unlock_skill": "sanctuary_pulse"
         },
@@ -157,7 +158,7 @@
           "name": "Inquisitor Bellringer",
           "title": "Smite & Audit",
           "description": "Deliver long-range radiant punishment that brands foes with Burn and Vulnerable.",
-          "hp_bonus": 8,
+          "hp_bonus": 4,
           "move_bonus": 1,
           "unlock_skill": "judgment_flare"
         }
@@ -168,19 +169,20 @@
       "name": "Bone Caller",
       "title": "Unpaid Intern Manager",
       "flavor": "Recruits skeleton pets straight from the dungeon floor. Zero benefits.",
-      "max_hp": 28,
+      "max_hp": 34,
       "move_range": 3,
       "skills": ["raise_skeleton", "bone_shatter"],
       "passive": {
         "name": "Grave Harvest",
         "trigger": "on_any_death",
-        "description": "Whenever any combatant dies, summon a Skeleton pet beside Bone Caller (max 3).",
+        "description": "Whenever any combatant dies, summon a Skeleton pet beside Bone Caller (5 ATK, max 3).",
         "effect": {
           "type": "summon",
           "target": "self",
           "unit": "skeleton",
           "name": "Skeleton",
-          "attack": 4,
+          "attack": 5,
+          "ai_behavior": "rush_nearest",
           "max_count": 3
         }
       },
@@ -190,7 +192,7 @@
           "name": "Ossified Marshal",
           "title": "Middle-Management Lich",
           "description": "Flood the grid with Skeleton followers and shield the squad.",
-          "hp_bonus": 8,
+          "hp_bonus": 5,
           "move_bonus": 0,
           "unlock_skill": "skeletal_legion"
         },
@@ -199,7 +201,7 @@
           "name": "Marrow Bomber",
           "title": "Controlled Demolitionist",
           "description": "Detonate Skeleton pets in toxic shrapnel bursts across enemy tiles.",
-          "hp_bonus": 6,
+          "hp_bonus": 4,
           "move_bonus": 1,
           "unlock_skill": "corpse_rupture"
         }

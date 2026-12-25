@@ -82,12 +82,12 @@
       "name": "Necrotic Bell",
       "trigger": "on_combat_start",
       "trigger_label": "Combat Start",
-      "description": "At the start of each combat, summon 1 Skeleton (4 ATK).",
+      "description": "At the start of each combat, summon 1 Skeleton (5 ATK).",
       "effect": {
         "type": "summon",
         "unit": "skeleton",
         "name": "Skeleton",
-        "attack": 4,
+        "attack": 5,
         "max_count": 3
       }
     },

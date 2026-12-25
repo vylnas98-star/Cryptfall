@@ -8,13 +8,30 @@
       "cooldown": 0,
       "target": "single_enemy",
       "range": 1,
+      "min_range": 1,
+      "max_range": 1,
       "aoe_radius": 0,
-      "description": "Melee (Rng 1): Deal 6 damage, gain 6 Block, and apply 2 Vulnerable.",
+      "aoe_shape": "single_tile",
+      "requires_los": false,
+      "damage_type": "physical",
+      "tags": ["melee", "block", "control"],
+      "description": "Melee (Rng 1): Deal 7 physical dmg, gain 5 Block, and apply 2 Vulnerable.",
       "effects": [
-        { "type": "damage", "value": 6 },
-        { "type": "block", "target": "self", "value": 6 },
+        { "type": "damage", "damage_type": "physical", "value": 7 },
+        { "type": "block", "target": "self", "value": 5 },
         { "type": "apply_status", "status": "vulnerable", "value": 2 }
-      ]
+      ],
+      "variant": {
+        "variant_id": "shield_bash_battering_ram",
+        "variant_name": "Battering Ram",
+        "unlock_milestone": { "milestone": "damage_blocked", "threshold": 40 },
+        "tradeoff_summary": "Trades -3 self Block for +1 tile push (4 collision dmg) and +2 base physical damage.",
+        "modifications": [
+          { "op": "modify_damage", "delta": 2 },
+          { "op": "modify_effect", "effect_type": "block", "delta": -3 },
+          { "op": "add_effect", "effect": { "type": "displace", "mode": "push", "distance": 1, "collision_damage": 4 } }
+        ]
+      }
     },
     {
       "id": "iron_wall",
@@ -24,12 +41,29 @@
       "cooldown": 2,
       "target": "self",
       "range": 0,
+      "min_range": 0,
+      "max_range": 0,
       "aoe_radius": 0,
-      "description": "Self: Gain 12 Block and 2 Taunt.",
+      "aoe_shape": "single_tile",
+      "requires_los": false,
+      "damage_type": "none",
+      "tags": ["block", "control"],
+      "description": "Self: Gain 10 Block and 1 Taunt (2t CD).",
       "effects": [
-        { "type": "block", "target": "self", "value": 12 },
-        { "type": "apply_status", "target": "self", "status": "taunt", "value": 2 }
-      ]
+        { "type": "block", "target": "self", "value": 10 },
+        { "type": "apply_status", "target": "self", "status": "taunt", "value": 1 }
+      ],
+      "variant": {
+        "variant_id": "iron_wall_bastion_stance",
+        "variant_name": "Bastion Stance",
+        "unlock_milestone": { "milestone": "damage_blocked", "threshold": 60 },
+        "tradeoff_summary": "Trades +1 turn cooldown for +4 Block and 1 Bless counter-pressure.",
+        "modifications": [
+          { "op": "modify_cooldown", "delta": 1 },
+          { "op": "modify_effect", "effect_type": "block", "delta": 4 },
+          { "op": "add_effect", "effect": { "type": "apply_status", "target": "self", "status": "bless", "value": 1 } }
+        ]
+      }
     },
     {
       "id": "seismic_slam",
@@ -39,10 +73,16 @@
       "cooldown": 2,
       "target": "tile_aoe",
       "range": 2,
+      "min_range": 1,
+      "max_range": 2,
       "aoe_radius": 1,
-      "description": "Blast (Rng 2, 3x3): Deal 11 damage and apply 2 Vulnerable to all enemies in area.",
+      "aoe_shape": "diamond_radius",
+      "requires_los": false,
+      "damage_type": "physical",
+      "tags": ["melee", "aoe", "control"],
+      "description": "Blast (Rng 2, 3x3): Deal 13 physical dmg and apply 2 Vulnerable to enemies in area.",
       "effects": [
-        { "type": "damage", "value": 11 },
+        { "type": "damage", "damage_type": "physical", "value": 13 },
         { "type": "apply_status", "status": "vulnerable", "value": 2 }
       ]
     },
@@ -54,11 +94,17 @@
       "cooldown": 2,
       "target": "all_heroes",
       "range": 0,
+      "min_range": 0,
+      "max_range": 0,
       "aoe_radius": 0,
-      "description": "Squad: All heroes gain 8 Block and caster gains 2 Taunt.",
+      "aoe_shape": "single_tile",
+      "requires_los": false,
+      "damage_type": "none",
+      "tags": ["block", "control", "aoe"],
+      "description": "Squad: All heroes gain 8 Block and caster gains 1 Taunt (2t CD).",
       "effects": [
         { "type": "block", "value": 8 },
-        { "type": "apply_status", "target": "self", "status": "taunt", "value": 2 }
+        { "type": "apply_status", "target": "self", "status": "taunt", "value": 1 }
       ]
     },
     {
@@ -68,13 +114,30 @@
       "ap_cost": 1,
       "cooldown": 0,
       "target": "single_enemy",
-      "range": 1,
+      "range": 2,
+      "min_range": 1,
+      "max_range": 2,
       "aoe_radius": 0,
-      "description": "Melee (Rng 1): Deal 5 damage and apply 3 Poison.",
+      "aoe_shape": "single_tile",
+      "requires_los": true,
+      "damage_type": "poison",
+      "tags": ["ranged", "poison", "status"],
+      "description": "Throw (Rng 2): Deal 7 poison dmg and apply 4 Poison.",
       "effects": [
-        { "type": "damage", "value": 5 },
-        { "type": "apply_status", "status": "poison", "value": 3 }
-      ]
+        { "type": "damage", "damage_type": "poison", "value": 7 },
+        { "type": "apply_status", "status": "poison", "value": 4 }
+      ],
+      "variant": {
+        "variant_id": "venom_shiv_neurotoxin_dart",
+        "variant_name": "Neurotoxin Dart",
+        "unlock_milestone": { "milestone": "kills", "threshold": 4 },
+        "tradeoff_summary": "Trades -2 base damage for +1 range and 1 Vulnerable on hit.",
+        "modifications": [
+          { "op": "modify_damage", "delta": -2 },
+          { "op": "modify_range", "delta": 1 },
+          { "op": "add_effect", "effect": { "type": "apply_status", "status": "vulnerable", "value": 1 } }
+        ]
+      }
     },
     {
       "id": "backstab",
@@ -84,16 +147,33 @@
       "cooldown": 1,
       "target": "single_enemy",
       "range": 1,
+      "min_range": 1,
+      "max_range": 1,
       "aoe_radius": 0,
-      "description": "Melee (Rng 1): Deal 8 damage. 2x damage if target is Vulnerable or Poisoned.",
+      "aoe_shape": "single_tile",
+      "requires_los": false,
+      "damage_type": "physical",
+      "tags": ["melee", "burst"],
+      "description": "Melee (Rng 1): Deal 10 physical dmg. 2x damage if target is Vulnerable or Poisoned.",
       "effects": [
         {
           "type": "damage",
-          "value": 8,
+          "damage_type": "physical",
+          "value": 10,
           "bonus_if_target_has": ["vulnerable", "poison"],
           "bonus_multiplier": 2
         }
-      ]
+      ],
+      "variant": {
+        "variant_id": "backstab_artery_sever",
+        "variant_name": "Artery Sever",
+        "unlock_milestone": { "milestone": "kills", "threshold": 5 },
+        "tradeoff_summary": "Trades 2x status bonus down to 1.5x, but gains +1 range lunge and ignores Block.",
+        "modifications": [
+          { "op": "modify_range", "delta": 1 },
+          { "op": "modify_damage", "bonus_multiplier": 1.5, "bypass_block": true }
+        ]
+      }
     },
     {
       "id": "plague_flask",
@@ -103,11 +183,17 @@
       "cooldown": 2,
       "target": "tile_aoe",
       "range": 3,
+      "min_range": 1,
+      "max_range": 3,
       "aoe_radius": 1,
-      "description": "Lob (Rng 3, 3x3): Deal 5 damage and apply 3 Poison to enemies in area.",
+      "aoe_shape": "diamond_radius",
+      "requires_los": false,
+      "damage_type": "poison",
+      "tags": ["ranged", "poison", "aoe", "status"],
+      "description": "Lob (Rng 3, 3x3): Deal 6 poison dmg and apply 4 Poison to enemies in area.",
       "effects": [
-        { "type": "damage", "value": 5 },
-        { "type": "apply_status", "status": "poison", "value": 3 }
+        { "type": "damage", "damage_type": "poison", "value": 6 },
+        { "type": "apply_status", "status": "poison", "value": 4 }
       ]
     },
     {
@@ -115,15 +201,21 @@
       "name": "Hamstring Lunge",
       "class_id": "cutthroat_duelist",
       "ap_cost": 1,
-      "cooldown": 1,
+      "cooldown": 2,
       "target": "single_enemy",
       "range": 2,
+      "min_range": 1,
+      "max_range": 2,
       "aoe_radius": 0,
-      "description": "Reach (Rng 2): Deal 9 damage, apply 2 Vulnerable, and gain 5 Block.",
+      "aoe_shape": "single_tile",
+      "requires_los": false,
+      "damage_type": "physical",
+      "tags": ["melee", "burst", "control", "block"],
+      "description": "Reach (Rng 2): Deal 9 physical dmg, apply 1 Vulnerable, and gain 4 Block (2t CD).",
       "effects": [
-        { "type": "damage", "value": 9 },
-        { "type": "apply_status", "status": "vulnerable", "value": 2 },
-        { "type": "block", "target": "self", "value": 5 }
+        { "type": "damage", "damage_type": "physical", "value": 9 },
+        { "type": "apply_status", "status": "vulnerable", "value": 1 },
+        { "type": "block", "target": "self", "value": 4 }
       ]
     },
     {
@@ -134,12 +226,30 @@
       "cooldown": 0,
       "target": "single_enemy",
       "range": 4,
+      "min_range": 1,
+      "max_range": 4,
       "aoe_radius": 0,
-      "description": "Ranged (Rng 4): Deal 6 damage and apply 2 Burn.",
+      "aoe_shape": "single_tile",
+      "requires_los": true,
+      "damage_type": "fire",
+      "tags": ["ranged", "fire", "status"],
+      "description": "Ranged (Rng 4): Deal 8 fire dmg and apply 3 Burn.",
       "effects": [
-        { "type": "damage", "value": 6 },
-        { "type": "apply_status", "status": "burn", "value": 2 }
-      ]
+        { "type": "damage", "damage_type": "fire", "value": 8 },
+        { "type": "apply_status", "status": "burn", "value": 3 }
+      ],
+      "variant": {
+        "variant_id": "firebolt_ash_piercing_lance",
+        "variant_name": "Ash-Piercing Lance",
+        "unlock_milestone": { "milestone": "kill_resistant_enemy", "threshold": 1 },
+        "tradeoff_summary": "Loses Burn stacks, gains 100% resist/Block pierce, +3 base damage, and +1 range.",
+        "modifications": [
+          { "op": "remove_effect", "effect_type": "apply_status", "status": "burn" },
+          { "op": "modify_damage", "delta": 3, "pierce_resist": 1.0, "bypass_block": true },
+          { "op": "modify_range", "delta": 1 },
+          { "op": "add_tag", "tag": "burst" }
+        ]
+      }
     },
     {
       "id": "arcane_detonation",
@@ -149,12 +259,28 @@
       "cooldown": 2,
       "target": "all_enemies",
       "range": 5,
+      "min_range": 1,
+      "max_range": 5,
       "aoe_radius": 0,
-      "description": "Room AoE: Deal 5 damage to all enemies and detonate Burn for 4 damage per stack.",
+      "aoe_shape": "diamond_radius",
+      "requires_los": false,
+      "damage_type": "fire",
+      "tags": ["ranged", "fire", "aoe", "burst"],
+      "description": "Room AoE: Deal 7 fire dmg to all enemies and detonate Burn for 5 dmg per stack.",
       "effects": [
-        { "type": "damage", "value": 5 },
-        { "type": "detonate_status", "status": "burn", "damage_per_stack": 4 }
-      ]
+        { "type": "damage", "damage_type": "fire", "value": 7 },
+        { "type": "detonate_status", "status": "burn", "damage_per_stack": 5 }
+      ],
+      "variant": {
+        "variant_id": "arcane_detonation_smoldering_nova",
+        "variant_name": "Smoldering Nova",
+        "unlock_milestone": { "milestone": "burn_detonated", "threshold": 12 },
+        "tradeoff_summary": "Reduces detonation multiplier from 5 to 3 dmg/stack, but costs 1 AP instead of 2 AP.",
+        "modifications": [
+          { "op": "modify_ap_cost", "delta": -1 },
+          { "op": "modify_dot", "status": "burn", "damage_per_stack": 3 }
+        ]
+      }
     },
     {
       "id": "napalm_burst",
@@ -164,11 +290,17 @@
       "cooldown": 2,
       "target": "tile_aoe",
       "range": 4,
+      "min_range": 1,
+      "max_range": 4,
       "aoe_radius": 1,
-      "description": "Blast (Rng 4, 3x3): Deal 6 damage and apply 4 Burn to all enemies in area.",
+      "aoe_shape": "diamond_radius",
+      "requires_los": false,
+      "damage_type": "fire",
+      "tags": ["ranged", "fire", "aoe", "status"],
+      "description": "Blast (Rng 4, 3x3): Deal 9 fire dmg and apply 5 Burn to all enemies in area.",
       "effects": [
-        { "type": "damage", "value": 6 },
-        { "type": "apply_status", "status": "burn", "value": 4 }
+        { "type": "damage", "damage_type": "fire", "value": 9 },
+        { "type": "apply_status", "status": "burn", "value": 5 }
       ]
     },
     {
@@ -176,13 +308,19 @@
       "name": "Chain Scorch",
       "class_id": "arc_conduit",
       "ap_cost": 1,
-      "cooldown": 1,
+      "cooldown": 2,
       "target": "single_enemy",
       "range": 4,
+      "min_range": 1,
+      "max_range": 4,
       "aoe_radius": 0,
-      "description": "Ranged (Rng 4): Deal 9 damage, apply 2 Burn and 1 Vulnerable.",
+      "aoe_shape": "single_tile",
+      "requires_los": true,
+      "damage_type": "fire",
+      "tags": ["ranged", "fire", "status", "burst"],
+      "description": "Ranged (Rng 4): Deal 9 fire dmg, apply 2 Burn and 1 Vulnerable (2t CD).",
       "effects": [
-        { "type": "damage", "value": 9 },
+        { "type": "damage", "damage_type": "fire", "value": 9 },
         { "type": "apply_status", "status": "burn", "value": 2 },
         { "type": "apply_status", "status": "vulnerable", "value": 1 }
       ]
@@ -192,15 +330,33 @@
       "name": "Radiant Mend",
       "class_id": "penance_medic",
       "ap_cost": 1,
-      "cooldown": 0,
+      "cooldown": 1,
       "target": "single_ally",
       "range": 4,
+      "min_range": 0,
+      "max_range": 4,
       "aoe_radius": 0,
-      "description": "Support (Rng 4): Heal an ally for 10 HP and apply 2 Bless.",
+      "aoe_shape": "single_tile",
+      "requires_los": false,
+      "damage_type": "none",
+      "tags": ["heal", "radiant", "status"],
+      "description": "Support (Rng 4): Heal an ally for 7 HP and apply 2 Bless (1t CD).",
       "effects": [
-        { "type": "heal", "value": 10 },
+        { "type": "heal", "value": 7 },
         { "type": "apply_status", "status": "bless", "value": 2 }
-      ]
+      ],
+      "variant": {
+        "variant_id": "radiant_mend_martyr_ward",
+        "variant_name": "Martyr's Ward",
+        "unlock_milestone": { "milestone": "overheal_converted", "threshold": 20 },
+        "tradeoff_summary": "Trades -2 healing for +5 immediate Block and 0 cooldown.",
+        "modifications": [
+          { "op": "modify_cooldown", "delta": -1 },
+          { "op": "modify_effect", "effect_type": "heal", "delta": -2 },
+          { "op": "add_effect", "effect": { "type": "block", "value": 5 } },
+          { "op": "add_tag", "tag": "block" }
+        ]
+      }
     },
     {
       "id": "smite",
@@ -210,12 +366,30 @@
       "cooldown": 0,
       "target": "single_enemy",
       "range": 3,
+      "min_range": 1,
+      "max_range": 3,
       "aoe_radius": 0,
-      "description": "Ranged (Rng 3): Deal 7 damage and apply 1 Vulnerable.",
+      "aoe_shape": "single_tile",
+      "requires_los": true,
+      "damage_type": "radiant",
+      "tags": ["ranged", "radiant", "status"],
+      "description": "Ranged (Rng 3): Deal 8 radiant dmg and apply 1 Vulnerable.",
       "effects": [
-        { "type": "damage", "value": 7 },
+        { "type": "damage", "damage_type": "radiant", "value": 8 },
         { "type": "apply_status", "status": "vulnerable", "value": 1 }
-      ]
+      ],
+      "variant": {
+        "variant_id": "smite_searing_censure",
+        "variant_name": "Searing Censure",
+        "unlock_milestone": { "milestone": "kills", "threshold": 3 },
+        "tradeoff_summary": "Trades Vulnerable for 3 Burn and +1 range.",
+        "modifications": [
+          { "op": "remove_effect", "effect_type": "apply_status", "status": "vulnerable" },
+          { "op": "add_effect", "effect": { "type": "apply_status", "status": "burn", "value": 3 } },
+          { "op": "modify_range", "delta": 1 },
+          { "op": "add_tag", "tag": "fire" }
+        ]
+      }
     },
     {
       "id": "sanctuary_pulse",
@@ -225,10 +399,16 @@
       "cooldown": 2,
       "target": "all_heroes",
       "range": 0,
+      "min_range": 0,
+      "max_range": 0,
       "aoe_radius": 0,
-      "description": "Squad: Heal all heroes for 9 HP and grant 2 Bless (triggers overheal shields).",
+      "aoe_shape": "single_tile",
+      "requires_los": false,
+      "damage_type": "none",
+      "tags": ["heal", "radiant", "aoe", "status"],
+      "description": "Squad: Heal all heroes for 7 HP and grant 2 Bless (triggers overheal shields).",
       "effects": [
-        { "type": "heal", "value": 9 },
+        { "type": "heal", "value": 7 },
         { "type": "apply_status", "status": "bless", "value": 2 }
       ]
     },
@@ -237,14 +417,20 @@
       "name": "Judgment Flare",
       "class_id": "inquisitor_bellringer",
       "ap_cost": 1,
-      "cooldown": 1,
+      "cooldown": 2,
       "target": "single_enemy",
       "range": 4,
+      "min_range": 1,
+      "max_range": 4,
       "aoe_radius": 0,
-      "description": "Ranged (Rng 4): Deal 10 damage, apply 2 Vulnerable and 2 Burn.",
+      "aoe_shape": "single_tile",
+      "requires_los": true,
+      "damage_type": "radiant",
+      "tags": ["ranged", "radiant", "fire", "status"],
+      "description": "Ranged (Rng 4): Deal 9 radiant dmg, apply 1 Vulnerable and 2 Burn (2t CD).",
       "effects": [
-        { "type": "damage", "value": 10 },
-        { "type": "apply_status", "status": "vulnerable", "value": 2 },
+        { "type": "damage", "damage_type": "radiant", "value": 9 },
+        { "type": "apply_status", "status": "vulnerable", "value": 1 },
         { "type": "apply_status", "status": "burn", "value": 2 }
       ]
     },
@@ -256,65 +442,111 @@
       "cooldown": 0,
       "target": "self",
       "range": 0,
+      "min_range": 0,
+      "max_range": 0,
       "aoe_radius": 0,
-      "description": "Summon: Raise 1 Skeleton pet beside Bone Caller (4 ATK, max 3).",
+      "aoe_shape": "single_tile",
+      "requires_los": false,
+      "damage_type": "necrotic",
+      "tags": ["summon", "necrotic", "control"],
+      "description": "Summon: Raise 1 Skeleton pet beside Bone Caller (5 ATK, max 3).",
       "effects": [
         {
           "type": "summon",
           "unit": "skeleton",
           "name": "Skeleton",
-          "attack": 4,
+          "attack": 5,
+          "ai_behavior": "rush_nearest",
           "max_count": 3
         }
-      ]
+      ],
+      "variant": {
+        "variant_id": "raise_skeleton_bone_archer",
+        "variant_name": "Raise Skeletal Archer",
+        "unlock_milestone": { "milestone": "summon_kills", "threshold": 5 },
+        "tradeoff_summary": "Summons a ranged kite_and_shoot Skeletal Archer (Rng 3, 4 ATK) instead of melee rusher.",
+        "modifications": [
+          { "op": "modify_summon", "unit": "skeletal_archer", "name": "Skeletal Archer", "attack": 4, "attack_range": 3, "ai_behavior": "kite_and_shoot" },
+          { "op": "add_tag", "tag": "ranged" }
+        ]
+      }
     },
     {
       "id": "bone_shatter",
       "name": "Bone Shatter",
       "class_id": "bone_caller",
-      "ap_cost": 1,
+      "ap_cost": 2,
       "cooldown": 1,
       "target": "all_enemies",
       "range": 5,
+      "min_range": 1,
+      "max_range": 5,
       "aoe_radius": 0,
+      "aoe_shape": "diamond_radius",
+      "requires_los": false,
       "requires_minions": 1,
-      "description": "Room AoE: Sacrifice 1 Skeleton pet to deal 14 damage to all enemies.",
+      "damage_type": "necrotic",
+      "tags": ["necrotic", "aoe", "burst"],
+      "description": "Room AoE (2 AP): Sacrifice 1 Skeleton pet to deal 13 necrotic dmg to all enemies.",
       "effects": [
         { "type": "sacrifice_minion", "value": 1 },
-        { "type": "damage", "value": 14 }
-      ]
+        { "type": "damage", "damage_type": "necrotic", "value": 13 }
+      ],
+      "variant": {
+        "variant_id": "bone_shatter_marrow_implosion",
+        "variant_name": "Marrow Implosion",
+        "unlock_milestone": { "milestone": "summon_kills", "threshold": 3 },
+        "tradeoff_summary": "Costs 1 AP instead of 2 AP, but narrows blast to a 3x3 tile_aoe (11 dmg + 2 Vulnerable).",
+        "modifications": [
+          { "op": "modify_ap_cost", "delta": -1 },
+          { "op": "modify_damage", "delta": -2 },
+          { "op": "add_effect", "effect": { "type": "apply_status", "status": "vulnerable", "value": 2 } }
+        ]
+      }
     },
     {
       "id": "skeletal_legion",
       "name": "Skeletal Legion",
       "class_id": "ossified_marshal",
-      "ap_cost": 2,
+      "ap_cost": 1,
       "cooldown": 2,
       "target": "all_heroes",
       "range": 0,
+      "min_range": 0,
+      "max_range": 0,
       "aoe_radius": 0,
-      "description": "Summon 2 Skeleton pets (up to cap 3) and grant all heroes 5 Block.",
+      "aoe_shape": "single_tile",
+      "requires_los": false,
+      "damage_type": "necrotic",
+      "tags": ["summon", "necrotic", "block", "aoe"],
+      "description": "Squad (1 AP): Summon 2 Skeleton pets (5 ATK, cap 3) and grant all heroes 6 Block.",
       "effects": [
-        { "type": "summon", "target": "self", "unit": "skeleton", "name": "Skeleton", "attack": 4, "max_count": 3 },
-        { "type": "summon", "target": "self", "unit": "skeleton", "name": "Skeleton", "attack": 4, "max_count": 3 },
-        { "type": "block", "value": 5 }
+        { "type": "summon", "target": "self", "unit": "skeleton", "name": "Skeleton", "attack": 5, "ai_behavior": "rush_nearest", "max_count": 3 },
+        { "type": "summon", "target": "self", "unit": "skeleton", "name": "Skeleton", "attack": 5, "ai_behavior": "rush_nearest", "max_count": 3 },
+        { "type": "block", "value": 6 }
       ]
     },
     {
       "id": "corpse_rupture",
       "name": "Corpse Rupture",
       "class_id": "marrow_bomber",
-      "ap_cost": 1,
+      "ap_cost": 2,
       "cooldown": 1,
       "target": "tile_aoe",
       "range": 4,
+      "min_range": 1,
+      "max_range": 4,
       "aoe_radius": 1,
+      "aoe_shape": "diamond_radius",
+      "requires_los": false,
       "requires_minions": 1,
-      "description": "Blast (Rng 4, 3x3): Sacrifice 1 Skeleton to deal 12 damage + 3 Poison in area.",
+      "damage_type": "necrotic",
+      "tags": ["necrotic", "poison", "aoe", "burst"],
+      "description": "Blast (Rng 4, 3x3, 2 AP): Sacrifice 1 Skeleton for 12 necrotic dmg + 4 Poison in area.",
       "effects": [
         { "type": "sacrifice_minion", "value": 1 },
-        { "type": "damage", "value": 12 },
-        { "type": "apply_status", "status": "poison", "value": 3 }
+        { "type": "damage", "damage_type": "necrotic", "value": 12 },
+        { "type": "apply_status", "status": "poison", "value": 4 }
       ]
     }
   ]
