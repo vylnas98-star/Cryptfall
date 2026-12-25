@@ -500,6 +500,7 @@
         "modifications": [
           { "op": "modify_ap_cost", "delta": -1 },
           { "op": "modify_damage", "delta": -2 },
+          { "op": "modify_target", "target": "tile_aoe", "range": 4, "aoe_radius": 1 },
           { "op": "add_effect", "effect": { "type": "apply_status", "status": "vulnerable", "value": 2 } }
         ]
       }

@@ -28,6 +28,7 @@
     "ossified_marshal": { "image": "", "shape": "skull", "primary": "#a3d4cb", "secondary": "#4f8078", "badge": "OM" },
     "marrow_bomber": { "image": "", "shape": "skull", "primary": "#93c47d", "secondary": "#4f753e", "badge": "MB" },
     "skeleton": { "image": "", "shape": "minion", "primary": "#d8e2dc", "secondary": "#7d8a84", "badge": "SK" },
+    "skeletal_archer": { "image": "", "shape": "minion", "primary": "#a3d4cb", "secondary": "#436b64", "badge": "SA" },
     "goblin_raider": { "image": "", "shape": "goblin", "primary": "#84a96c", "secondary": "#496339", "badge": "GR" },
     "crypt_knight": { "image": "", "shape": "knight", "primary": "#d15648", "secondary": "#7d2920", "badge": "CK" },
     "crypt_lord": { "image": "", "shape": "boss", "primary": "#e06d3b", "secondary": "#8c271e", "badge": "CL" }
