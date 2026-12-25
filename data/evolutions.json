@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2",
+  "schema_version": "2.0",
   "design_model": "primal_hunter_ability_evolutions",
   "controlled_tags": [
     "melee",
@@ -18,8 +18,16 @@
   ],
   "weighted_draft_formula": "1 + (matching_tag_uses * 0.5)",
   "achievement_weight_multiplier": 2.5,
-  "achievement_locked_rarities": ["Rare", "Epic"],
-  "rarity_order": ["Epic", "Rare", "Uncommon", "Common"],
+  "achievement_locked_rarities": [
+    "Rare",
+    "Epic"
+  ],
+  "rarity_order": [
+    "Epic",
+    "Rare",
+    "Uncommon",
+    "Common"
+  ],
   "rarity_weights": {
     "Epic": 3.0,
     "Rare": 2.2,
@@ -33,12 +41,20 @@
       "tier": 2,
       "rarity": "Common",
       "allowed_base": "any",
-      "tags": ["melee", "ranged", "burst"],
+      "tags": [
+        "melee",
+        "ranged",
+        "burst"
+      ],
       "requires": {},
       "description": "Sharpen your primary attack skill (+2 base damage) and gain +4 Max HP.",
       "grants": {
         "hp_bonus": 4,
-        "skill_modifier": { "match_tag": "any_damage", "op": "modify_damage", "delta": 2 }
+        "skill_modifier": {
+          "match_tag": "any_damage",
+          "op": "modify_damage",
+          "delta": 2
+        }
       }
     },
     {
@@ -47,12 +63,21 @@
       "tier": 2,
       "rarity": "Common",
       "allowed_base": "any",
-      "tags": ["control", "block", "melee"],
+      "tags": [
+        "control",
+        "block",
+        "melee"
+      ],
       "requires": {},
       "description": "Gain +1 Move Range and reduce one utility skill's cooldown by 1 (min 1).",
       "grants": {
         "move_bonus": 1,
-        "skill_modifier": { "match_tag": "control", "op": "modify_cooldown", "delta": -1, "min": 1 }
+        "skill_modifier": {
+          "match_tag": "control",
+          "op": "modify_cooldown",
+          "delta": -1,
+          "min": 1
+        }
       }
     },
     {
@@ -61,12 +86,20 @@
       "tier": 2,
       "rarity": "Common",
       "allowed_base": "any",
-      "tags": ["status", "heal", "summon"],
+      "tags": [
+        "status",
+        "heal",
+        "summon"
+      ],
       "requires": {},
       "description": "Gain +5 Max HP and extend the range of one ranged or support skill by +1 tile.",
       "grants": {
         "hp_bonus": 5,
-        "skill_modifier": { "match_tag": "any_ranged", "op": "modify_range", "delta": 1 }
+        "skill_modifier": {
+          "match_tag": "any_ranged",
+          "op": "modify_range",
+          "delta": 1
+        }
       }
     },
     {
@@ -75,7 +108,11 @@
       "tier": 2,
       "rarity": "Common",
       "allowed_base": "any",
-      "tags": ["block", "melee", "heal"],
+      "tags": [
+        "block",
+        "melee",
+        "heal"
+      ],
       "requires": {},
       "description": "Harden your resilience: gain +8 Max HP immediately.",
       "grants": {
@@ -88,12 +125,21 @@
       "tier": 2,
       "rarity": "Common",
       "allowed_base": "any",
-      "tags": ["fire", "necrotic", "radiant", "poison"],
+      "tags": [
+        "fire",
+        "necrotic",
+        "radiant",
+        "poison"
+      ],
       "requires": {},
       "description": "Gain +3 Max HP and add +2 damage to one status or elemental skill.",
       "grants": {
         "hp_bonus": 3,
-        "skill_modifier": { "match_tag": "status", "op": "modify_damage", "delta": 2 }
+        "skill_modifier": {
+          "match_tag": "status",
+          "op": "modify_damage",
+          "delta": 2
+        }
       }
     },
     {
@@ -102,7 +148,11 @@
       "tier": 2,
       "rarity": "Common",
       "allowed_base": "any",
-      "tags": ["ranged", "control", "burst"],
+      "tags": [
+        "ranged",
+        "control",
+        "burst"
+      ],
       "requires": {},
       "description": "Gain +1 Move Range and +4 Max HP for sharper Free Step positioning.",
       "grants": {
@@ -116,11 +166,20 @@
       "tier": 2,
       "rarity": "Uncommon",
       "allowed_base": "man_at_arms",
-      "tags": ["melee", "block", "control"],
+      "tags": [
+        "melee",
+        "block",
+        "control"
+      ],
       "requires": {
-        "tags": { "melee": 2, "block": 1 }
+        "tags": {
+          "melee": 2,
+          "block": 1
+        }
       },
-      "relevant_achievements": ["ach_first_blood"],
+      "relevant_achievements": [
+        "ach_first_blood"
+      ],
       "description": "Evolves Shield Bash into Battering Ram (+2 dmg, Push 1 tile) and unlocks Seismic Slam.",
       "grants": {
         "hp_bonus": 4,
@@ -134,11 +193,19 @@
       "tier": 2,
       "rarity": "Uncommon",
       "allowed_base": "man_at_arms",
-      "tags": ["melee", "burst", "block"],
+      "tags": [
+        "melee",
+        "burst",
+        "block"
+      ],
       "requires": {
-        "tags": { "melee": 2 }
+        "tags": {
+          "melee": 2
+        }
       },
-      "relevant_achievements": ["ach_first_blood"],
+      "relevant_achievements": [
+        "ach_first_blood"
+      ],
       "description": "Unlocks Bulwark Charge (1 AP heavy lunge + 8 Block) and grants +4 Max HP.",
       "grants": {
         "hp_bonus": 4,
@@ -151,12 +218,22 @@
       "tier": 2,
       "rarity": "Rare",
       "allowed_base": "man_at_arms",
-      "tags": ["block", "control"],
+      "tags": [
+        "block",
+        "control"
+      ],
       "requires": {
-        "tags": { "block": 3, "control": 2 },
-        "milestones": { "damage_blocked": 35 }
+        "tags": {
+          "block": 3,
+          "control": 2
+        },
+        "milestones": {
+          "damage_blocked": 35
+        }
       },
-      "relevant_achievements": ["ach_iron_bastion"],
+      "relevant_achievements": [
+        "ach_iron_bastion"
+      ],
       "description": "Evolves Iron Wall into Bastion Stance (+4 Block, +1 Bless) and unlocks Phalanx Oath.",
       "grants": {
         "hp_bonus": 5,
@@ -170,11 +247,20 @@
       "tier": 2,
       "rarity": "Uncommon",
       "allowed_base": "scoundrel",
-      "tags": ["poison", "status", "ranged"],
+      "tags": [
+        "poison",
+        "status",
+        "ranged"
+      ],
       "requires": {
-        "tags": { "poison": 2, "status": 2 }
+        "tags": {
+          "poison": 2,
+          "status": 2
+        }
       },
-      "relevant_achievements": ["ach_first_blood"],
+      "relevant_achievements": [
+        "ach_first_blood"
+      ],
       "description": "Evolves Venom Shiv into Neurotoxin Dart (+1 Rng, +1 Vulnerable) and unlocks Plague Flask.",
       "grants": {
         "hp_bonus": 4,
@@ -188,11 +274,19 @@
       "tier": 2,
       "rarity": "Uncommon",
       "allowed_base": "scoundrel",
-      "tags": ["poison", "burst", "ranged"],
+      "tags": [
+        "poison",
+        "burst",
+        "ranged"
+      ],
       "requires": {
-        "tags": { "poison": 2 }
+        "tags": {
+          "poison": 2
+        }
       },
-      "relevant_achievements": ["ach_first_blood"],
+      "relevant_achievements": [
+        "ach_first_blood"
+      ],
       "description": "Unlocks Toxic Catalyst (detonate Poison stacks for burst damage) and grants +4 Max HP.",
       "grants": {
         "hp_bonus": 4,
@@ -205,12 +299,23 @@
       "tier": 2,
       "rarity": "Rare",
       "allowed_base": "scoundrel",
-      "tags": ["melee", "burst"],
+      "tags": [
+        "melee",
+        "burst"
+      ],
       "requires": {
-        "tags": { "melee": 2, "burst": 2 },
-        "milestones": { "kills": 4 }
+        "tags": {
+          "melee": 2,
+          "burst": 2
+        },
+        "milestones": {
+          "kills": 4
+        }
       },
-      "relevant_achievements": ["ach_executioner", "ach_resist_breaker"],
+      "relevant_achievements": [
+        "ach_executioner",
+        "ach_resist_breaker"
+      ],
       "description": "Evolves Backstab into Artery Sever (+1 Rng lunge, bypasses Block) and unlocks Hamstring Lunge.",
       "grants": {
         "hp_bonus": 4,
@@ -225,11 +330,20 @@
       "tier": 2,
       "rarity": "Uncommon",
       "allowed_base": "flash_elementalist",
-      "tags": ["fire", "aoe", "ranged"],
+      "tags": [
+        "fire",
+        "aoe",
+        "ranged"
+      ],
       "requires": {
-        "tags": { "fire": 3, "aoe": 1 }
+        "tags": {
+          "fire": 3,
+          "aoe": 1
+        }
       },
-      "relevant_achievements": ["ach_pyromania"],
+      "relevant_achievements": [
+        "ach_pyromania"
+      ],
       "description": "Evolves Arcane Detonation into Smoldering Nova (1 AP cost) and unlocks Napalm Burst.",
       "grants": {
         "hp_bonus": 4,
@@ -243,11 +357,19 @@
       "tier": 2,
       "rarity": "Uncommon",
       "allowed_base": "flash_elementalist",
-      "tags": ["fire", "aoe", "control"],
+      "tags": [
+        "fire",
+        "aoe",
+        "control"
+      ],
       "requires": {
-        "tags": { "fire": 2 }
+        "tags": {
+          "fire": 2
+        }
       },
-      "relevant_achievements": ["ach_first_blood"],
+      "relevant_achievements": [
+        "ach_first_blood"
+      ],
       "description": "Unlocks Solar Flare (1 AP 3x3 fire blast + Burn + Vulnerable) and grants +3 Max HP.",
       "grants": {
         "hp_bonus": 3,
@@ -260,16 +382,31 @@
       "tier": 2,
       "rarity": "Epic",
       "allowed_base": "any",
-      "tags": ["fire", "ranged", "burst"],
+      "tags": [
+        "fire",
+        "ranged",
+        "burst"
+      ],
       "requires": {
-        "tags": { "fire": 4 },
-        "milestones": { "burn_detonated": 10 }
+        "tags": {
+          "fire": 4
+        },
+        "milestones": {
+          "burn_detonated": 10
+        }
       },
       "alt_requires": {
-        "tags": { "fire": 2 },
-        "milestones": { "kill_resistant_enemy": 1 }
+        "tags": {
+          "fire": 2
+        },
+        "milestones": {
+          "kill_resistant_enemy": 1
+        }
       },
-      "relevant_achievements": ["ach_resist_breaker", "ach_pyromania"],
+      "relevant_achievements": [
+        "ach_resist_breaker",
+        "ach_pyromania"
+      ],
       "description": "Cross-class Fire evolution: evolves Firebolt into Ash-Piercing Lance (100% resist/Block pierce, +1 Rng) and unlocks Chain Scorch.",
       "grants": {
         "hp_bonus": 4,
@@ -283,12 +420,23 @@
       "tier": 2,
       "rarity": "Rare",
       "allowed_base": "penance_medic",
-      "tags": ["heal", "radiant", "block"],
+      "tags": [
+        "heal",
+        "radiant",
+        "block"
+      ],
       "requires": {
-        "tags": { "heal": 2, "radiant": 2 },
-        "milestones": { "overheal_converted": 15 }
+        "tags": {
+          "heal": 2,
+          "radiant": 2
+        },
+        "milestones": {
+          "overheal_converted": 15
+        }
       },
-      "relevant_achievements": ["ach_overheal_shield"],
+      "relevant_achievements": [
+        "ach_overheal_shield"
+      ],
       "description": "Evolves Radiant Mend into Martyr's Ward (0 CD, immediate Block) and unlocks Sanctuary Pulse.",
       "grants": {
         "hp_bonus": 5,
@@ -302,11 +450,20 @@
       "tier": 2,
       "rarity": "Uncommon",
       "allowed_base": "penance_medic",
-      "tags": ["radiant", "status", "fire"],
+      "tags": [
+        "radiant",
+        "status",
+        "fire"
+      ],
       "requires": {
-        "tags": { "radiant": 2, "status": 2 }
+        "tags": {
+          "radiant": 2,
+          "status": 2
+        }
       },
-      "relevant_achievements": ["ach_first_blood"],
+      "relevant_achievements": [
+        "ach_first_blood"
+      ],
       "description": "Evolves Smite into Searing Censure (+3 Burn, +1 Rng) and unlocks Judgment Flare.",
       "grants": {
         "hp_bonus": 4,
@@ -320,11 +477,19 @@
       "tier": 2,
       "rarity": "Uncommon",
       "allowed_base": "penance_medic",
-      "tags": ["radiant", "aoe", "heal"],
+      "tags": [
+        "radiant",
+        "aoe",
+        "heal"
+      ],
       "requires": {
-        "tags": { "radiant": 2 }
+        "tags": {
+          "radiant": 2
+        }
       },
-      "relevant_achievements": ["ach_first_blood"],
+      "relevant_achievements": [
+        "ach_first_blood"
+      ],
       "description": "Unlocks Consecrate Ground (3x3 radiant blast + Vulnerable + self heal) and grants +4 Max HP.",
       "grants": {
         "hp_bonus": 4,
@@ -337,12 +502,24 @@
       "tier": 2,
       "rarity": "Rare",
       "allowed_base": "bone_caller",
-      "tags": ["summon", "necrotic", "control"],
+      "tags": [
+        "summon",
+        "necrotic",
+        "control"
+      ],
       "requires": {
-        "tags": { "summon": 2, "necrotic": 2 },
-        "milestones": { "summon_kills": 3 }
+        "tags": {
+          "summon": 2,
+          "necrotic": 2
+        },
+        "milestones": {
+          "summon_kills": 3
+        }
       },
-      "relevant_achievements": ["ach_skeleton_crew", "ach_unpaid_labor"],
+      "relevant_achievements": [
+        "ach_skeleton_crew",
+        "ach_unpaid_labor"
+      ],
       "description": "Evolves Raise Skeleton into Raise Skeletal Archer (kite_and_shoot Rng 3) and unlocks Skeletal Legion.",
       "grants": {
         "hp_bonus": 5,
@@ -356,11 +533,19 @@
       "tier": 2,
       "rarity": "Uncommon",
       "allowed_base": "bone_caller",
-      "tags": ["necrotic", "summon", "burst"],
+      "tags": [
+        "necrotic",
+        "summon",
+        "burst"
+      ],
       "requires": {
-        "tags": { "summon": 2 }
+        "tags": {
+          "summon": 2
+        }
       },
-      "relevant_achievements": ["ach_skeleton_crew"],
+      "relevant_achievements": [
+        "ach_skeleton_crew"
+      ],
       "description": "Unlocks Ossuary Barrage (1 AP Block-piercing bone volley while minion is active) and grants +4 Max HP.",
       "grants": {
         "hp_bonus": 4,
@@ -373,21 +558,220 @@
       "tier": 2,
       "rarity": "Epic",
       "allowed_base": "any",
-      "tags": ["necrotic", "aoe", "burst"],
+      "tags": [
+        "necrotic",
+        "aoe",
+        "burst"
+      ],
       "requires": {
-        "tags": { "necrotic": 3, "aoe": 1 },
-        "milestones": { "kills": 4 }
+        "tags": {
+          "necrotic": 3,
+          "aoe": 1
+        },
+        "milestones": {
+          "kills": 4
+        }
       },
       "alt_requires": {
-        "tags": { "necrotic": 2 },
-        "milestones": { "kill_resistant_enemy": 1 }
+        "tags": {
+          "necrotic": 2
+        },
+        "milestones": {
+          "kill_resistant_enemy": 1
+        }
       },
-      "relevant_achievements": ["ach_executioner", "ach_resist_breaker"],
+      "relevant_achievements": [
+        "ach_executioner",
+        "ach_resist_breaker"
+      ],
       "description": "Cross-class Necrotic evolution: evolves Bone Shatter into Marrow Implosion (1 AP, +2 Vulnerable) and unlocks Corpse Rupture.",
       "grants": {
         "hp_bonus": 4,
         "unlock_variant": "bone_shatter_marrow_implosion",
         "unlock_skill": "corpse_rupture"
+      }
+    },
+    {
+      "id": "evo_rare_field_first_aid",
+      "name": "Emergency Triage",
+      "tier": 2,
+      "rarity": "Rare",
+      "allowed_base": "any",
+      "tags": [
+        "heal",
+        "block",
+        "control"
+      ],
+      "requires": {},
+      "relevant_achievements": [
+        "ach_scraping_by"
+      ],
+      "description": "Unlocked by surviving <=25% HP: learn Field First Aid (11-16 HP heal + 6 Block).",
+      "grants": {
+        "unlock_skill": "field_first_aid"
+      }
+    },
+    {
+      "id": "evo_rare_blood_berserk",
+      "name": "Cornered Berserker",
+      "tier": 2,
+      "rarity": "Rare",
+      "allowed_base": "any",
+      "tags": [
+        "melee",
+        "burst",
+        "control"
+      ],
+      "requires": {},
+      "relevant_achievements": [
+        "ach_scraping_by"
+      ],
+      "description": "Unlocked by surviving <=25% HP: learn Blood-Frenzy Strike (12 dmg, 1.5x at low HP, bypasses Block + 2 Bless).",
+      "grants": {
+        "unlock_skill": "reckless_berserk"
+      }
+    },
+    {
+      "id": "evo_rare_flawless_tempo",
+      "name": "Broadcast Perfection",
+      "tier": 2,
+      "rarity": "Rare",
+      "allowed_base": "any",
+      "tags": [
+        "control",
+        "burst",
+        "ranged"
+      ],
+      "requires": {},
+      "relevant_achievements": [
+        "ach_untouchable"
+      ],
+      "description": "Unlocked by a Flawless Victory: learn Tempo Surge (0 AP: +1 Party AP and +2 Bless).",
+      "grants": {
+        "unlock_skill": "tempo_surge"
+      }
+    },
+    {
+      "id": "evo_rare_blitz_flurry",
+      "name": "Relentless Blitz",
+      "tier": 2,
+      "rarity": "Rare",
+      "allowed_base": "any",
+      "tags": [
+        "burst",
+        "melee",
+        "ranged"
+      ],
+      "requires": {},
+      "relevant_achievements": [
+        "ach_blitz_clear"
+      ],
+      "description": "Unlocked by a <=3-turn clear: learn Blitz Flurry (10 dmg + 2 Vulnerable, Rng 3).",
+      "grants": {
+        "unlock_skill": "blitz_flurry"
+      }
+    },
+    {
+      "id": "evo_rare_bone_tide",
+      "name": "Graveyard Shift",
+      "tier": 2,
+      "rarity": "Rare",
+      "allowed_base": "bone_caller",
+      "tags": [
+        "summon",
+        "necrotic",
+        "control"
+      ],
+      "requires": {
+        "tags": {
+          "summon": 2
+        }
+      },
+      "relevant_achievements": [
+        "ach_overwhelming_swarm"
+      ],
+      "description": "Unlocked by finishing with 3+ Skeletons: learn Bone Frenzy (summon Skeleton + 2 Bless + 6 Block).",
+      "grants": {
+        "unlock_skill": "bone_frenzy"
+      }
+    },
+    {
+      "id": "evo_rare_virulent_bloom",
+      "name": "Alchemical Collapse",
+      "tier": 2,
+      "rarity": "Rare",
+      "allowed_base": "any",
+      "tags": [
+        "poison",
+        "fire",
+        "status"
+      ],
+      "requires": {},
+      "relevant_achievements": [
+        "ach_status_melt"
+      ],
+      "description": "Unlocked by a Poison/Burn DoT kill: learn Alchemical Surge (3x3 area 3 Poison + 3 Burn).",
+      "grants": {
+        "unlock_skill": "alchemical_surge"
+      }
+    }
+  ],
+  "ability_draft_count": 5,
+  "stat_draft_count": 3,
+  "own_class_weight_multiplier": 3.2,
+  "cross_class_low_tier_chance": 0.25,
+  "stat_upgrades": [
+    {
+      "id": "stat_vitality_surge",
+      "name": "Iron Sinew",
+      "description": "Permanently gain +8 Max HP and heal 8 HP immediately.",
+      "grants": {
+        "hp_bonus": 8
+      }
+    },
+    {
+      "id": "stat_tactical_footwork",
+      "name": "Tactical Footwork",
+      "description": "Gain +1 Move Range for sharper Free Steps and +3 Max HP.",
+      "grants": {
+        "move_bonus": 1,
+        "hp_bonus": 3
+      }
+    },
+    {
+      "id": "stat_vanguard_might",
+      "name": "Combat Prowess",
+      "description": "Permanently gain +2 Attack Power on all attacks and +2 Max HP.",
+      "grants": {
+        "power_bonus": 2,
+        "hp_bonus": 2
+      }
+    },
+    {
+      "id": "stat_stoneplate",
+      "name": "Stoneplate Conditioning",
+      "description": "Start every combat with +5 Block and gain +4 Max HP.",
+      "grants": {
+        "start_block_bonus": 5,
+        "hp_bonus": 4
+      }
+    },
+    {
+      "id": "stat_predator_reflex",
+      "name": "Predator Reflexes",
+      "description": "Gain +1 Attack Power and +1 Move Range.",
+      "grants": {
+        "power_bonus": 1,
+        "move_bonus": 1
+      }
+    },
+    {
+      "id": "stat_field_resilience",
+      "name": "Broadcast Stamina",
+      "description": "Gain +6 Max HP and start every combat with +3 Block.",
+      "grants": {
+        "hp_bonus": 6,
+        "start_block_bonus": 3
       }
     }
   ]

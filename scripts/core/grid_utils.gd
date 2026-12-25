@@ -1,6 +1,6 @@
 class_name GridUtils
 extends RefCounted
-## Pure 2:1 isometric grid math, BFS pathfinding, range queries, and Fog of War helpers.
+## Pure 2:1 isometric grid math, ally-passthrough BFS pathfinding, range queries, and Fog of War helpers.
 
 const CARDINAL_DIRS: Array[Vector2i] = [
 	Vector2i(1, 0),
@@ -44,11 +44,25 @@ static func is_tile_walkable(gs: Node, x: int, y: int) -> bool:
 	return row.substr(x, 1) != "#"
 
 
-static func is_tile_occupied(gs: Node, x: int, y: int, ignore_uid: String = "") -> bool:
+static func get_occupant_at(gs: Node, x: int, y: int, ignore_uid: String = "") -> Dictionary:
 	for u in gs.get_all_living_grid_units():
 		if str(u.get("uid", "")) != ignore_uid and int(u["x"]) == x and int(u["y"]) == y:
-			return true
-	return false
+			return u
+	return {}
+
+
+static func is_tile_occupied(gs: Node, x: int, y: int, ignore_uid: String = "") -> bool:
+	return not get_occupant_at(gs, x, y, ignore_uid).is_empty()
+
+
+## Allies can pass through each other during movement, while enemies block traversal.
+static func is_tile_blocked_for_traversal(gs: Node, x: int, y: int, mover_team: String = "", ignore_uid: String = "") -> bool:
+	var occ := get_occupant_at(gs, x, y, ignore_uid)
+	if occ.is_empty():
+		return false
+	if mover_team != "" and gs.is_same_faction(mover_team, str(occ.get("team", ""))):
+		return false
+	return true
 
 
 static func find_nearest_free_tile(
@@ -93,7 +107,8 @@ static func find_shortest_path(
 	goal: Vector2i,
 	block_occupied: bool = false,
 	ignore_uid: String = "",
-	allow_goal_occupied: bool = false
+	allow_goal_occupied: bool = false,
+	mover_team: String = ""
 ) -> Array[Vector2i]:
 	var empty_path: Array[Vector2i] = []
 	if start == goal:
@@ -115,8 +130,13 @@ static func find_shortest_path(
 				continue
 
 			var is_goal: bool = (nxt == goal)
-			if block_occupied and not (is_goal and allow_goal_occupied) and is_tile_occupied(gs, nxt.x, nxt.y, ignore_uid):
-				continue
+			if block_occupied:
+				if is_goal:
+					if not allow_goal_occupied and is_tile_occupied(gs, nxt.x, nxt.y, ignore_uid):
+						continue
+				else:
+					if is_tile_blocked_for_traversal(gs, nxt.x, nxt.y, mover_team, ignore_uid):
+						continue
 
 			parent[nxt] = cur
 			if is_goal:
@@ -132,6 +152,7 @@ static func find_shortest_path(
 	return empty_path
 
 
+## Returns all tiles a unit can END its move on (passing through allies, never stopping on occupied tiles).
 static func get_reachable_move_tiles(gs: Node, unit: Dictionary) -> Dictionary:
 	var result: Dictionary = {}
 	if unit.is_empty() or int(unit.get("hp", 0)) <= 0:
@@ -146,6 +167,7 @@ static func get_reachable_move_tiles(gs: Node, unit: Dictionary) -> Dictionary:
 	var max_steps: int = maxi(1, int(unit.get("move_range", 3)))
 	var start: Vector2i = Vector2i(int(unit["x"]), int(unit["y"]))
 	var uid: String = str(unit.get("uid", ""))
+	var mover_team: String = str(unit.get("team", "hero"))
 	var dist: Dictionary = {start: 0}
 	var queue: Array[Vector2i] = [start]
 	var head: int = 0
@@ -163,11 +185,14 @@ static func get_reachable_move_tiles(gs: Node, unit: Dictionary) -> Dictionary:
 				continue
 			if not is_tile_walkable(gs, nxt.x, nxt.y):
 				continue
-			if is_tile_occupied(gs, nxt.x, nxt.y, uid):
+			# Allies can pass through each other; only opposing units block traversal
+			if is_tile_blocked_for_traversal(gs, nxt.x, nxt.y, mover_team, uid):
 				continue
 			dist[nxt] = cur_d + 1
-			result[nxt] = true
 			queue.append(nxt)
+			# Only unoccupied tiles are valid destinations to END movement on
+			if not is_tile_occupied(gs, nxt.x, nxt.y, uid):
+				result[nxt] = true
 
 	return result
 
@@ -176,13 +201,38 @@ static func get_skill_range_tiles(gs: Node, hero: Dictionary, skill: Dictionary)
 	var tiles: Dictionary = {}
 	if hero.is_empty() or skill.is_empty() or gs.grid_rows.is_empty():
 		return tiles
+
+	var target_mode: String = str(skill.get("target", ""))
 	var max_r: int = int(skill.get("range", 0))
+	var hx: int = int(hero["x"])
+	var hy: int = int(hero["y"])
+
+	if target_mode == "single_minion":
+		for m in gs.minions:
+			var mpos := Vector2i(int(m["x"]), int(m["y"]))
+			if max_r <= 0 or manhattan_dist(Vector2i(hx, hy), mpos) <= max_r:
+				tiles[mpos] = true
+		return tiles
+
+	if target_mode == "minion_command":
+		var sel_m_uid: String = str(gs.pending_skill.get("minion_uid", ""))
+		if sel_m_uid.is_empty():
+			for m in gs.minions:
+				tiles[Vector2i(int(m["x"]), int(m["y"]))] = true
+		else:
+			var minion: Dictionary = gs.get_minion_by_uid(sel_m_uid)
+			if not minion.is_empty():
+				var mpos := Vector2i(int(minion["x"]), int(minion["y"]))
+				var eff_r: int = maxi(1, int(minion.get("attack_range", 1))) + 2
+				for e in gs.get_living_enemies():
+					var epos := Vector2i(int(e["x"]), int(e["y"]))
+					if manhattan_dist(mpos, epos) <= eff_r:
+						tiles[epos] = true
+		return tiles
+
 	if max_r <= 0:
 		return tiles
 
-	var target_mode: String = str(skill.get("target", ""))
-	var hx: int = int(hero["x"])
-	var hy: int = int(hero["y"])
 	for gy in range(maxi(0, hy - max_r), mini(gs.grid_h - 1, hy + max_r) + 1):
 		for gx in range(maxi(0, hx - max_r), mini(gs.grid_w - 1, hx + max_r) + 1):
 			var d: int = manhattan_dist(Vector2i(hx, hy), Vector2i(gx, gy))
@@ -215,6 +265,20 @@ static func get_aoe_preview_tiles(gs: Node, hovered: Vector2i, hero: Dictionary,
 				var ty: int = hovered.y + dy
 				if is_tile_walkable(gs, tx, ty):
 					tiles[Vector2i(tx, ty)] = true
+	elif target_mode == "single_minion":
+		var valid_minions := get_skill_range_tiles(gs, hero, skill)
+		if valid_minions.has(hovered):
+			var rad: int = int(skill.get("aoe_radius", 2))
+			for dy in range(-rad, rad + 1):
+				for dx in range(-rad, rad + 1):
+					var tx: int = hovered.x + dx
+					var ty: int = hovered.y + dy
+					if is_tile_walkable(gs, tx, ty):
+						tiles[Vector2i(tx, ty)] = true
+	elif target_mode == "minion_command":
+		var valid_targets := get_skill_range_tiles(gs, hero, skill)
+		if valid_targets.has(hovered):
+			tiles[hovered] = true
 	elif target_mode == "empty_tile":
 		var max_r: int = int(skill.get("range", 3))
 		var d: int = manhattan_dist(Vector2i(hx, hy), hovered)
@@ -246,7 +310,6 @@ static func update_visibility(gs: Node) -> void:
 					gs.visible_tiles[pt] = true
 					gs.explored_tiles[pt] = true
 
-	# Keep active encounter room and framing walls fully visible during combat
 	if gs.mode == "combat" and gs.active_encounter.has("bounds"):
 		var b: Dictionary = gs.active_encounter["bounds"]
 		for gy in range(maxi(0, int(b["y1"]) - 1), mini(gs.grid_h - 1, int(b["y2"]) + 1) + 1):

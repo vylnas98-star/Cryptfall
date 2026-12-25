@@ -62,6 +62,8 @@ func resolve_target_unit(source: Dictionary, target: Dictionary, effect: Diction
 
 func compute_attack_damage_detailed(source: Dictionary, target: Dictionary, effect: Dictionary) -> Dictionary:
 	var dmg: float = float(effect.get("value", 0))
+	if str(source.get("team", "")) == "hero":
+		dmg += float(int(source.get("power_bonus", 0)))
 
 	if effect.has("bonus_if_target_has") and target.has("statuses"):
 		var req_raw: Variant = effect["bonus_if_target_has"]
@@ -73,6 +75,12 @@ func compute_attack_damage_detailed(source: Dictionary, target: Dictionary, effe
 				break
 		if has_cond:
 			dmg *= float(effect.get("bonus_multiplier", 1.0))
+
+	if effect.has("bonus_if_source_low_hp") and not source.is_empty():
+		var max_hp: float = maxf(1.0, float(int(source.get("max_hp", 1))))
+		var ratio: float = float(int(source.get("hp", 1))) / max_hp
+		if ratio <= float(effect["bonus_if_source_low_hp"]):
+			dmg *= float(effect.get("bonus_multiplier", 1.5))
 
 	if source.has("statuses") and int(source["statuses"].get("bless", 0)) > 0:
 		dmg += 3.0
@@ -179,7 +187,9 @@ func handle_unit_death(killer: Dictionary, victim: Dictionary, damage_type: Stri
 		evo.trigger_achievement("on_first_kill")
 
 		var killer_team: String = str(killer.get("team", ""))
-		if killer_team == "hero" and killer.has("tracker"):
+		if killer_team == "status":
+			evo.trigger_achievement("on_dot_kill")
+		elif killer_team == "hero" and killer.has("tracker"):
 			var ms: Dictionary = killer["tracker"]["milestones"]
 			ms["kills"] = int(ms.get("kills", 0)) + 1
 			if int(ms["kills"]) >= 4:
@@ -346,6 +356,9 @@ func resolve_effect(source: Dictionary, target: Dictionary, effect: Dictionary) 
 			if resolved_target.is_empty() or int(resolved_target.get("hp", 0)) <= 0:
 				return
 			var raw_heal: int = maxi(0, int(effect.get("value", 0)))
+			var low_bonus: int = int(effect.get("low_hp_bonus", 0))
+			if low_bonus > 0 and float(int(resolved_target["hp"])) / maxf(1.0, float(int(resolved_target["max_hp"]))) <= 0.5:
+				raw_heal += low_bonus
 			var missing_hp: int = maxi(0, int(resolved_target["max_hp"]) - int(resolved_target["hp"]))
 			var actual_heal: int = mini(raw_heal, missing_hp)
 			var overheal: int = maxi(0, raw_heal - actual_heal)
@@ -535,17 +548,59 @@ func resolve_effect(source: Dictionary, target: Dictionary, effect: Dictionary) 
 			evo.trigger_achievement("on_summon")
 
 		"sacrifice_minion":
+			var target_uid: String = str(effect.get("sacrifice_uid", ""))
 			var count: int = maxi(1, int(effect.get("value", effect.get("count", 1))))
 			var sacrificed: int = 0
 			gs.suppress_death_triggers = true
-			for _i in range(count):
-				if not gs.minions.is_empty():
-					var popped: Dictionary = gs.minions.pop_back()
-					gs.floater_requested.emit(Vector2i(int(popped["x"]), int(popped["y"])), "Shattered!", Color("#e57642"))
-					sacrificed += 1
+			if target_uid != "":
+				for i in range(gs.minions.size() - 1, -1, -1):
+					if str(gs.minions[i].get("uid", "")) == target_uid:
+						var popped: Dictionary = gs.minions[i]
+						gs.minions.remove_at(i)
+						gs.floater_requested.emit(Vector2i(int(popped["x"]), int(popped["y"])), "DETONATED!", Color("#e57642"))
+						gs.shake_requested.emit(6.5)
+						sacrificed += 1
+						break
+			else:
+				for _i in range(count):
+					if not gs.minions.is_empty():
+						var popped: Dictionary = gs.minions.pop_back()
+						gs.floater_requested.emit(Vector2i(int(popped["x"]), int(popped["y"])), "Shattered!", Color("#e57642"))
+						sacrificed += 1
 			gs.suppress_death_triggers = false
 			if sacrificed > 0:
-				gs.append_log("%s sacrifices %d Skeleton pet!" % [source["name"], sacrificed], "summon")
+				gs.append_log("%s detonates %d Skeleton pet!" % [source["name"], sacrificed], "summon")
+
+		"command_minion":
+			var m_uid: String = str(effect.get("minion_uid", ""))
+			var minion: Dictionary = gs.get_minion_by_uid(m_uid) if m_uid != "" else (gs.minions[0] if not gs.minions.is_empty() else {})
+			if minion.is_empty() or resolved_target.is_empty() or int(resolved_target.get("hp", 0)) <= 0:
+				return
+			var m_pos := Vector2i(int(minion["x"]), int(minion["y"]))
+			var t_pos := Vector2i(int(resolved_target["x"]), int(resolved_target["y"]))
+			var atk_rng: int = maxi(1, int(minion.get("attack_range", 1)))
+			var bonus_move: int = int(effect.get("bonus_move", 2))
+			if GridUtils.manhattan_dist(m_pos, t_pos) > atk_rng and bonus_move > 0:
+				var path := GridUtils.find_shortest_path(gs, m_pos, t_pos, true, str(minion["uid"]), true, "minion")
+				if path.size() > 1:
+					var steps_needed: int = maxi(1, GridUtils.manhattan_dist(m_pos, t_pos) - atk_rng)
+					var walk_n: int = mini(mini(bonus_move, path.size() - 1), steps_needed)
+					var last_valid := m_pos
+					for i in range(walk_n):
+						var step_p: Vector2i = path[i]
+						if not GridUtils.is_tile_occupied(gs, step_p.x, step_p.y, str(minion["uid"])):
+							last_valid = step_p
+					minion["x"] = last_valid.x
+					minion["y"] = last_valid.y
+					m_pos = last_valid
+			var eff_atk: int = gs.get_effective_minion_attack(minion) + int(effect.get("bonus_damage", 2))
+			gs.lunge_triggered.emit(str(minion["uid"]), m_pos, t_pos)
+			gs.append_log("%s commands %s to strike %s!" % [source["name"], minion["name"], resolved_target["name"]], "summon")
+			resolve_effect(minion, resolved_target, {
+				"type": "damage",
+				"damage_type": str(effect.get("damage_type", "necrotic")),
+				"value": eff_atk
+			})
 
 		"gain_ap":
 			var gain: int = maxi(0, int(effect.get("value", 0)))

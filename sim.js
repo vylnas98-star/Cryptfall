@@ -94,8 +94,27 @@ function getAllLivingUnits(state) {
   ];
 }
 
+function getOccupant(state, x, y, ignoreUid = null) {
+  return getAllLivingUnits(state).find((u) => u.uid !== ignoreUid && u.x === x && u.y === y) || null;
+}
+
 function isOccupied(state, x, y, ignoreUid = null) {
-  return getAllLivingUnits(state).some((u) => u.uid !== ignoreUid && u.x === x && u.y === y);
+  return getOccupant(state, x, y, ignoreUid) !== null;
+}
+
+function isSameFaction(teamA, teamB) {
+  if (!teamA || !teamB) return false;
+  const aAlly = teamA === "hero" || teamA === "minion";
+  const bAlly = teamB === "hero" || teamB === "minion";
+  if (aAlly && bAlly) return true;
+  return teamA === teamB;
+}
+
+function isBlockedForTraversal(state, x, y, moverTeam = "", ignoreUid = null) {
+  const occ = getOccupant(state, x, y, ignoreUid);
+  if (!occ) return false;
+  if (moverTeam && isSameFaction(moverTeam, occ.team)) return false;
+  return true;
 }
 
 function findNearestFreeTile(data, state, sx, sy, ignoreUid = null, bounds = null) {
@@ -128,7 +147,7 @@ function findNearestFreeTile(data, state, sx, sy, ignoreUid = null, bounds = nul
   return { x: sx, y: sy };
 }
 
-function findShortestPath(data, state, sx, sy, gx, gy, ignoreUid = null, allowGoalOccupied = true) {
+function findShortestPath(data, state, sx, sy, gx, gy, ignoreUid = null, allowGoalOccupied = true, moverTeam = "") {
   if (sx === gx && sy === gy) return [];
   const visited = new Set([`${sx},${sy}`]);
   const q = [{ x: sx, y: sy, path: [] }];
@@ -146,11 +165,13 @@ function findShortestPath(data, state, sx, sy, gx, gy, ignoreUid = null, allowGo
       const k = `${nx},${ny}`;
       if (visited.has(k) || !isWalkable(data, nx, ny)) continue;
       const isGoal = nx === gx && ny === gy;
-      if (isOccupied(state, nx, ny, ignoreUid) && !(isGoal && allowGoalOccupied)) continue;
-      const np = [...cur.path, { x: nx, y: ny }];
-      if (isGoal) return np;
+      if (isGoal) {
+        if (!allowGoalOccupied && isOccupied(state, nx, ny, ignoreUid)) continue;
+        return [...cur.path, { x: nx, y: ny }];
+      }
+      if (isBlockedForTraversal(state, nx, ny, moverTeam, ignoreUid)) continue;
       visited.add(k);
-      q.push({ x: nx, y: ny, path: np });
+      q.push({ x: nx, y: ny, path: [...cur.path, { x: nx, y: ny }] });
     }
   }
   return null;
@@ -174,10 +195,14 @@ function getReachableTiles(data, state, unit, maxSteps) {
       const ny = cur.y + dy;
       const k = `${nx},${ny}`;
       if (seen.has(k) || !isWalkable(data, nx, ny)) continue;
-      if (isOccupied(state, nx, ny, unit.uid)) continue;
+      // Allied units may be passed through, enemy units block traversal
+      if (isBlockedForTraversal(state, nx, ny, unit.team, unit.uid)) continue;
       seen.add(k);
       const entry = { x: nx, y: ny, dist: cur.dist + 1 };
-      visited.set(k, entry);
+      // Cannot end movement on any occupied tile (even an ally's tile)
+      if (!isOccupied(state, nx, ny, unit.uid)) {
+        visited.set(k, entry);
+      }
       q.push(entry);
     }
   }
@@ -225,8 +250,18 @@ function computeAttackDamage(source, target, effect) {
       dmg *= Number(effect.bonus_multiplier) || 1;
     }
   }
+  if (effect.bonus_if_source_low_hp && source && source.maxHp > 0) {
+    if (source.hp / source.maxHp <= Number(effect.bonus_if_source_low_hp)) {
+      dmg *= Number(effect.bonus_multiplier) || 1.5;
+    }
+  }
   if (source?.statuses && (source.statuses.bless || 0) > 0) dmg += 3;
   if (target?.statuses && (target.statuses.vulnerable || 0) > 0) dmg = Math.floor(dmg * 1.5);
+  const dmgType = effect.damage_type || "";
+  if (dmgType && Array.isArray(target?.resistances) && target.resistances.includes(dmgType)) {
+    const pierce = Math.max(0, Math.min(1, Number(effect.pierce_resist) || 0));
+    dmg = Math.floor(dmg * (0.75 + 0.25 * pierce));
+  }
   return Math.max(0, Math.floor(dmg));
 }
 
@@ -379,7 +414,10 @@ function resolveEffect(data, state, source, target, effect) {
     }
     case "heal": {
       if (!rt || rt.hp <= 0) return;
-      const raw = Math.max(0, Math.floor(Number(effect.value) || 0));
+      let raw = Math.max(0, Math.floor(Number(effect.value) || 0));
+      if (effect.low_hp_bonus && rt.maxHp > 0 && rt.hp / rt.maxHp <= 0.5) {
+        raw += Math.max(0, Math.floor(Number(effect.low_hp_bonus)));
+      }
       const miss = Math.max(0, rt.maxHp - rt.hp);
       const act = Math.min(raw, miss);
       const over = Math.max(0, raw - act);
@@ -443,7 +481,7 @@ function resolveEffect(data, state, source, target, effect) {
       break;
     }
     case "summon": {
-      const maxCount = Number(effect.max_count) || 3;
+      const maxCount = Number(effect.max_count) || 5;
       if (state.minions.length >= maxCount) return;
       const owner =
         source?.team === "hero"
@@ -459,7 +497,8 @@ function resolveEffect(data, state, source, target, effect) {
         uid: `m_${++state.minionSeq}`,
         team: "minion",
         unitId: effect.unit || "skeleton",
-        attack: Number(effect.attack) || 5,
+        attack: Number(effect.attack) || 4,
+        attackRange: Number(effect.attack_range) || 1,
         ownerUid: owner?.uid || null,
         x: spot.x,
         y: spot.y
@@ -470,12 +509,46 @@ function resolveEffect(data, state, source, target, effect) {
       const cnt = Math.max(1, Number(effect.value ?? effect.count) || 1);
       state.suppressDeathTriggers = true;
       try {
-        for (let i = 0; i < cnt && state.minions.length > 0; i += 1) {
-          state.minions.pop();
+        if (effect.sacrifice_uid) {
+          const idx = state.minions.findIndex((m) => m.uid === effect.sacrifice_uid);
+          if (idx >= 0) state.minions.splice(idx, 1);
+        } else {
+          for (let i = 0; i < cnt && state.minions.length > 0; i += 1) {
+            state.minions.pop();
+          }
         }
       } finally {
         state.suppressDeathTriggers = false;
       }
+      break;
+    }
+    case "command_minion": {
+      if (!rt || rt.hp <= 0) return;
+      const minion = state.minions.find((m) => m.uid === effect.minion_uid) || state.minions[0];
+      if (!minion) return;
+      const bonusMove = Math.max(0, Math.floor(Number(effect.bonus_move) || 2));
+      const atkR = Math.max(1, Number(minion.attackRange) || 1);
+      if (manhattan(minion.x, minion.y, rt.x, rt.y) > atkR && bonusMove > 0) {
+        const path = findShortestPath(data, state, minion.x, minion.y, rt.x, rt.y, minion.uid, true, "minion");
+        if (path && path.length > 1) {
+          let steps = Math.min(bonusMove, path.length - 1);
+          while (steps > 0 && isOccupied(state, path[steps - 1].x, path[steps - 1].y, minion.uid)) {
+            steps -= 1;
+          }
+          if (steps > 0) {
+            minion.x = path[steps - 1].x;
+            minion.y = path[steps - 1].y;
+          }
+        }
+      }
+      const effAtk = (minion.attack || 4) + getMinionBonusAtk(state, minion.unitId) + (Number(effect.bonus_damage) || 0);
+      const dmg = computeAttackDamage(source, rt, {
+        type: "damage",
+        damage_type: effect.damage_type || "necrotic",
+        value: effAtk
+      });
+      state.lastEffectTarget = rt;
+      inflictRawDamage(data, state, minion, rt, dmg, false);
       break;
     }
     case "gain_ap": {
@@ -486,6 +559,13 @@ function resolveEffect(data, state, source, target, effect) {
     default:
       break;
   }
+}
+
+function getSkillSummonMaxCount(skill) {
+  for (const eff of skill.effects || []) {
+    if (eff.type === "summon" && eff.max_count) return Number(eff.max_count);
+  }
+  return 5;
 }
 
 function getValidTargets(data, state, hero, skill) {
@@ -507,6 +587,25 @@ function getValidTargets(data, state, hero, skill) {
       }
     }
     return tiles;
+  }
+  if (skill.target === "single_minion") {
+    return state.minions
+      .filter((m) => rng === 0 || manhattan(hero.x, hero.y, m.x, m.y) <= rng)
+      .map((m) => ({ x: m.x, y: m.y, unit: m, minion: m }));
+  }
+  if (skill.target === "minion_command") {
+    const enemies = getLivingEnemies(state);
+    const pairs = [];
+    for (const m of state.minions) {
+      if (rng > 0 && manhattan(hero.x, hero.y, m.x, m.y) > rng) continue;
+      const effR = Math.max(1, Number(m.attackRange) || 1) + 2;
+      for (const e of enemies) {
+        if (manhattan(m.x, m.y, e.x, e.y) <= effR) {
+          pairs.push({ x: e.x, y: e.y, unit: e, minion: m });
+        }
+      }
+    }
+    return pairs;
   }
   if (skill.target === "single_enemy") {
     return getLivingEnemies(state)
@@ -547,7 +646,7 @@ function isSkillAvailable(data, state, hero, skill) {
   if ((hero.cooldowns[skill.id] || 0) > 0) return false;
   if ((skill.requires_minions || 0) > state.minions.length) return false;
   if (state.ap < skill.ap_cost) return false;
-  if (skill.target === "empty_tile" && state.minions.length >= 3) return false;
+  if (skill.target === "empty_tile" && state.minions.length >= getSkillSummonMaxCount(skill)) return false;
   return getValidTargets(data, state, hero, skill).length > 0;
 }
 
@@ -557,8 +656,38 @@ function scoreTarget(state, hero, skill, t) {
 
   if (skill.target === "empty_tile") {
     const nearEnemyDist = enemies.length > 0 ? Math.min(...enemies.map((e) => manhattan(t.x, t.y, e.x, e.y))) : 3;
-    const baseScore = state.minions.length === 0 ? 30 : state.minions.length === 1 ? 20 : 12;
+    const baseScore = state.minions.length === 0 ? 32 : state.minions.length === 1 ? 22 : state.minions.length === 2 ? 15 : 9;
     return baseScore - nearEnemyDist * 1.2;
+  }
+
+  if (skill.target === "single_minion") {
+    const m = t.minion;
+    const rad = Number(skill.aoe_radius) || 2;
+    const hit = enemies.filter((e) => chebyshev(e.x, e.y, m.x, m.y) <= rad);
+    if (hit.length === 0) return -100;
+    let val = 0;
+    for (const e of hit) {
+      let dmg = 0;
+      for (const eff of skill.effects) {
+        if (eff.type === "damage") dmg += computeAttackDamage(hero, e, eff);
+      }
+      const net = Math.max(0, dmg - e.block);
+      val += dmg * 1.65 + (net >= e.hp ? 24 : 0);
+    }
+    // Slightly penalize blowing up the very last skeleton unless it kills or hits 2+ foes
+    if (state.minions.length <= 1 && hit.length < 2) val -= 6;
+    return val / Math.max(1, skill.ap_cost * 0.85);
+  }
+
+  if (skill.target === "minion_command") {
+    const m = t.minion;
+    const e = t.unit;
+    const cmdEff = skill.effects.find((ef) => ef.type === "command_minion") || {};
+    const effAtk = (m.attack || 4) + getMinionBonusAtk(state, m.unitId) + (Number(cmdEff.bonus_damage) || 0);
+    const dmg = computeAttackDamage(hero, e, { type: "damage", damage_type: cmdEff.damage_type || "necrotic", value: effAtk });
+    const net = Math.max(0, dmg - e.block);
+    const kill = net >= e.hp ? 24 : 0;
+    return (dmg * 1.85 + kill + (1 - e.hp / e.maxHp) * 6 + 3) / Math.max(1, skill.ap_cost);
   }
 
   if (skill.target === "self") {
@@ -580,7 +709,7 @@ function scoreTarget(state, hero, skill, t) {
       } else if (eff.type === "block") {
         total += heroes.length * eff.value * 1.1;
       } else if (eff.type === "summon") {
-        total += state.minions.length < 3 ? 12 : 0;
+        total += state.minions.length < (Number(eff.max_count) || 5) ? 12 : 0;
       } else if (eff.type === "apply_status" && eff.status === "bless") {
         total += heroes.length * 4;
       }
@@ -658,6 +787,36 @@ function executeSkill(data, state, hero, skill, t) {
   if (skill.target === "empty_tile") {
     skill.effects.forEach((eff) => {
       resolveEffect(data, state, hero, hero, { ...eff, spawn_tile: { x: t.x, y: t.y } });
+    });
+    return;
+  }
+
+  if (skill.target === "single_minion") {
+    const m = t.minion;
+    const rad = Number(skill.aoe_radius) || 2;
+    const hit = getLivingEnemies(state).filter((e) => chebyshev(e.x, e.y, m.x, m.y) <= rad);
+    skill.effects.forEach((eff) => {
+      if (eff.type === "sacrifice_minion") {
+        resolveEffect(data, state, hero, hero, { ...eff, sacrifice_uid: m.uid });
+      } else if (eff.type === "summon" || eff.type === "gain_ap" || eff.target === "self") {
+        resolveEffect(data, state, hero, hero, eff);
+      } else {
+        hit.forEach((e) => {
+          if (e.hp > 0) {
+            state.lastEffectTarget = e;
+            resolveEffect(data, state, hero, e, eff);
+          }
+        });
+      }
+    });
+    return;
+  }
+
+  if (skill.target === "minion_command") {
+    const m = t.minion;
+    const e = t.unit;
+    skill.effects.forEach((eff) => {
+      resolveEffect(data, state, hero, e, { ...eff, minion_uid: m.uid });
     });
     return;
   }
@@ -915,6 +1074,7 @@ function simulateRun(data, partyIds, rng, skillStats) {
         maxHp: tpl.max_hp,
         xpReward: Number(tpl.xp_reward) || 20,
         moveRange: Number(tpl.move_range) || 3,
+        resistances: Array.isArray(tpl.resistances) ? [...tpl.resistances] : [],
         x: sp.x,
         y: sp.y,
         block: 0,
@@ -990,15 +1150,24 @@ function simulateRun(data, partyIds, rng, skillStats) {
         livingE.sort((a, b) => manhattan(m.x, m.y, a.x, a.y) - manhattan(m.x, m.y, b.x, b.y));
         const tgt = livingE[0];
         if (manhattan(m.x, m.y, tgt.x, tgt.y) > 1) {
-          const p = findShortestPath(data, state, m.x, m.y, tgt.x, tgt.y, m.uid, true);
+          const p = findShortestPath(data, state, m.x, m.y, tgt.x, tgt.y, m.uid, true, "minion");
           if (p && p.length > 1) {
-            const dest = p[Math.min(4, p.length - 1) - 1];
-            m.x = dest.x;
-            m.y = dest.y;
+            let steps = Math.min(4, p.length - 1);
+            while (steps > 0 && isOccupied(state, p[steps - 1].x, p[steps - 1].y, m.uid)) {
+              steps -= 1;
+            }
+            if (steps > 0) {
+              m.x = p[steps - 1].x;
+              m.y = p[steps - 1].y;
+            }
           }
         }
         if (manhattan(m.x, m.y, tgt.x, tgt.y) <= 2) {
-          resolveEffect(data, state, m, tgt, { type: "damage", value: (m.attack || 4) + getMinionBonusAtk(state, m.unitId) });
+          resolveEffect(data, state, m, tgt, {
+            type: "damage",
+            damage_type: "necrotic",
+            value: (m.attack || 4) + getMinionBonusAtk(state, m.unitId)
+          });
         }
         if (getLivingEnemies(state).length === 0) break;
       }
@@ -1027,11 +1196,16 @@ function simulateRun(data, partyIds, rng, skillStats) {
 
         const reqR = intent.range || 0;
         if (chosen && reqR > 0 && reqR < 50 && manhattan(e.x, e.y, chosen.x, chosen.y) > reqR) {
-          const path = findShortestPath(data, state, e.x, e.y, chosen.x, chosen.y, e.uid, true);
+          const path = findShortestPath(data, state, e.x, e.y, chosen.x, chosen.y, e.uid, true, "enemy");
           if (path && path.length > 1) {
-            const dest = path[Math.min(e.moveRange || 3, path.length - 1) - 1];
-            e.x = dest.x;
-            e.y = dest.y;
+            let steps = Math.min(e.moveRange || 3, path.length - 1);
+            while (steps > 0 && isOccupied(state, path[steps - 1].x, path[steps - 1].y, e.uid)) {
+              steps -= 1;
+            }
+            if (steps > 0) {
+              e.x = path[steps - 1].x;
+              e.y = path[steps - 1].y;
+            }
           }
         }
         const inR = !chosen || reqR === 0 || reqR >= 50 || isAll || manhattan(e.x, e.y, chosen.x, chosen.y) <= reqR;
@@ -1154,11 +1328,25 @@ function main() {
     console.log(`  ${c.id.padEnd(20)}: ${c.rate.toFixed(1)}% (${d >= 0 ? "+" : ""}${d.toFixed(1)}%)${Math.abs(d) > 10 ? " [OUT OF ±10%]" : ""}`);
   });
 
+  // Declaratively derive standard class/evolution skills vs achievement-gated outcome skills
+  const standardSkillIds = new Set();
+  data.classesList.forEach((cls) => {
+    (cls.skills || []).forEach((sid) => standardSkillIds.add(sid));
+    (cls.evolutions || []).forEach((ev) => {
+      if (ev.unlock_skill) standardSkillIds.add(ev.unlock_skill);
+    });
+  });
+
   console.log("\nSKILL USAGE (Dead Skill < 5% when available):");
   let deadSkills = 0;
   data.skillsList.forEach((s) => {
     const st = skillStats[s.id];
     const pct = st.availableTurns > 0 ? (st.castTurns / st.availableTurns) * 100 : 0;
+    const isStandard = standardSkillIds.has(s.id);
+    if (!isStandard) {
+      console.log(`  ${s.id.padEnd(20)}: [ACHIEVEMENT-GATED]`);
+      return;
+    }
     const isDead = st.availableTurns === 0 || pct < 5;
     if (isDead) deadSkills += 1;
     console.log(`  ${s.id.padEnd(20)}: ${pct.toFixed(1)}% (${st.castTurns}/${st.availableTurns})${isDead ? " [DEAD SKILL]" : ""}`);

@@ -7,10 +7,16 @@
       "id": "floor_1",
       "number": 1,
       "name": "Floor 1: Broadcast Catacombs",
-      "subtitle": "Live from Sector 4 — Sponsored by Borrowed Bones Co.",
+      "subtitle": "Live from Sector 4 \u2014 Sponsored by Borrowed Bones Co.",
       "vision_radius": 5,
-      "spawn": { "x": 2, "y": 2 },
-      "stairs": { "x": 19, "y": 2 },
+      "spawn": {
+        "x": 2,
+        "y": 2
+      },
+      "stairs": {
+        "x": 19,
+        "y": 2
+      },
       "grid": [
         "######################",
         "#.....#........#.....#",
@@ -31,50 +37,133 @@
           "id": "crypt_entrance",
           "type": "skirmish",
           "name": "Crypt Entrance",
-          "bounds": { "x1": 7, "y1": 1, "x2": 14, "y2": 5 },
+          "bounds": {
+            "x1": 7,
+            "y1": 1,
+            "x2": 14,
+            "y2": 5
+          },
           "trigger_tiles": [
-            { "x": 7, "y": 3 },
-            { "x": 8, "y": 3 },
-            { "x": 8, "y": 2 },
-            { "x": 8, "y": 4 }
+            {
+              "x": 7,
+              "y": 3
+            },
+            {
+              "x": 8,
+              "y": 3
+            },
+            {
+              "x": 8,
+              "y": 2
+            },
+            {
+              "x": 8,
+              "y": 4
+            }
           ],
           "spawns": [
-            { "enemy_id": "goblin_raider", "x": 11, "y": 2 },
-            { "enemy_id": "goblin_raider", "x": 12, "y": 4 },
-            { "enemy_id": "goblin_raider", "x": 13, "y": 3 }
+            {
+              "enemy_id": "goblin_raider",
+              "x": 11,
+              "y": 2
+            },
+            {
+              "enemy_id": "ash_wisp",
+              "x": 12,
+              "y": 4
+            },
+            {
+              "enemy_id": "goblin_raider",
+              "x": 13,
+              "y": 3
+            }
           ]
         },
         {
           "id": "bone_hall",
           "type": "elite",
           "name": "Bone Hall",
-          "bounds": { "x1": 7, "y1": 7, "x2": 14, "y2": 11 },
+          "bounds": {
+            "x1": 7,
+            "y1": 7,
+            "x2": 14,
+            "y2": 11
+          },
           "trigger_tiles": [
-            { "x": 9, "y": 7 },
-            { "x": 9, "y": 8 },
-            { "x": 10, "y": 7 },
-            { "x": 8, "y": 7 }
+            {
+              "x": 9,
+              "y": 7
+            },
+            {
+              "x": 9,
+              "y": 8
+            },
+            {
+              "x": 10,
+              "y": 7
+            },
+            {
+              "x": 8,
+              "y": 7
+            }
           ],
           "spawns": [
-            { "enemy_id": "goblin_raider", "x": 8, "y": 10 },
-            { "enemy_id": "goblin_raider", "x": 13, "y": 8 },
-            { "enemy_id": "crypt_knight", "x": 12, "y": 10 }
+            {
+              "enemy_id": "plague_leech",
+              "x": 8,
+              "y": 10
+            },
+            {
+              "enemy_id": "goblin_raider",
+              "x": 13,
+              "y": 8
+            },
+            {
+              "enemy_id": "crypt_knight",
+              "x": 12,
+              "y": 10
+            }
           ]
         },
         {
           "id": "sanctum_of_ash",
           "type": "boss",
           "name": "Sanctum of Ash",
-          "bounds": { "x1": 16, "y1": 1, "x2": 20, "y2": 5 },
+          "bounds": {
+            "x1": 16,
+            "y1": 1,
+            "x2": 20,
+            "y2": 5
+          },
           "trigger_tiles": [
-            { "x": 18, "y": 5 },
-            { "x": 17, "y": 5 },
-            { "x": 19, "y": 5 },
-            { "x": 18, "y": 4 }
+            {
+              "x": 18,
+              "y": 5
+            },
+            {
+              "x": 17,
+              "y": 5
+            },
+            {
+              "x": 19,
+              "y": 5
+            },
+            {
+              "x": 18,
+              "y": 4
+            }
           ],
           "spawns": [
-            { "enemy_id": "crypt_lord", "x": 18, "y": 2 },
-            { "enemy_id": "goblin_raider", "x": 17, "y": 3 }
+            {
+              "enemy_id": "crypt_lord",
+              "x": 18,
+              "y": 2
+            },
+            {
+              "enemy_id": "hex_weaver",
+              "x": 17,
+              "y": 3
+            }
           ]
         }
       ],
@@ -107,7 +196,7 @@
           "name": "Haunted Vending Machine",
           "xp_reward": 10,
           "viewers_bonus": 140,
-          "text": "Dispenses lukewarm Goblin Energy™ and unsolicited career advice. You politely decline both."
+          "text": "Dispenses lukewarm Goblin Energy\u2122 and unsolicited career advice. You politely decline both."
         },
         {
           "id": "campfire_vestibule",
@@ -135,10 +224,16 @@
       "id": "floor_2",
       "number": 2,
       "name": "Floor 2: The Ash Catacombs",
-      "subtitle": "Prime-Time Sweepstakes — Double Sponsors, Double Hazards",
+      "subtitle": "Prime-Time Sweepstakes \u2014 Double Sponsors, Double Hazards",
       "vision_radius": 5,
-      "spawn": { "x": 2, "y": 9 },
-      "stairs": { "x": 19, "y": 9 },
+      "spawn": {
+        "x": 2,
+        "y": 9
+      },
+      "stairs": {
+        "x": 19,
+        "y": 9
+      },
       "grid": [
         "######################",
         "#.....#........#.....#",
@@ -159,48 +254,125 @@
           "id": "ash_corridor",
           "type": "skirmish",
           "name": "Ash Corridor",
-          "bounds": { "x1": 7, "y1": 7, "x2": 14, "y2": 11 },
+          "bounds": {
+            "x1": 7,
+            "y1": 7,
+            "x2": 14,
+            "y2": 11
+          },
           "trigger_tiles": [
-            { "x": 7, "y": 9 },
-            { "x": 8, "y": 9 },
-            { "x": 8, "y": 8 },
-            { "x": 8, "y": 10 }
+            {
+              "x": 7,
+              "y": 9
+            },
+            {
+              "x": 8,
+              "y": 9
+            },
+            {
+              "x": 8,
+              "y": 8
+            },
+            {
+              "x": 8,
+              "y": 10
+            }
           ],
           "spawns": [
-            { "enemy_id": "goblin_raider", "x": 11, "y": 8 },
-            { "enemy_id": "goblin_raider", "x": 12, "y": 10 },
-            { "enemy_id": "crypt_knight", "x": 13, "y": 9 }
+            {
+              "enemy_id": "ash_wisp",
+              "x": 11,
+              "y": 8
+            },
+            {
+              "enemy_id": "plague_leech",
+              "x": 12,
+              "y": 10
+            },
+            {
+              "enemy_id": "bone_warden",
+              "x": 13,
+              "y": 9
+            }
           ]
         },
         {
           "id": "cinder_gallery",
           "type": "elite",
           "name": "Cinder Gallery",
-          "bounds": { "x1": 7, "y1": 1, "x2": 14, "y2": 5 },
+          "bounds": {
+            "x1": 7,
+            "y1": 1,
+            "x2": 14,
+            "y2": 5
+          },
           "trigger_tiles": [
-            { "x": 9, "y": 5 },
-            { "x": 10, "y": 5 },
-            { "x": 9, "y": 4 }
+            {
+              "x": 9,
+              "y": 5
+            },
+            {
+              "x": 10,
+              "y": 5
+            },
+            {
+              "x": 9,
+              "y": 4
+            }
           ],
           "spawns": [
-            { "enemy_id": "crypt_knight", "x": 11, "y": 2 },
-            { "enemy_id": "crypt_knight", "x": 12, "y": 4 },
-            { "enemy_id": "goblin_raider", "x": 13, "y": 2 }
+            {
+              "enemy_id": "bone_warden",
+              "x": 11,
+              "y": 2
+            },
+            {
+              "enemy_id": "hex_weaver",
+              "x": 12,
+              "y": 4
+            },
+            {
+              "enemy_id": "ash_wisp",
+              "x": 13,
+              "y": 2
+            }
           ]
         },
         {
           "id": "furnace_throne",
           "type": "boss",
           "name": "Furnace Throne",
-          "bounds": { "x1": 16, "y1": 7, "x2": 20, "y2": 11 },
+          "bounds": {
+            "x1": 16,
+            "y1": 7,
+            "x2": 20,
+            "y2": 11
+          },
           "trigger_tiles": [
-            { "x": 18, "y": 7 },
-            { "x": 17, "y": 7 },
-            { "x": 19, "y": 7 }
+            {
+              "x": 18,
+              "y": 7
+            },
+            {
+              "x": 17,
+              "y": 7
+            },
+            {
+              "x": 19,
+              "y": 7
+            }
           ],
           "spawns": [
-            { "enemy_id": "crypt_lord", "x": 18, "y": 9 },
-            { "enemy_id": "crypt_knight", "x": 17, "y": 10 }
+            {
+              "enemy_id": "crypt_lord",
+              "x": 18,
+              "y": 9
+            },
+            {
+              "enemy_id": "bone_warden",
+              "x": 17,
+              "y": 10
+            }
           ]
         }
       ],
@@ -261,10 +433,16 @@
       "id": "floor_3",
       "number": 3,
       "name": "Floor 3: The Broadcast Vault",
-      "subtitle": "Season Finale — Live Ratings Climax",
+      "subtitle": "Season Finale \u2014 Live Ratings Climax",
       "vision_radius": 5,
-      "spawn": { "x": 2, "y": 2 },
-      "stairs": { "x": 19, "y": 9 },
+      "spawn": {
+        "x": 2,
+        "y": 2
+      },
+      "stairs": {
+        "x": 19,
+        "y": 9
+      },
       "grid": [
         "######################",
         "#.....#........#.....#",
@@ -284,48 +462,126 @@
           "id": "studio_gauntlet",
           "type": "elite",
           "name": "Studio Gauntlet",
-          "bounds": { "x1": 7, "y1": 1, "x2": 14, "y2": 4 },
+          "bounds": {
+            "x1": 7,
+            "y1": 1,
+            "x2": 14,
+            "y2": 4
+          },
           "trigger_tiles": [
-            { "x": 7, "y": 2 },
-            { "x": 8, "y": 2 },
-            { "x": 8, "y": 3 }
+            {
+              "x": 7,
+              "y": 2
+            },
+            {
+              "x": 8,
+              "y": 2
+            },
+            {
+              "x": 8,
+              "y": 3
+            }
           ],
           "spawns": [
-            { "enemy_id": "crypt_knight", "x": 11, "y": 2 },
-            { "enemy_id": "crypt_knight", "x": 12, "y": 3 },
-            { "enemy_id": "goblin_raider", "x": 13, "y": 2 }
+            {
+              "enemy_id": "bone_warden",
+              "x": 11,
+              "y": 2
+            },
+            {
+              "enemy_id": "hex_weaver",
+              "x": 12,
+              "y": 3
+            },
+            {
+              "enemy_id": "ash_wisp",
+              "x": 13,
+              "y": 2
+            }
           ]
         },
         {
           "id": "vault_atrium",
           "type": "elite",
           "name": "Vault Atrium",
-          "bounds": { "x1": 7, "y1": 6, "x2": 14, "y2": 10 },
+          "bounds": {
+            "x1": 7,
+            "y1": 6,
+            "x2": 14,
+            "y2": 10
+          },
           "trigger_tiles": [
-            { "x": 9, "y": 6 },
-            { "x": 10, "y": 6 },
-            { "x": 7, "y": 8 }
+            {
+              "x": 9,
+              "y": 6
+            },
+            {
+              "x": 10,
+              "y": 6
+            },
+            {
+              "x": 7,
+              "y": 8
+            }
           ],
           "spawns": [
-            { "enemy_id": "crypt_knight", "x": 11, "y": 7 },
-            { "enemy_id": "goblin_raider", "x": 12, "y": 9 },
-            { "enemy_id": "goblin_raider", "x": 13, "y": 8 }
+            {
+              "enemy_id": "crypt_knight",
+              "x": 11,
+              "y": 7
+            },
+            {
+              "enemy_id": "plague_leech",
+              "x": 12,
+              "y": 9
+            },
+            {
+              "enemy_id": "hex_weaver",
+              "x": 13,
+              "y": 8
+            }
           ]
         },
         {
           "id": "finale_stage",
           "type": "boss",
           "name": "The Finale Stage",
-          "bounds": { "x1": 16, "y1": 6, "x2": 20, "y2": 10 },
+          "bounds": {
+            "x1": 16,
+            "y1": 6,
+            "x2": 20,
+            "y2": 10
+          },
           "trigger_tiles": [
-            { "x": 16, "y": 8 },
-            { "x": 18, "y": 6 },
-            { "x": 17, "y": 8 }
+            {
+              "x": 16,
+              "y": 8
+            },
+            {
+              "x": 18,
+              "y": 6
+            },
+            {
+              "x": 17,
+              "y": 8
+            }
           ],
           "spawns": [
-            { "enemy_id": "crypt_lord", "x": 18, "y": 8 },
-            { "enemy_id": "crypt_knight", "x": 18, "y": 9 },
-            { "enemy_id": "goblin_raider", "x": 17, "y": 7 }
+            {
+              "enemy_id": "crypt_lord",
+              "x": 18,
+              "y": 8
+            },
+            {
+              "enemy_id": "bone_warden",
+              "x": 18,
+              "y": 9
+            },
+            {
+              "enemy_id": "hex_weaver",
+              "x": 17,
+              "y": 7
+            }
           ]
         }
       ],
@@ -368,7 +624,7 @@
           "name": "Golden Ratings Plaque",
           "xp_reward": 20,
           "viewers_bonus": 220,
-          "text": "Engraved with: \"Top 1% Most Chaotic Squad — Season 47.\""
+          "text": "Engraved with: \"Top 1% Most Chaotic Squad \u2014 Season 47.\""
         }
       ]
     }

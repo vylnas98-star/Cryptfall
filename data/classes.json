@@ -20,7 +20,7 @@
       "name": "Man-at-Arms",
       "title": "Dented Frontliner",
       "flavor": "Paid by the bruise. Prefers doors that open outward.",
-      "max_hp": 47,
+      "max_hp": 49,
       "move_range": 3,
       "skills": [
         "shield_bash",
@@ -178,7 +178,7 @@
       "name": "Penance Medic",
       "title": "Field Triage Zealot",
       "flavor": "Patches holes with holy light and passive-aggressive lectures.",
-      "max_hp": 39,
+      "max_hp": 37,
       "move_range": 3,
       "skills": [
         "radiant_mend",
@@ -234,13 +234,14 @@
       "move_range": 3,
       "skills": [
         "raise_skeleton",
+        "command_skeleton",
         "bone_shatter",
         "grave_tether"
       ],
       "passive": {
         "name": "Grave Harvest",
         "trigger": "on_any_death",
-        "description": "Whenever any combatant dies, summon a Skeleton pet beside Bone Caller (4 ATK, max 3).",
+        "description": "Whenever any combatant dies, summon a Skeleton pet beside Bone Caller (4 ATK, max 5).",
         "effect": {
           "type": "summon",
           "target": "self",
@@ -248,7 +249,7 @@
           "name": "Skeleton",
           "attack": 4,
           "ai_behavior": "rush_nearest",
-          "max_count": 3
+          "max_count": 5
         }
       },
       "evolutions": [

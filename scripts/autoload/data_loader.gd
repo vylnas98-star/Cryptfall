@@ -19,6 +19,7 @@ var variant_to_base_skill_id: Dictionary = {}
 
 var evolutions_list: Array = []
 var evolutions_by_id: Dictionary = {}
+var stat_upgrades_list: Array = []
 var rarity_order: Array = ["Epic", "Rare", "Uncommon", "Common"]
 var rarity_weights: Dictionary = {
 	"Epic": 3.0,
@@ -28,6 +29,11 @@ var rarity_weights: Dictionary = {
 }
 var achievement_weight_multiplier: float = 2.5
 var achievement_locked_rarities: Array = ["Rare", "Epic"]
+var ability_draft_count: int = 5
+var stat_draft_count: int = 3
+var own_class_weight_multiplier: float = 3.2
+var cross_class_low_tier_chance: float = 0.25
+var class_skill_map: Dictionary = {} # class_id -> Dictionary{skill_id: true}
 
 var enemies_list: Array = []
 var enemies_by_id: Dictionary = {}
@@ -65,14 +71,24 @@ func load_all() -> bool:
 
 	classes_list = classes_json.get("classes", [])
 	classes_by_id.clear()
+	class_skill_map.clear()
 	for cls in classes_list:
-		classes_by_id[cls["id"]] = cls
+		var cid: String = str(cls["id"])
+		classes_by_id[cid] = cls
+		var sk_set: Dictionary = {}
+		for sid in cls.get("skills", []):
+			sk_set[str(sid)] = true
+		for evo_b in cls.get("evolutions", []):
+			var usk: String = str(evo_b.get("unlock_skill", ""))
+			if usk != "":
+				sk_set[usk] = true
+		class_skill_map[cid] = sk_set
 	default_party = classes_json.get("default_party", ["man_at_arms", "flash_elementalist", "bone_caller"])
 	min_party_size = int(classes_json.get("min_party_size", 1))
 	max_party_size = int(classes_json.get("max_party_size", 3))
 	level_thresholds = classes_json.get("level_thresholds", [0, 55, 130, 220])
 	evolution_level = int(classes_json.get("evolution_level", 2))
-	level_up_hp_bonus = int(classes_json.get("level_up_hp_bonus", 3))
+	level_up_hp_bonus = int(classes_json.get("level_up_hp_bonus", 2))
 
 	skills_list = skills_json.get("skills", [])
 	skills_by_id.clear()
@@ -88,10 +104,15 @@ func load_all() -> bool:
 	evolutions_by_id.clear()
 	for evo in evolutions_list:
 		evolutions_by_id[evo["id"]] = evo
+	stat_upgrades_list = evolutions_json.get("stat_upgrades", [])
 	rarity_order = evolutions_json.get("rarity_order", ["Epic", "Rare", "Uncommon", "Common"])
 	rarity_weights = evolutions_json.get("rarity_weights", rarity_weights)
 	achievement_weight_multiplier = float(evolutions_json.get("achievement_weight_multiplier", 2.5))
 	achievement_locked_rarities = evolutions_json.get("achievement_locked_rarities", ["Rare", "Epic"])
+	ability_draft_count = int(evolutions_json.get("ability_draft_count", 5))
+	stat_draft_count = int(evolutions_json.get("stat_draft_count", 3))
+	own_class_weight_multiplier = float(evolutions_json.get("own_class_weight_multiplier", 3.2))
+	cross_class_low_tier_chance = float(evolutions_json.get("cross_class_low_tier_chance", 0.25))
 
 	enemies_list = enemies_json.get("enemies", [])
 	enemies_by_id.clear()
