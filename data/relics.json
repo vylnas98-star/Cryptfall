@@ -10,7 +10,10 @@
         "type": "block",
         "target": "all_heroes",
         "value": 6
-      }
+      },
+      "tags": [
+        "block"
+      ]
     },
     {
       "id": "cracked_hourglass",
@@ -22,7 +25,10 @@
         "type": "gain_ap",
         "target": "party",
         "value": 1
-      }
+      },
+      "tags": [
+        "economy"
+      ]
     },
     {
       "id": "ember_shard",
@@ -35,7 +41,12 @@
         "target": "all_enemies",
         "status": "burn",
         "value": 2
-      }
+      },
+      "tags": [
+        "fire",
+        "status",
+        "aoe"
+      ]
     },
     {
       "id": "venom_vial",
@@ -51,7 +62,11 @@
         "target": "same_target",
         "status": "poison",
         "value": 1
-      }
+      },
+      "tags": [
+        "poison",
+        "status"
+      ]
     },
     {
       "id": "thorn_mantle",
@@ -62,8 +77,13 @@
       "effect": {
         "type": "damage",
         "target": "random_enemy",
-        "value": 2
-      }
+        "value": 2,
+        "damage_type": "physical"
+      },
+      "tags": [
+        "block",
+        "physical"
+      ]
     },
     {
       "id": "blood_chalice",
@@ -75,7 +95,11 @@
         "type": "heal",
         "target": "killer",
         "value": 5
-      }
+      },
+      "tags": [
+        "heal",
+        "burst"
+      ]
     },
     {
       "id": "necrotic_bell",
@@ -89,7 +113,11 @@
         "name": "Skeleton",
         "attack": 4,
         "max_count": 5
-      }
+      },
+      "tags": [
+        "summon",
+        "necrotic"
+      ]
     },
     {
       "id": "bone_polish",
@@ -101,7 +129,11 @@
         "stat": "minion_attack",
         "unit": "skeleton",
         "flat_bonus": 2
-      }
+      },
+      "tags": [
+        "summon",
+        "pet_synergy"
+      ]
     },
     {
       "id": "sunstone_idol",
@@ -114,7 +146,11 @@
         "target": "random_ally",
         "status": "bless",
         "value": 1
-      }
+      },
+      "tags": [
+        "radiant",
+        "status"
+      ]
     },
     {
       "id": "whetstone",
@@ -127,7 +163,11 @@
         "target": "random_enemy",
         "status": "vulnerable",
         "value": 1
-      }
+      },
+      "tags": [
+        "control",
+        "status"
+      ]
     }
   ]
 }

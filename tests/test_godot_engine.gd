@@ -319,3 +319,275 @@ func _run_suite() -> void:
 	var loaded_ok: bool = _cm.load_saved_run(test_save_path)
 	_assert(loaded_ok and gs.floor_index == 1 and gs.viewers == 1337 and gs.heroes.size() == 3, "Loaded saved run restores Floor 2, viewers, and 3-crawler squad")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(test_save_path))
+
+	# 12. Phase 1 Checks: Schema Validation, ConditionEvaluator, statuses.json & Trigger Safety
+	var schema_errs: Array[String] = dl.validate_all_schemas()
+	_assert(schema_errs.is_empty(), "DataLoader.validate_all_schemas() reports 0 errors (%s)" % "; ".join(schema_errs))
+
+	_cm.start_new_run()
+	_cm.enter_grid_combat(boss_enc)
+	var p1_hero: Dictionary = gs.heroes[0]
+	var p1_enemy: Dictionary = gs.enemies[0]
+	p1_enemy["statuses"]["burn"] = 2
+	p1_hero["hp"] = 10
+	p1_hero["max_hp"] = 40
+	_assert(ConditionEvaluator.evaluate(dl, gs, {"has_tag": "fire"}, {"tags": ["fire", "ranged"]}), "ConditionEvaluator: has_tag matches")
+	_assert(ConditionEvaluator.evaluate(dl, gs, {"has_all_tags": ["fire", "ranged"]}, {"tags": ["fire", "ranged"]}), "ConditionEvaluator: has_all_tags matches")
+	_assert(ConditionEvaluator.evaluate(dl, gs, {"has_any_tag": ["poison", "fire"]}, {"tags": ["fire"]}), "ConditionEvaluator: has_any_tag matches")
+	_assert(ConditionEvaluator.evaluate(dl, gs, {"has_axis_tag": "element"}, {"tags": ["fire"]}), "ConditionEvaluator: has_axis_tag matches")
+	_assert(ConditionEvaluator.evaluate(dl, gs, {"target_has_status": "burn"}, {"target": p1_enemy}), "ConditionEvaluator: target_has_status matches")
+	_assert(ConditionEvaluator.evaluate(dl, gs, {"source_hp_ratio_lte": 0.25}, {"source": p1_hero}), "ConditionEvaluator: source_hp_ratio_lte matches")
+	_assert(ConditionEvaluator.evaluate(dl, gs, {"any": [{"has_tag": "poison"}, {"has_tag": "fire"}]}, {"tags": ["fire"]}), "ConditionEvaluator: any combinator matches")
+	_assert(ConditionEvaluator.evaluate(dl, gs, {"not": {"has_tag": "poison"}}, {"tags": ["fire"]}), "ConditionEvaluator: not combinator matches")
+	_assert(not ConditionEvaluator.evaluate(dl, gs, {"on_hazard": true}, {}), "ConditionEvaluator: on_hazard is false until Phase 3")
+	_assert(ConditionEvaluator.evaluate(dl, gs, {"owns_skill": "shield_bash"}, {"hero": p1_hero}), "ConditionEvaluator: owns_skill matches")
+	_assert(ConditionEvaluator.evaluate(dl, gs, {"party_has_tag": "summon"}, {"hero": p1_hero}), "ConditionEvaluator: party_has_tag matches")
+	_assert(ConditionEvaluator.evaluate(dl, gs, {"party_applies_status": "burn"}, {"hero": p1_hero}), "ConditionEvaluator: party_applies_status matches")
+
+	# Verify toxic_catalyst detonate_status uses "poison" damage type from data/statuses.json
+	var poison_foe: Dictionary = {
+		"uid": "pf_1", "team": "enemy", "name": "Plague Leech", "hp": 3, "max_hp": 50,
+		"block": 0, "statuses": {"poison": 2}, "resistances": ["poison"], "xp_reward": 0, "x": 10, "y": 4
+	}
+	gs.enemies.append(poison_foe)
+	var pre_res_kills: int = int(p1_hero["tracker"]["milestones"]["kill_resistant_enemy"])
+	_cm.resolver.resolve_effect(p1_hero, poison_foe, {"type": "detonate_status", "status": "poison", "damage_per_stack": 4})
+	_assert(int(poison_foe["hp"]) == 0 and int(p1_hero["tracker"]["milestones"]["kill_resistant_enemy"]) == pre_res_kills + 1, "Poison detonation uses statuses.json damage_type='poison' and credits kill_resistant_enemy")
+
+	# Verify max_trigger_depth == 4 blocks runaway passive recursion
+	p1_hero["passives"] = [{
+		"id": "pas_loop_test", "name": "Loop Test", "trigger": "on_block_gained",
+		"tags": ["block"], "description": "Loop guard test",
+		"effect": {"type": "block", "target": "self", "value": 1}
+	}]
+	p1_hero["block"] = 0
+	_cm.resolver.resolve_effect(p1_hero, p1_hero, {"type": "block", "target": "self", "value": 1}, {"is_triggered": false, "depth": dl.max_trigger_depth})
+	_assert(int(p1_hero["block"]) == 1, "Trigger depth guard blocks dispatch at depth >= max_trigger_depth (%d)" % dl.max_trigger_depth)
+
+	# Verify adjacent_enemies & lowest_hp_ally targets
+	var adj_foe: Dictionary = gs.enemies[0]
+	adj_foe["hp"] = 50
+	adj_foe["x"] = int(p1_hero["x"]) + 1
+	adj_foe["y"] = int(p1_hero["y"])
+	var far_foe: Dictionary = gs.enemies[1]
+	far_foe["hp"] = 50
+	far_foe["x"] = int(p1_hero["x"]) + 5
+	far_foe["y"] = int(p1_hero["y"])
+	adj_foe["statuses"] = {}
+	far_foe["statuses"] = {}
+	_cm.resolver.resolve_effect(p1_hero, p1_hero, {"type": "apply_status", "target": "adjacent_enemies", "status": "burn", "value": 1})
+	_assert(int(adj_foe["statuses"].get("burn", 0)) == 1 and int(far_foe["statuses"].get("burn", 0)) == 0, "adjacent_enemies hits Manhattan dist 1 only")
+	gs.heroes[0]["hp"] = 30
+	gs.heroes[1]["hp"] = 5
+	gs.heroes[2]["hp"] = 25
+	var low_ally: Dictionary = _cm.resolver.resolve_target_unit(p1_hero, p1_hero, {"target": "lowest_hp_ally"})
+	_assert(str(low_ally.get("uid", "")) == str(gs.heroes[1]["uid"]), "lowest_hp_ally resolves to lowest HP ratio living hero")
+
+	# Verify no 2-for-1 free base skill grant on variant evolution + unique_per_party + earned_epithet
+	gs.unlocked_achievements["ach_resist_breaker"] = true
+	gs.unlocked_achievements["ach_untouchable"] = true
+	var tank_no_fb: Dictionary = gs.heroes[0]
+	tank_no_fb["tracker"]["tags"]["fire"] = 5
+	tank_no_fb["tracker"]["milestones"]["kill_resistant_enemy"] = 1
+	var ash_evo: Dictionary = dl.evolutions_by_id["evo_epic_ash_piercer"]
+	_assert(not _cm.evo.meets_requirement_block(tank_no_fb, ash_evo["requires"]), "Variant evolution requires owns_skill (blocks 2-for-1 exploit on Tank)")
+	_assert(not _cm.evo.meets_requirement_block(tank_no_fb, ash_evo["alt_requires"]), "Variant evolution alt_requires enforces owns_skill")
+	tank_no_fb["skills"].append("tempo_surge")
+	_assert(_cm.evo._is_unique_skill_taken_by_party("tempo_surge"), "unique_per_party blocks duplicate tempo_surge across squad")
+	gs.active_level_up_choices = [{"kind": "evolution", "evo": dl.evolutions_by_id["evo_rare_flawless_tempo"]}]
+	var orig_em_title: String = str(gs.heroes[1]["emergent_title"])
+	_cm.evo.apply_level_up_choice(str(gs.heroes[1]["uid"]), 0)
+	_assert(str(gs.heroes[1]["emergent_title"]) == orig_em_title and str(gs.heroes[1]["subtitle"]) == "Tempo Sovereign", "earned_epithet updates subtitle while keeping emergent_title locked")
+	gs.active_stat_choices.clear()
+	gs.modal_open = false
+
+	# 13. Phase 2 Checks: Presets, 1001-Partition Sweep, Hybrid Perks, Jack-of-All-Trades, Save v2/v1 & UI Smoke Test
+	var expected_hp: Dictionary = {"man_at_arms": 49, "scoundrel": 41, "flash_elementalist": 38, "penance_medic": 37, "bone_caller": 38}
+	for pid in expected_hp.keys():
+		var spec: Dictionary = CrawlerBuilder.preset_to_build_spec(dl, str(pid))
+		var vres: Dictionary = CrawlerBuilder.validate_build(dl, spec)
+		var prev: Dictionary = CrawlerBuilder.compute_preview(dl, spec)
+		_assert(bool(vres["valid"]) and int(prev["max_hp"]) == int(expected_hp[pid]), "Preset '%s' valid with exact HP %d" % [pid, int(prev["max_hp"])])
+		if pid == "scoundrel":
+			_assert(int(prev["move_range"]) == 4, "Scoundrel 10-pt preset has Move 4")
+		if pid == "bone_caller":
+			_assert(prev["selected_skills"].size() == 3 and not prev["selected_skills"].has("grave_tether"), "Bone Caller preset standardized to 3 starters (grave_tether in Tier-2)")
+
+	# Scoundrel move threshold: 4 pts = Move 3, 6 pts = Move 4
+	var sco4: Dictionary = CrawlerBuilder.compute_preview(dl, {"pillar_weights": {"vanguard": 6, "scoundrel": 4}})
+	var sco6: Dictionary = CrawlerBuilder.compute_preview(dl, {"pillar_weights": {"scoundrel": 6, "vanguard": 4}})
+	_assert(int(sco4["move_range"]) == 3 and int(sco6["move_range"]) == 4, "Scoundrel +1 Move triggers strictly at >= 6 pts")
+
+	# Exhaustive 1,001-partition check across 5 pillars (sum == 10)
+	var dead_zones: int = 0
+	var short_quotas: int = 0
+	var part_count: int = 0
+	for a in range(11):
+		for b in range(11 - a):
+			for c in range(11 - a - b):
+				for d in range(11 - a - b - c):
+					var e: int = 10 - a - b - c - d
+					part_count += 1
+					var w := {"vanguard": a, "scoundrel": b, "elementalist": c, "medic": d, "bone_caller": e}
+					var pk: Dictionary = CrawlerBuilder.resolve_archetype_perk(dl, w)
+					if str(pk.get("kind", "none")) == "none":
+						dead_zones += 1
+					var qs: Dictionary = CrawlerBuilder.get_pillar_skill_quotas(dl, w)
+					var qsum: int = 0
+					for qk in qs.keys():
+						qsum += int(qs[qk])
+					if qsum < 3:
+						short_quotas += 1
+	_assert(part_count == 1001 and dead_zones == 0 and short_quotas == 0, "All 1,001 5-pillar partitions have 0 dead-zone perks & >=3 starter skill quotas")
+
+	# Invalid build rejection
+	var bad_sum: Dictionary = CrawlerBuilder.validate_build(dl, {"pillar_weights": {"vanguard": 9}, "selected_skills": ["shield_bash", "iron_wall", "pommel_shove"], "selected_passive_pillar": "vanguard"})
+	var bad_over: Dictionary = CrawlerBuilder.validate_build(dl, {"pillar_weights": {"vanguard": 11}, "selected_skills": ["shield_bash", "iron_wall", "pommel_shove"], "selected_passive_pillar": "vanguard"})
+	var bad_sk: Dictionary = CrawlerBuilder.validate_build(dl, {"pillar_weights": {"vanguard": 10}, "selected_skills": ["shield_bash"], "selected_passive_pillar": "vanguard"})
+	_assert(not bool(bad_sum["valid"]) and not bool(bad_over["valid"]) and not bool(bad_sk["valid"]), "CrawlerBuilder rejects invalid sums (9, 11) and <3 starter skills")
+
+	# Jack of All Trades 2/2/2/2/2 non-AP check
+	var joat_prev: Dictionary = CrawlerBuilder.compute_preview(dl, {"pillar_weights": {"vanguard": 2, "scoundrel": 2, "elementalist": 2, "medic": 2, "bone_caller": 2}})
+	_assert(str(joat_prev["archetype_perk_kind"]) == "jack_of_all_trades" and int(joat_prev["start_block_bonus"]) == 4, "2/2/2/2/2 Jack of All Trades grants non-AP Improvised Specialist (+4 Start Block)")
+
+	# Decoupled pillar_seed_tags vs tracker.tags
+	var van_hero: Dictionary = CrawlerBuilder.instantiate_hero(dl, CrawlerBuilder.preset_to_build_spec(dl, "man_at_arms"), 0, Vector2i(2, 2))
+	_assert(van_hero["tracker"]["tags"].is_empty() and float(van_hero["pillar_seed_tags"].get("block", 0.0)) > 0.0, "pillar_seed_tags populated independently while tracker.tags starts empty")
+	_assert(not _cm.evo.meets_requirement_block(van_hero, {"tags": {"block": 1}}), "pillar_seed_tags does NOT satisfy requires.tags at Turn 0")
+
+	# Mutual exclusivity & co-firing hybrid perk (5/5 Crucible Brawler)
+	var hyb_spec := {"pillar_weights": {"vanguard": 5, "elementalist": 5}, "selected_skills": ["shield_bash", "iron_wall", "firebolt"], "selected_passive_pillar": "vanguard"}
+	var hyb_hero: Dictionary = CrawlerBuilder.instantiate_hero(dl, hyb_spec, 0, Vector2i(5, 5))
+	_assert(str(hyb_hero["archetype_perk_kind"]) == "hybrid_perk" and hyb_hero["passives"].size() == 2, "5/5 Crucible Brawler equips Primary Passive + Hybrid Perk (max 2)")
+	_cm.start_new_run([hyb_spec])
+	_cm.enter_grid_combat(enc1)
+	var ch_h: Dictionary = gs.heroes[0]
+	var ch_e: Dictionary = gs.enemies[0]
+	ch_e["x"] = int(ch_h["x"]) + 1
+	ch_e["y"] = int(ch_h["y"])
+	var total_hp_pre_blk: int = 0
+	for fe in gs.enemies:
+		total_hp_pre_blk += int(fe["hp"])
+	_cm.resolver.resolve_effect(ch_h, ch_h, {"type": "block", "target": "self", "value": 5}, {"is_triggered": false, "depth": 0})
+	var total_hp_post_blk: int = 0
+	for fe in gs.enemies:
+		total_hp_post_blk += int(fe["hp"])
+	_assert(int(ch_e["statuses"].get("burn", 0)) == 1 and total_hp_post_blk < total_hp_pre_blk, "Crucible Brawler co-fires Spiked Bulwark + Molten Guard on active Block")
+	# Second active block on same turn should NOT add a second Burn (max_triggers_per_turn == 1)
+	_cm.resolver.resolve_effect(ch_h, ch_h, {"type": "block", "target": "self", "value": 5}, {"is_triggered": false, "depth": 0})
+	_assert(int(ch_e["statuses"].get("burn", 0)) == 1, "Molten Guard enforces max_triggers_per_turn == 1")
+
+	# Verify all 10 hybrid_perks exist and resolve cleanly
+	_assert(dl.hybrid_perks.size() == 10, "Loaded all 10 pairwise hybrid perks (%d)" % dl.hybrid_perks.size())
+
+	# End-to-end trigger tests for all 6 new Phase 1-2 hooks
+	# 1. on_heal_cast (Templar Bulwark: active heal grants +2 Block, triggered heal ignored)
+	_cm.start_new_run([{"pillar_weights": {"vanguard": 5, "medic": 5}, "selected_skills": ["shield_bash", "radiant_mend", "smite"], "selected_passive_pillar": "medic"}])
+	_cm.enter_grid_combat(enc1)
+	var tb_h: Dictionary = gs.heroes[0]
+	tb_h["hp"] = 20
+	tb_h["block"] = 0
+	_cm.resolver.resolve_effect(tb_h, tb_h, {"type": "heal", "target": "self", "value": 4}, {"is_triggered": true, "depth": 1})
+	_assert(int(tb_h["block"]) == 0, "on_heal_cast (Sanctified Plate) ignores triggered heals")
+	_cm.resolver.resolve_effect(tb_h, tb_h, {"type": "heal", "target": "self", "value": 4}, {"is_triggered": false, "depth": 0})
+	_assert(int(tb_h["block"]) == 2, "on_heal_cast (Sanctified Plate) grants +2 Block on active heal")
+
+	# 2. on_summon (Ossuary Knight / Bone Phalanx: active summon grants +3 Block)
+	_cm.start_new_run([{"pillar_weights": {"vanguard": 5, "bone_caller": 5}, "selected_skills": ["shield_bash", "raise_skeleton", "bone_shatter"], "selected_passive_pillar": "bone_caller"}])
+	_cm.enter_grid_combat(enc1)
+	var ok_h: Dictionary = gs.heroes[0]
+	ok_h["block"] = 0
+	_cm.resolver.resolve_effect(ok_h, ok_h, {"type": "summon", "unit": "skeleton", "name": "Skeleton", "attack": 4, "max_count": 5}, {"is_triggered": false, "depth": 0})
+	_assert(int(ok_h["block"]) == 3, "on_summon (Bone Phalanx) grants +3 Block on active summon")
+
+	# 3. on_status_applied (Arson Saboteur / Volatile Fuse: active Poison adds 1 Burn to same_target)
+	_cm.start_new_run([{"pillar_weights": {"scoundrel": 5, "elementalist": 5}, "selected_skills": ["venom_shiv", "backstab", "firebolt"], "selected_passive_pillar": "scoundrel"}])
+	_cm.enter_grid_combat(enc1)
+	var as_h: Dictionary = gs.heroes[0]
+	var as_e: Dictionary = gs.enemies[0]
+	as_e["statuses"] = {}
+	_cm.resolver.resolve_effect(as_h, as_e, {"type": "apply_status", "status": "poison", "value": 1}, {"is_triggered": false, "depth": 0})
+	_assert(int(as_e["statuses"].get("poison", 0)) == 1 and int(as_e["statuses"].get("burn", 0)) == 1, "on_status_applied (Volatile Fuse) adds 1 Burn when Poison is actively applied")
+
+	# 4. on_minion_damage (Plague Shepherd / Blight Handler: Skeleton hit applies 1 Poison once/turn)
+	_cm.start_new_run([{"pillar_weights": {"scoundrel": 5, "bone_caller": 5}, "selected_skills": ["venom_shiv", "raise_skeleton", "bone_shatter"], "selected_passive_pillar": "bone_caller"}])
+	_cm.enter_grid_combat(enc1)
+	var ps_h: Dictionary = gs.heroes[0]
+	var ps_e: Dictionary = gs.enemies[0]
+	ps_e["hp"] = 50
+	ps_e["statuses"] = {}
+	_cm.resolver.resolve_effect(ps_h, ps_h, {"type": "summon", "unit": "skeleton", "name": "Skeleton", "attack": 4, "max_count": 5}, {"is_triggered": false, "depth": 0})
+	var ps_m: Dictionary = gs.minions[0]
+	_cm.resolver.inflict_raw_damage(ps_m, ps_e, 4, {"damage_type": "necrotic"})
+	_cm.resolver.inflict_raw_damage(ps_m, ps_e, 4, {"damage_type": "necrotic"})
+	_assert(int(ps_e["statuses"].get("poison", 0)) == 1, "on_minion_damage (Blight Handler) applies 1 Poison once per turn")
+
+	# 5. on_minion_sacrificed (Ash Necromancer / Cinder Corpse: active sacrifice applies 1 Burn to all enemies)
+	_cm.start_new_run([{"pillar_weights": {"elementalist": 5, "bone_caller": 5}, "selected_skills": ["firebolt", "raise_skeleton", "bone_shatter"], "selected_passive_pillar": "elementalist"}])
+	_cm.enter_grid_combat(enc1)
+	var an_h: Dictionary = gs.heroes[0]
+	_cm.resolver.resolve_effect(an_h, an_h, {"type": "summon", "unit": "skeleton", "name": "Skeleton", "attack": 4, "max_count": 5}, {"is_triggered": false, "depth": 0})
+	for ae in gs.enemies:
+		ae["statuses"] = {}
+	_cm.resolver.resolve_effect(an_h, an_h, {"type": "sacrifice_minion", "value": 1}, {"is_triggered": false, "depth": 0})
+	var all_burned: bool = true
+	for ae in gs.enemies:
+		if int(ae["statuses"].get("burn", 0)) < 1:
+			all_burned = false
+	_assert(all_burned, "on_minion_sacrificed (Cinder Corpse) burns all living enemies on active sacrifice")
+
+	# 6. on_damage_dealt (10 Elementalist Pilot Light: +2 Burn once/combat, ignores triggered & killing blows)
+	_cm.start_new_run(["flash_elementalist"])
+	_cm.enter_grid_combat(enc1)
+	var el_h: Dictionary = gs.heroes[0]
+	var el_e: Dictionary = gs.enemies[0]
+	el_e["hp"] = 50
+	el_e["statuses"] = {}
+	_cm.resolver.inflict_raw_damage(el_h, el_e, 5, {"damage_type": "fire"}, {"is_triggered": true, "depth": 1})
+	_assert(int(el_e["statuses"].get("burn", 0)) == 0, "on_damage_dealt (Pilot Light) ignores triggered hits")
+	var el_e_kill: Dictionary = gs.enemies[1]
+	el_e_kill["hp"] = 2
+	el_e_kill["statuses"] = {}
+	_cm.resolver.inflict_raw_damage(el_h, el_e_kill, 5, {"damage_type": "fire"}, {"is_triggered": false, "depth": 0})
+	_cm.resolver.inflict_raw_damage(el_h, el_e, 5, {"damage_type": "fire"}, {"is_triggered": false, "depth": 0})
+	_assert(int(el_e["statuses"].get("burn", 0)) == 2, "on_damage_dealt (Pilot Light) applies +2 Burn on first surviving active hit (pure 10)")
+	_cm.resolver.inflict_raw_damage(el_h, el_e, 5, {"damage_type": "fire"}, {"is_triggered": false, "depth": 0})
+	_assert(int(el_e["statuses"].get("burn", 0)) == 2, "on_damage_dealt (Pilot Light) enforces max_triggers_per_combat == 1")
+
+	# Re-deploy Crucible Brawler for Save v2 round-trip check
+	_cm.start_new_run([hyb_spec])
+	_cm.enter_grid_combat(enc1)
+
+	# Save v2 custom hybrid round-trip + v1 legacy migration
+	var v2_path: String = "user://test_cryptfall_v2.json"
+	_cm.save_run(v2_path)
+	var v2_ok: bool = _cm.load_saved_run(v2_path)
+	_assert(v2_ok and gs.heroes.size() == 1 and str(gs.heroes[0]["archetype_perk_kind"]) == "hybrid_perk", "Save v2 round-trip preserves custom hybrid build")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(v2_path))
+
+	var v1_path: String = "user://test_cryptfall_v1.json"
+	var f1 := FileAccess.open(v1_path, FileAccess.WRITE)
+	if f1 != null:
+		f1.store_string(JSON.stringify({
+			"version": 1, "floor_index": 0, "selected_party_ids": ["man_at_arms"],
+			"heroes": [{
+				"uid": "hero_0", "team": "hero", "class_id": "man_at_arms", "name": "Man-at-Arms",
+				"level": 1, "xp": 0, "hp": 49, "max_hp": 49, "move_range": 3, "block": 0,
+				"statuses": {}, "skills": ["shield_bash", "iron_wall", "pommel_shove"],
+				"cooldowns": {"shield_bash": 0, "iron_wall": 0, "pommel_shove": 0},
+				"passive": {"name": "Spiked Bulwark", "trigger": "on_block_gained", "description": "Old passive", "effect": {"type": "damage", "damage_type": "physical", "target": "random_enemy", "value": 2}},
+				"tracker": {"tags": {}, "milestones": {}}, "unlocked_variants": {}, "active_variants": {},
+				"claimed_evolutions": [], "skill_modifiers": [], "x": 2, "y": 2
+			}]
+		}))
+		f1.close()
+	var v1_ok: bool = _cm.load_saved_run(v1_path)
+	_assert(v1_ok and gs.heroes[0].has("passives") and gs.heroes[0]["passives"].size() == 1 and gs.heroes[0].has("pillar_weights"), "Save v1 migrates legacy passive -> passives[] and backfills pillar_weights")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(v1_path))
+
+	# Headless UI smoke test for 10-Point Pillar Affinity Slider Modal
+	_hud._open_squad_modal()
+	_assert(gs.modal_open and _hud.modal_backdrop.visible and _hud.modal_card.custom_minimum_size.x >= 1000.0, "10-Point Pillar Slider Builder modal opens cleanly at 1040x590")
+	_hud._close_modal()
+	_assert(not gs.modal_open and not _hud.modal_backdrop.visible, "10-Point Pillar Slider Builder modal closes cleanly")
+

@@ -1,0 +1,98 @@
+{
+  "schema_version": "1.0",
+  "validation": {
+    "strict_unknown_tags": true,
+    "allow_inactive_tags_in_content": false,
+    "enemy_resistances_must_be_axis": "element"
+  },
+  "trigger_limits": {
+    "max_trigger_depth": 4,
+    "prevent_same_source_reentry": true
+  },
+  "affinity_config": {
+    "normalization": "inv_sqrt",
+    "seed_tag_weight": 0.5,
+    "affinity_scale": 0.5,
+    "top_tag_axes": ["element", "role", "synergy"],
+    "top_tag_min_weight_scale": 0.6,
+    "top_tag_count": 4,
+    "top_overlap_scale": 0.5
+  },
+  "axes": [
+    {
+      "id": "delivery",
+      "label": "Delivery",
+      "order": 1,
+      "color": "#7eb2a8",
+      "affinity_weight": 0.35,
+      "description": "How the action targets or traverses the tactical grid."
+    },
+    {
+      "id": "element",
+      "label": "Element",
+      "order": 2,
+      "color": "#e57642",
+      "affinity_weight": 1.5,
+      "description": "Damage school; valid keys for damage_type and enemy resistances[]."
+    },
+    {
+      "id": "role",
+      "label": "Role",
+      "order": 3,
+      "color": "#6bb5e8",
+      "affinity_weight": 1.0,
+      "description": "Primary tactical function in the 4-AP turn puzzle."
+    },
+    {
+      "id": "synergy",
+      "label": "Synergy",
+      "order": 4,
+      "color": "#d6a24a",
+      "affinity_weight": 1.5,
+      "description": "Cross-system mechanical hooks for passives, combos, and items."
+    }
+  ],
+  "virtual_selectors": {
+    "any_damage": {
+      "match_effect_type": "damage"
+    },
+    "any_ranged": {
+      "match_min_range_gte": 1
+    }
+  },
+  "tags": [
+    { "id": "melee", "axis": "delivery", "active": true, "weight_scale": 1.0, "label": "Melee", "short_label": "MEL", "color": "#d6a24a", "description": "Close-quarters tactical strike." },
+    { "id": "ranged", "axis": "delivery", "active": true, "weight_scale": 1.0, "label": "Ranged", "short_label": "RNG", "color": "#74a9d8", "description": "Targets enemies at distance." },
+    { "id": "aoe", "axis": "delivery", "active": true, "weight_scale": 1.0, "label": "AoE", "short_label": "AOE", "color": "#e58942", "description": "Affects multiple tiles or units." },
+    { "id": "movement", "axis": "delivery", "active": true, "weight_scale": 1.0, "label": "Movement", "short_label": "MOV", "color": "#7eb2a8", "description": "Repositions caster or allies." },
+    { "id": "line", "axis": "delivery", "active": false, "weight_scale": 1.0, "label": "Line", "short_label": "LIN", "color": "#8fa8c8", "reserved_phase": 3, "description": "Piercing linear beam or charge." },
+    { "id": "cone", "axis": "delivery", "active": false, "weight_scale": 1.0, "label": "Cone", "short_label": "CON", "color": "#8fa8c8", "reserved_phase": 3, "description": "Directional wedge area." },
+    { "id": "trap", "axis": "delivery", "active": false, "weight_scale": 1.0, "label": "Trap", "short_label": "TRP", "color": "#b08d57", "reserved_phase": 3, "description": "Creates or triggers floor hazards." },
+    { "id": "stance", "axis": "delivery", "active": false, "weight_scale": 1.0, "label": "Stance", "short_label": "STN", "color": "#6bb5e8", "reserved_phase": 6, "description": "Round-scoped tactical posture." },
+    { "id": "reaction", "axis": "delivery", "active": false, "weight_scale": 1.0, "label": "Reaction", "short_label": "RCT", "color": "#f0c965", "reserved_phase": 6, "description": "Triggers automatically on enemy action." },
+
+    { "id": "physical", "axis": "element", "active": true, "is_damage_type": true, "weight_scale": 1.0, "label": "Physical", "short_label": "PHY", "color": "#c4ccd8", "description": "Direct martial impact damage." },
+    { "id": "fire", "axis": "element", "active": true, "is_damage_type": true, "weight_scale": 1.0, "label": "Fire", "short_label": "FIR", "color": "#e57642", "linked_status": "burn", "description": "Fire damage and Burn interactions." },
+    { "id": "poison", "axis": "element", "active": true, "is_damage_type": true, "weight_scale": 1.0, "label": "Poison", "short_label": "PSN", "color": "#52b788", "linked_status": "poison", "description": "Poison damage and unblockable DoT." },
+    { "id": "radiant", "axis": "element", "active": true, "is_damage_type": true, "weight_scale": 1.0, "label": "Radiant", "short_label": "RAD", "color": "#f0c965", "description": "Holy light damage and triage." },
+    { "id": "necrotic", "axis": "element", "active": true, "is_damage_type": true, "weight_scale": 1.0, "label": "Necrotic", "short_label": "NEC", "color": "#9b72cf", "description": "Death magic and undead synergy." },
+    { "id": "frost", "axis": "element", "active": false, "is_damage_type": true, "weight_scale": 1.0, "label": "Frost", "short_label": "FRS", "color": "#7ec4f2", "reserved_phase": 6, "description": "Cold damage and Chill control." },
+    { "id": "lightning", "axis": "element", "active": false, "is_damage_type": true, "weight_scale": 1.0, "label": "Lightning", "short_label": "LTN", "color": "#f6d88b", "reserved_phase": 6, "description": "Arcing shock damage." },
+    { "id": "bleed", "axis": "element", "active": false, "is_damage_type": true, "weight_scale": 1.0, "label": "Bleed", "short_label": "BLD", "color": "#d15648", "reserved_phase": 7, "description": "Hemorrhaging damage on movement." },
+
+    { "id": "block", "axis": "role", "active": true, "weight_scale": 1.0, "label": "Block", "short_label": "BLK", "color": "#6bb5e8", "milestone": "damage_blocked", "description": "Absorbs incoming hit and Burn damage." },
+    { "id": "heal", "axis": "role", "active": true, "weight_scale": 1.0, "label": "Heal", "short_label": "HEL", "color": "#52b788", "milestone": "overheal_converted", "description": "Restores Crawler HP." },
+    { "id": "summon", "axis": "role", "active": true, "weight_scale": 1.0, "label": "Summon", "short_label": "SUM", "color": "#7eb2a8", "milestone": "summon_kills", "description": "Creates allied minions on the grid." },
+    { "id": "control", "axis": "role", "active": true, "weight_scale": 0.4, "label": "Control", "short_label": "CTL", "color": "#a8b5cc", "description": "Disrupts, taunts, or repositions foes." },
+    { "id": "burst", "axis": "role", "active": true, "weight_scale": 1.0, "label": "Burst", "short_label": "BST", "color": "#e05a47", "milestone": "kills", "description": "High single-turn execution damage." },
+    { "id": "status", "axis": "role", "active": true, "weight_scale": 0.5, "label": "Status", "short_label": "STS", "color": "#f2a65a", "description": "Applies or detonates combat statuses." },
+    { "id": "economy", "axis": "role", "active": true, "weight_scale": 1.0, "label": "Economy", "short_label": "ECO", "color": "#f6cf78", "description": "Generates AP, cooldowns, or tempo." },
+    { "id": "sacrifice", "axis": "role", "active": true, "weight_scale": 1.0, "label": "Sacrifice", "short_label": "SAC", "color": "#c94c4c", "description": "Spends minions or own HP for power." },
+
+    { "id": "displacement", "axis": "synergy", "active": true, "weight_scale": 1.0, "label": "Displace", "short_label": "DSP", "color": "#e58942", "description": "Pushes or pulls units for slam combos." },
+    { "id": "pet_synergy", "axis": "synergy", "active": true, "weight_scale": 1.0, "label": "Pet Synergy", "short_label": "PET", "color": "#a3d4cb", "description": "Commands, buffs, or scales with minions." },
+    { "id": "overheal_synergy", "axis": "synergy", "active": true, "weight_scale": 1.0, "label": "Overheal", "short_label": "OVH", "color": "#e9c46a", "description": "Converts excess healing into value." },
+    { "id": "pierce", "axis": "synergy", "active": true, "weight_scale": 1.0, "label": "Pierce", "short_label": "PRC", "color": "#f25c3b", "description": "Bypasses Block or enemy Resistances." },
+    { "id": "hazard_synergy", "axis": "synergy", "active": false, "weight_scale": 1.0, "label": "Hazard", "short_label": "HZD", "color": "#e57642", "reserved_phase": 3, "description": "Interacts with tactical floor hazards." }
+  ]
+}

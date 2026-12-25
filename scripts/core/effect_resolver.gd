@@ -1,6 +1,7 @@
 class_name EffectResolver
 extends RefCounted
-## Atomic effect resolver (`resolve_effect`), hero passive hooks, and passive relic trigger hooks.
+## Atomic effect resolver (`resolve_effect`), hero passive hooks (multi-passive + depth/rate guards),
+## declarative status modifiers (data/statuses.json), and passive relic trigger hooks.
 
 var dl: Node
 var gs: Node
@@ -37,6 +38,24 @@ func choose_hero_target(rule: String, preferred_uid: String = "") -> Dictionary:
 	return living[randi() % living.size()]
 
 
+func _find_lowest_hp_ally() -> Dictionary:
+	var living: Array = gs.get_living_heroes()
+	if living.is_empty():
+		return {}
+	var best: Dictionary = living[0]
+	var best_ratio: float = float(int(best.get("hp", 0))) / maxf(1.0, float(int(best.get("max_hp", 1))))
+	var best_hp: int = int(best.get("hp", 0))
+	for i in range(1, living.size()):
+		var h: Dictionary = living[i]
+		var h_hp: int = int(h.get("hp", 0))
+		var h_ratio: float = float(h_hp) / maxf(1.0, float(int(h.get("max_hp", 1))))
+		if h_ratio < best_ratio - 1e-6 or (absf(h_ratio - best_ratio) <= 1e-6 and h_hp < best_hp):
+			best = h
+			best_ratio = h_ratio
+			best_hp = h_hp
+	return best
+
+
 func resolve_target_unit(source: Dictionary, target: Dictionary, effect: Dictionary) -> Dictionary:
 	var spec: String = str(effect.get("target", ""))
 	if spec.is_empty() or spec == "explicit":
@@ -47,6 +66,8 @@ func resolve_target_unit(source: Dictionary, target: Dictionary, effect: Diction
 		return gs.last_effect_target if not gs.last_effect_target.is_empty() else target
 	if spec == "killer":
 		return gs.last_trigger_killer if not gs.last_trigger_killer.is_empty() else target
+	if spec == "lowest_hp_ally":
+		return _find_lowest_hp_ally()
 	if spec == "random_ally":
 		var living: Array = gs.get_living_heroes()
 		return living[randi() % living.size()] if not living.is_empty() else {}
@@ -82,11 +103,20 @@ func compute_attack_damage_detailed(source: Dictionary, target: Dictionary, effe
 		if ratio <= float(effect["bonus_if_source_low_hp"]):
 			dmg *= float(effect.get("bonus_multiplier", 1.5))
 
-	if source.has("statuses") and int(source["statuses"].get("bless", 0)) > 0:
-		dmg += 3.0
+	# Declarative status modifiers read from data/statuses.json
+	if source.has("statuses"):
+		for skey in source["statuses"].keys():
+			if int(source["statuses"][skey]) > 0:
+				var sdef: Dictionary = dl.get_status_def(str(skey))
+				dmg += float(sdef.get("outgoing_damage_bonus", 0))
 
-	if target.has("statuses") and int(target["statuses"].get("vulnerable", 0)) > 0:
-		dmg = floorf(dmg * 1.5)
+	if target.has("statuses"):
+		for tkey in target["statuses"].keys():
+			if int(target["statuses"][tkey]) > 0:
+				var tdef: Dictionary = dl.get_status_def(str(tkey))
+				var mult: float = float(tdef.get("incoming_damage_multiplier", 1.0))
+				if mult != 1.0:
+					dmg = floorf(dmg * mult)
 
 	var was_resisted: bool = false
 	var pierced_resist: bool = false
@@ -107,7 +137,7 @@ func compute_attack_damage_detailed(source: Dictionary, target: Dictionary, effe
 	}
 
 
-func inflict_raw_damage(source: Dictionary, target: Dictionary, raw_damage: int, options: Dictionary = {}) -> void:
+func inflict_raw_damage(source: Dictionary, target: Dictionary, raw_damage: int, options: Dictionary = {}, action_ctx: Dictionary = {}) -> void:
 	if target.is_empty() or int(target.get("hp", 0)) <= 0:
 		return
 	var amount: int = maxi(0, raw_damage)
@@ -123,8 +153,7 @@ func inflict_raw_damage(source: Dictionary, target: Dictionary, raw_damage: int,
 	if absorbed > 0 and str(target.get("team", "")) == "hero" and target.has("tracker"):
 		var ms: Dictionary = target["tracker"]["milestones"]
 		ms["damage_blocked"] = int(ms.get("damage_blocked", 0)) + absorbed
-		if int(ms["damage_blocked"]) >= 35:
-			evo.trigger_achievement("on_block_milestone")
+		evo.check_milestone_achievements(target)
 		evo.check_hero_variant_milestones(target)
 
 	var prev_hp: int = int(target["hp"])
@@ -166,11 +195,21 @@ func inflict_raw_damage(source: Dictionary, target: Dictionary, raw_damage: int,
 		"enemy-hit" if str(target.get("team", "")) == "hero" else "damage"
 	)
 
+	var dmg_type: String = str(options.get("damage_type", ""))
 	if prev_hp > 0 and int(target["hp"]) == 0:
-		handle_unit_death(source, target, str(options.get("damage_type", "")))
+		handle_unit_death(source, target, dmg_type, action_ctx)
+	elif int(target["hp"]) > 0:
+		var src_team: String = str(source.get("team", ""))
+		var is_trig: bool = bool(action_ctx.get("is_triggered", false))
+		if src_team == "hero" and not is_trig and str(target.get("team", "")) == "enemy":
+			trigger_hero_passives(source, "on_damage_dealt", target, action_ctx)
+		elif src_team == "minion" and str(target.get("team", "")) == "enemy":
+			var owner: Dictionary = gs.get_hero_by_uid(str(source.get("owner_uid", "")))
+			if not owner.is_empty() and int(owner.get("hp", 0)) > 0:
+				trigger_hero_passives(owner, "on_minion_damage", target, action_ctx)
 
 
-func handle_unit_death(killer: Dictionary, victim: Dictionary, damage_type: String = "") -> void:
+func handle_unit_death(killer: Dictionary, victim: Dictionary, damage_type: String = "", action_ctx: Dictionary = {}) -> void:
 	victim["block"] = 0
 	victim["statuses"] = {}
 	gs.append_log("%s falls!" % victim["name"], "death")
@@ -192,8 +231,6 @@ func handle_unit_death(killer: Dictionary, victim: Dictionary, damage_type: Stri
 		elif killer_team == "hero" and killer.has("tracker"):
 			var ms: Dictionary = killer["tracker"]["milestones"]
 			ms["kills"] = int(ms.get("kills", 0)) + 1
-			if int(ms["kills"]) >= 4:
-				evo.trigger_achievement("on_kills_milestone")
 			if damage_type != "" and victim.get("resistances", []).has(damage_type):
 				ms["kill_resistant_enemy"] = int(ms.get("kill_resistant_enemy", 0)) + 1
 				gs.append_log(
@@ -201,54 +238,100 @@ func handle_unit_death(killer: Dictionary, victim: Dictionary, damage_type: Stri
 					"relic"
 				)
 				evo.trigger_achievement("on_kill_resistant")
+			evo.check_milestone_achievements(killer)
 			evo.check_hero_variant_milestones(killer)
 		elif killer_team == "minion":
 			var owner: Dictionary = gs.get_hero_by_uid(str(killer.get("owner_uid", "")))
 			if not owner.is_empty() and owner.has("tracker"):
 				var oms: Dictionary = owner["tracker"]["milestones"]
 				oms["summon_kills"] = int(oms.get("summon_kills", 0)) + 1
-				if int(oms["summon_kills"]) >= 3:
-					evo.trigger_achievement("on_summon_kills_milestone")
+				evo.check_milestone_achievements(owner)
 				evo.check_hero_variant_milestones(owner)
 
 	if gs.suppress_death_triggers:
 		return
 
 	if not killer.is_empty() and str(killer.get("team", "")) == "hero" and str(victim.get("team", "")) == "enemy" and int(killer.get("hp", 0)) > 0:
-		trigger_hero_passive(killer, "on_kill", victim)
-		trigger_relics("on_kill", {"killer": killer, "victim": victim, "target": killer})
+		trigger_hero_passives(killer, "on_kill", victim, action_ctx)
+		trigger_relics("on_kill", {"killer": killer, "victim": victim, "target": killer}, action_ctx)
 
 	for hero in gs.heroes:
-		if int(hero["hp"]) > 0 and str(hero.get("passive", {}).get("trigger", "")) == "on_any_death":
-			trigger_hero_passive(hero, "on_any_death", victim)
+		if int(hero["hp"]) > 0:
+			trigger_hero_passives(hero, "on_any_death", victim, action_ctx)
 
 
-func trigger_hero_passive(hero: Dictionary, trigger_type: String, context_target: Dictionary) -> void:
+func trigger_hero_passives(hero: Dictionary, trigger_type: String, context_target: Dictionary, action_ctx: Dictionary = {}) -> void:
 	if hero.is_empty() or int(hero.get("hp", 0)) <= 0:
 		return
-	var passive: Dictionary = hero.get("passive", {})
-	if passive.is_empty() or str(passive.get("trigger", "")) != trigger_type:
+	var parent_depth: int = int(action_ctx.get("depth", 0))
+	if parent_depth >= dl.max_trigger_depth:
 		return
 
-	var lock_key: String = "%s:%s" % [hero["uid"], trigger_type]
-	if gs.active_passive_locks.has(lock_key):
-		return
+	var passives: Array = gs.get_hero_passives(hero)
+	for passive_raw in passives:
+		if not (passive_raw is Dictionary):
+			continue
+		var passive: Dictionary = passive_raw
+		if str(passive.get("trigger", "")) != trigger_type or not passive.has("effect"):
+			continue
 
-	var saved_target: Dictionary = gs.last_effect_target
-	var saved_overheal: int = gs.last_overheal
-	gs.active_passive_locks[lock_key] = true
+		var pid: String = str(passive.get("id", passive.get("name", trigger_type)))
+		var lock_key: String = "%s:%s:%s" % [str(hero["uid"]), pid, trigger_type]
+		if gs.active_passive_locks.has(lock_key):
+			continue
 
-	gs.last_effect_target = context_target if not context_target.is_empty() else hero
-	gs.append_log("[Passive] %s — %s: %s" % [hero["name"], passive["name"], passive["description"]], "passive")
-	resolve_effect(hero, context_target if not context_target.is_empty() else hero, passive["effect"])
+		var count_key: String = "%s:%s" % [str(hero["uid"]), pid]
+		if passive.has("max_triggers_per_turn"):
+			var max_t: int = int(passive["max_triggers_per_turn"])
+			if int(gs.turn_trigger_counts.get(count_key, 0)) >= max_t:
+				continue
+		if passive.has("max_triggers_per_combat"):
+			var max_c: int = int(passive["max_triggers_per_combat"])
+			if int(gs.combat_trigger_counts.get(count_key, 0)) >= max_c:
+				continue
 
-	gs.active_passive_locks.erase(lock_key)
-	gs.last_effect_target = saved_target
-	gs.last_overheal = saved_overheal
+		var cond: Dictionary = passive.get("condition", {})
+		var eval_ctx: Dictionary = action_ctx.duplicate()
+		eval_ctx["hero"] = hero
+		eval_ctx["source"] = hero
+		eval_ctx["target"] = context_target if not context_target.is_empty() else hero
+		if not eval_ctx.has("tags"):
+			eval_ctx["tags"] = []
+		if not ConditionEvaluator.evaluate(dl, gs, cond, eval_ctx):
+			continue
+
+		# Increment rate limits ONLY AFTER ConditionEvaluator returns true
+		if passive.has("max_triggers_per_turn"):
+			gs.turn_trigger_counts[count_key] = int(gs.turn_trigger_counts.get(count_key, 0)) + 1
+		if passive.has("max_triggers_per_combat"):
+			gs.combat_trigger_counts[count_key] = int(gs.combat_trigger_counts.get(count_key, 0)) + 1
+
+		var saved_target: Dictionary = gs.last_effect_target
+		var saved_overheal: int = gs.last_overheal
+		gs.active_passive_locks[lock_key] = true
+
+		gs.last_effect_target = context_target if not context_target.is_empty() else hero
+		gs.append_log("[Passive] %s — %s: %s" % [hero["name"], passive.get("name", pid), passive.get("description", "")], "passive")
+
+		var child_ctx: Dictionary = {
+			"source_type": "passive",
+			"passive_id": pid,
+			"tags": passive.get("tags", []).duplicate(),
+			"is_triggered": true,
+			"depth": parent_depth + 1
+		}
+		resolve_effect(hero, context_target if not context_target.is_empty() else hero, passive["effect"], child_ctx)
+
+		gs.active_passive_locks.erase(lock_key)
+		gs.last_effect_target = saved_target
+		gs.last_overheal = saved_overheal
 
 
-func trigger_relics(trigger_name: String, context: Dictionary = {}) -> void:
+func trigger_relics(trigger_name: String, context: Dictionary = {}, action_ctx: Dictionary = {}) -> void:
 	if gs.relics.is_empty():
+		return
+	var parent_depth: int = int(action_ctx.get("depth", 0))
+	if parent_depth >= dl.max_trigger_depth:
 		return
 
 	for relic in gs.relics:
@@ -258,7 +341,11 @@ func trigger_relics(trigger_name: String, context: Dictionary = {}) -> void:
 		if gs.active_relic_locks.has(relic_id):
 			continue
 		var cond: Dictionary = relic.get("condition", {})
-		if cond.has("status") and str(cond["status"]) != str(context.get("status", "")):
+		var eval_ctx: Dictionary = action_ctx.duplicate()
+		eval_ctx["source"] = context.get("source", gs.get_party_leader())
+		eval_ctx["target"] = context.get("target", context.get("killer", context.get("unit", {})))
+		eval_ctx["status"] = str(context.get("status", action_ctx.get("status", "")))
+		if not ConditionEvaluator.evaluate(dl, gs, cond, eval_ctx):
 			continue
 
 		var saved_target: Dictionary = gs.last_effect_target
@@ -280,7 +367,14 @@ func trigger_relics(trigger_name: String, context: Dictionary = {}) -> void:
 			"x": int(leader.get("x", 0)),
 			"y": int(leader.get("y", 0))
 		}
-		resolve_effect(relic_source, default_target, relic["effect"])
+		var child_ctx: Dictionary = {
+			"source_type": "relic",
+			"relic_id": relic_id,
+			"tags": relic.get("tags", []).duplicate(),
+			"is_triggered": true,
+			"depth": parent_depth + 1
+		}
+		resolve_effect(relic_source, default_target, relic["effect"], child_ctx)
 
 		gs.active_relic_locks.erase(relic_id)
 		gs.last_effect_target = saved_target
@@ -288,7 +382,21 @@ func trigger_relics(trigger_name: String, context: Dictionary = {}) -> void:
 		gs.last_trigger_killer = saved_killer
 
 
-func resolve_effect(source: Dictionary, target: Dictionary, effect: Dictionary) -> void:
+func _find_summon_owner_hero() -> Dictionary:
+	for h in gs.heroes:
+		if int(h.get("hp", 0)) <= 0:
+			continue
+		for sid in h.get("skills", []):
+			var sk: Dictionary = SkillInterpreter.get_effective_skill(dl, h, str(sid))
+			if sk.get("tags", []).has("summon"):
+				return h
+		for pas in gs.get_hero_passives(h):
+			if pas.get("tags", []).has("summon"):
+				return h
+	return gs.get_party_leader()
+
+
+func resolve_effect(source: Dictionary, target: Dictionary, effect: Dictionary, action_ctx: Dictionary = {}) -> void:
 	if effect.is_empty() or not effect.has("type"):
 		return
 
@@ -297,14 +405,24 @@ func resolve_effect(source: Dictionary, target: Dictionary, effect: Dictionary) 
 		var sub_eff: Dictionary = effect.duplicate(true)
 		sub_eff["target"] = "explicit"
 		for enemy in gs.get_living_enemies():
-			resolve_effect(source, enemy, sub_eff)
+			resolve_effect(source, enemy, sub_eff, action_ctx)
 		return
 
 	if target_spec == "all_heroes":
 		var sub_eff: Dictionary = effect.duplicate(true)
 		sub_eff["target"] = "explicit"
 		for hero in gs.get_living_heroes():
-			resolve_effect(source, hero, sub_eff)
+			resolve_effect(source, hero, sub_eff, action_ctx)
+		return
+
+	if target_spec == "adjacent_enemies":
+		var sub_eff: Dictionary = effect.duplicate(true)
+		sub_eff["target"] = "explicit"
+		var src_pos := Vector2i(int(source.get("x", 0)), int(source.get("y", 0)))
+		for enemy in gs.get_living_enemies():
+			var e_pos := Vector2i(int(enemy.get("x", 0)), int(enemy.get("y", 0)))
+			if GridUtils.manhattan_dist(src_pos, e_pos) <= 1:
+				resolve_effect(source, enemy, sub_eff, action_ctx)
 		return
 
 	var resolved_target := resolve_target_unit(source, target, effect)
@@ -321,7 +439,7 @@ func resolve_effect(source: Dictionary, target: Dictionary, effect: Dictionary) 
 				"damage_type": str(effect.get("damage_type", "")),
 				"was_resisted": bool(calc["was_resisted"]),
 				"pierced_resist": bool(calc["pierced_resist"])
-			})
+			}, action_ctx)
 
 		"block":
 			if resolved_target.is_empty() or int(resolved_target.get("hp", 0)) <= 0:
@@ -345,12 +463,12 @@ func resolve_effect(source: Dictionary, target: Dictionary, effect: Dictionary) 
 			gs.append_log("%s gains %d Block." % [resolved_target["name"], amount], "block")
 
 			if str(resolved_target.get("team", "")) == "hero":
-				trigger_hero_passive(resolved_target, "on_block_gained", resolved_target)
+				trigger_hero_passives(resolved_target, "on_block_gained", resolved_target, action_ctx)
 				trigger_relics("on_block_gained", {
 					"unit": resolved_target,
 					"target": resolved_target,
 					"value": amount
-				})
+				}, action_ctx)
 
 		"heal":
 			if resolved_target.is_empty() or int(resolved_target.get("hp", 0)) <= 0:
@@ -384,14 +502,16 @@ func resolve_effect(source: Dictionary, target: Dictionary, effect: Dictionary) 
 				"heal"
 			)
 
-			if overheal > 0 and str(source.get("team", "")) == "hero":
-				if source.has("tracker"):
-					var ms: Dictionary = source["tracker"]["milestones"]
-					ms["overheal_converted"] = int(ms.get("overheal_converted", 0)) + overheal
-					if int(ms["overheal_converted"]) >= 15:
-						evo.trigger_achievement("on_overheal_milestone")
-					evo.check_hero_variant_milestones(source)
-				trigger_hero_passive(source, "on_overheal", resolved_target)
+			if str(source.get("team", "")) == "hero":
+				if not bool(action_ctx.get("is_triggered", false)):
+					trigger_hero_passives(source, "on_heal_cast", resolved_target, action_ctx)
+				if overheal > 0:
+					if source.has("tracker"):
+						var ms: Dictionary = source["tracker"]["milestones"]
+						ms["overheal_converted"] = int(ms.get("overheal_converted", 0)) + overheal
+						evo.check_milestone_achievements(source)
+						evo.check_hero_variant_milestones(source)
+					trigger_hero_passives(source, "on_overheal", resolved_target, action_ctx)
 
 		"apply_status":
 			if resolved_target.is_empty() or int(resolved_target.get("hp", 0)) <= 0:
@@ -404,18 +524,21 @@ func resolve_effect(source: Dictionary, target: Dictionary, effect: Dictionary) 
 			resolved_target["statuses"][status_key] = int(resolved_target["statuses"].get(status_key, 0)) + stacks
 			gs.last_effect_target = resolved_target
 
-			var label: String = str(gs.STATUS_DEFINITIONS.get(status_key, {}).get("label", status_key))
+			var sdef: Dictionary = dl.get_status_def(status_key)
+			var label: String = str(sdef.get("label", status_key))
 			gs.floater_requested.emit(Vector2i(int(resolved_target["x"]), int(resolved_target["y"])), "+%d %s" % [stacks, label], Color("#f2a65a"))
 			gs.append_log("%s gains %d %s." % [resolved_target["name"], stacks, label], "status")
 
 			if str(source.get("team", "")) == "hero":
-				trigger_hero_passive(source, "on_status_applied", resolved_target)
+				var status_ctx: Dictionary = action_ctx.duplicate()
+				status_ctx["status"] = status_key
+				trigger_hero_passives(source, "on_status_applied", resolved_target, status_ctx)
 				trigger_relics("on_status_applied", {
 					"source": source,
 					"target": resolved_target,
 					"status": status_key,
 					"value": stacks
-				})
+				}, status_ctx)
 
 		"detonate_status":
 			if resolved_target.is_empty() or int(resolved_target.get("hp", 0)) <= 0:
@@ -428,7 +551,9 @@ func resolve_effect(source: Dictionary, target: Dictionary, effect: Dictionary) 
 			resolved_target["statuses"].erase(status_key)
 			var dmg_per_stack: int = int(effect.get("damage_per_stack", 0))
 			var detonate_dmg: int = stacks * dmg_per_stack
-			var label: String = str(gs.STATUS_DEFINITIONS.get(status_key, {}).get("label", status_key))
+			var sdef: Dictionary = dl.get_status_def(status_key)
+			var label: String = str(sdef.get("label", status_key))
+			var det_dmg_type: String = dl.get_damage_type_for_status(status_key)
 
 			if status_key == "burn" and str(source.get("team", "")) == "hero" and source.has("tracker"):
 				var ms: Dictionary = source["tracker"]["milestones"]
@@ -439,11 +564,19 @@ func resolve_effect(source: Dictionary, target: Dictionary, effect: Dictionary) 
 			evo.trigger_achievement("on_detonate")
 			gs.shake_requested.emit(6.5)
 			gs.append_log("%s detonates %d %s on %s for %d damage!" % [source["name"], stacks, label, resolved_target["name"], detonate_dmg], "damage")
-			inflict_raw_damage(source, resolved_target, detonate_dmg, {
-				"label": "%s Detonation" % label,
-				"damage_type": "fire" if status_key == "burn" else "",
-				"color": Color("#f28444")
+
+			var det_calc := compute_attack_damage_detailed({}, resolved_target, {
+				"value": detonate_dmg,
+				"damage_type": det_dmg_type,
+				"pierce_resist": float(effect.get("pierce_resist", 0.0))
 			})
+			inflict_raw_damage(source, resolved_target, int(det_calc["damage"]), {
+				"label": "%s Detonation" % label,
+				"damage_type": det_dmg_type,
+				"was_resisted": bool(det_calc["was_resisted"]),
+				"pierced_resist": bool(det_calc["pierced_resist"]),
+				"color": Color(str(sdef.get("color", "#f28444")))
+			}, action_ctx)
 
 		"displace":
 			if resolved_target.is_empty() or int(resolved_target.get("hp", 0)) <= 0 or source.is_empty():
@@ -481,7 +614,7 @@ func resolve_effect(source: Dictionary, target: Dictionary, effect: Dictionary) 
 				inflict_raw_damage(source, resolved_target, col_dmg, {
 					"label": "Collision",
 					"damage_type": "physical"
-				})
+				}, action_ctx)
 			else:
 				gs.floater_requested.emit(t_pos, "Pulled!" if is_pull else "Pushed!", Color("#d6a24a"))
 				gs.append_log("%s is %s to (%d,%d)." % [resolved_target["name"], "pulled" if is_pull else "pushed", t_pos.x, t_pos.y], "status")
@@ -492,16 +625,7 @@ func resolve_effect(source: Dictionary, target: Dictionary, effect: Dictionary) 
 				gs.append_log("%s cannot summon another minion (max %d active)." % [source["name"], max_count], "muted")
 				return
 
-			var owner_hero: Dictionary = {}
-			if str(source.get("team", "")) == "hero":
-				owner_hero = source
-			else:
-				for h in gs.heroes:
-					if str(h["class_id"]) == "bone_caller" and int(h["hp"]) > 0:
-						owner_hero = h
-						break
-				if owner_hero.is_empty():
-					owner_hero = gs.get_party_leader()
+			var owner_hero: Dictionary = source if str(source.get("team", "")) == "hero" else _find_summon_owner_hero()
 
 			var spawn_spot := Vector2i(2, 2)
 			var explicit_tile: Variant = effect.get("spawn_tile", null)
@@ -546,6 +670,8 @@ func resolve_effect(source: Dictionary, target: Dictionary, effect: Dictionary) 
 				"summon"
 			)
 			evo.trigger_achievement("on_summon")
+			if not owner_hero.is_empty() and int(owner_hero.get("hp", 0)) > 0:
+				trigger_hero_passives(owner_hero, "on_summon", owner_hero, action_ctx)
 
 		"sacrifice_minion":
 			var target_uid: String = str(effect.get("sacrifice_uid", ""))
@@ -570,6 +696,8 @@ func resolve_effect(source: Dictionary, target: Dictionary, effect: Dictionary) 
 			gs.suppress_death_triggers = false
 			if sacrificed > 0:
 				gs.append_log("%s detonates %d Skeleton pet!" % [source["name"], sacrificed], "summon")
+				if str(source.get("team", "")) == "hero":
+					trigger_hero_passives(source, "on_minion_sacrificed", source, action_ctx)
 
 		"command_minion":
 			var m_uid: String = str(effect.get("minion_uid", ""))
@@ -600,7 +728,7 @@ func resolve_effect(source: Dictionary, target: Dictionary, effect: Dictionary) 
 				"type": "damage",
 				"damage_type": str(effect.get("damage_type", "necrotic")),
 				"value": eff_atk
-			})
+			}, action_ctx)
 
 		"gain_ap":
 			var gain: int = maxi(0, int(effect.get("value", 0)))

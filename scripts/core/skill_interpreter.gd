@@ -109,6 +109,19 @@ static func apply_modification_op(skill: Dictionary, mod: Dictionary) -> void:
 			if tag_name != "" and not skill["tags"].has(tag_name):
 				skill["tags"].append(tag_name)
 
+		"remove_tag":
+			var rm_tag: String = str(mod.get("tag", ""))
+			if rm_tag != "":
+				skill["tags"].erase(rm_tag)
+
+		"set_damage_type":
+			var new_dt: String = str(mod.get("damage_type", ""))
+			if new_dt != "":
+				skill["damage_type"] = new_dt
+				for eff in skill["effects"]:
+					if str(eff.get("type", "")) == "damage":
+						eff["damage_type"] = new_dt
+
 
 static func get_effective_skill(dl: Node, hero: Dictionary, skill_id: String) -> Dictionary:
 	if not dl.skills_by_id.has(skill_id):
@@ -150,27 +163,36 @@ static func get_effective_skill(dl: Node, hero: Dictionary, skill_id: String) ->
 
 static func find_matching_owned_skill_id(dl: Node, hero: Dictionary, match_tag: String) -> String:
 	var owned: Array = hero.get("skills", [])
-	if owned.is_empty():
+	if owned.is_empty() or match_tag == "":
 		return ""
 
-	if match_tag == "any_damage":
+	if dl.virtual_selectors.has(match_tag):
+		var sel: Dictionary = dl.virtual_selectors[match_tag]
 		for sid in owned:
-			var sk := get_effective_skill(dl, hero, str(sid))
-			for eff in sk.get("effects", []):
-				if str(eff.get("type", "")) == "damage":
+			var sk: Dictionary = get_effective_skill(dl, hero, str(sid))
+			if sel.has("match_effect_type"):
+				var wanted_type: String = str(sel["match_effect_type"])
+				for eff in sk.get("effects", []):
+					if str(eff.get("type", "")) == wanted_type:
+						return str(sid)
+			if sel.has("match_min_range_gte"):
+				if int(sk.get("range", 0)) >= int(sel["match_min_range_gte"]):
 					return str(sid)
-		return str(owned[0])
+		return ""
 
-	if match_tag == "any_ranged":
+	if match_tag.begins_with("axis:"):
+		var wanted_axis: String = match_tag.substr(5)
 		for sid in owned:
-			var sk := get_effective_skill(dl, hero, str(sid))
-			if int(sk.get("range", 0)) >= 1:
-				return str(sid)
-		return str(owned[0])
+			var sk: Dictionary = get_effective_skill(dl, hero, str(sid))
+			for t in sk.get("tags", []):
+				var tmeta: Dictionary = dl.get_tag_meta(str(t))
+				if str(tmeta.get("axis", "")) == wanted_axis:
+					return str(sid)
+		return ""
 
 	for sid in owned:
-		var sk := get_effective_skill(dl, hero, str(sid))
+		var sk: Dictionary = get_effective_skill(dl, hero, str(sid))
 		if sk.get("tags", []).has(match_tag):
 			return str(sid)
 
-	return str(owned[0])
+	return ""

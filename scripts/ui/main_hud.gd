@@ -28,10 +28,11 @@ var log_drawer: PanelContainer
 var log_box: RichTextLabel
 
 # Compact Bottom Combat Hotbar / Exploration Dock
+var bottom_panel: PanelContainer
 var ap_badge: Label
 var hero_tabs: HBoxContainer
 var active_info_label: Label
-var action_content: HBoxContainer
+var action_content: GridContainer
 var end_turn_btn: Button
 var cancel_btn: Button
 
@@ -39,6 +40,7 @@ var cancel_btn: Button
 var ability_desc_panel: PanelContainer
 var ability_desc_title: Label
 var ability_desc_body: Label
+var ability_desc_tags: HFlowContainer
 var ability_desc_meta: Label
 var _hovered_skill_id: String = ""
 var _skill_btn_map: Dictionary = {}
@@ -57,7 +59,8 @@ var modal_subtitle: Label
 var modal_body: VBoxContainer
 var modal_footer: HBoxContainer
 
-var _squad_draft: Array = []
+var _squad_build_drafts: Array = []
+var _active_builder_slot: int = 0
 
 
 func _ready() -> void:
@@ -117,6 +120,59 @@ func _rarity_color(rarity: String) -> Color:
 			return Color("#52b788")
 		_:
 			return Color("#9aa6bc")
+
+
+func _build_tag_pill_row(tags: Array, counts: Dictionary = {}, max_pills: int = 12) -> HFlowContainer:
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 4)
+	flow.add_theme_constant_override("v_separation", 2)
+	flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var sorted_tags: Array = []
+	for raw_t in tags:
+		var tid: String = str(raw_t)
+		var meta: Dictionary = DataLoader.get_tag_meta(tid)
+		var ax_id: String = str(meta.get("axis", "role"))
+		var ax_order: int = int(DataLoader.get_axis_meta(ax_id).get("order", 99))
+		sorted_tags.append({"id": tid, "meta": meta, "order": ax_order})
+
+	sorted_tags.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a["order"]) != int(b["order"]):
+			return int(a["order"]) < int(b["order"])
+		return str(a["id"]) < str(b["id"])
+	)
+
+	var shown: int = 0
+	for entry in sorted_tags:
+		if shown >= max_pills:
+			break
+		shown += 1
+		var tid: String = str(entry["id"])
+		var meta: Dictionary = entry["meta"]
+		var col_hex: String = str(meta.get("color", "#9aa6bc"))
+		var pill_col := Color(col_hex)
+		var short_lbl: String = str(meta.get("short_label", tid.substr(0, 3).to_upper()))
+		var cnt_val: float = float(counts.get(tid, 0.0))
+
+		var panel := PanelContainer.new()
+		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_theme_stylebox_override(
+			"panel",
+			_make_box_style(Color(pill_col.r * 0.22, pill_col.g * 0.22, pill_col.b * 0.22, 0.95), pill_col, 4, 1, 5, 1)
+		)
+		var lbl := Label.new()
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if counts.has(tid) and cnt_val > 0.0:
+			var c_str: String = str(int(cnt_val)) if is_equal_approx(cnt_val, roundf(cnt_val)) else ("%.1f" % cnt_val)
+			lbl.text = "%s +%s" % [short_lbl, c_str]
+		else:
+			lbl.text = short_lbl
+		lbl.tooltip_text = "%s — %s" % [str(meta.get("label", tid)), str(meta.get("description", ""))]
+		lbl.add_theme_color_override("font_color", pill_col.lightened(0.28))
+		lbl.add_theme_font_size_override("font_size", 9)
+		panel.add_child(lbl)
+		flow.add_child(panel)
+	return flow
 
 
 # ==============================================================================
@@ -296,8 +352,8 @@ func _build_ui() -> void:
 	log_box.add_theme_font_size_override("normal_font_size", 11)
 	drawer_v.add_child(log_box)
 
-	# 4. Condensed Bottom Combat Hotbar / Explore Dock (90px tall)
-	var bottom_panel := PanelContainer.new()
+	# 4. Condensed Bottom Combat Hotbar / Explore Dock (90px tall, expands to 104px for 7+ skills)
+	bottom_panel = PanelContainer.new()
 	bottom_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	bottom_panel.offset_left = 8
 	bottom_panel.offset_right = -8
@@ -352,9 +408,11 @@ func _build_ui() -> void:
 	)
 	bottom_top.add_child(end_turn_btn)
 
-	action_content = HBoxContainer.new()
+	action_content = GridContainer.new()
+	action_content.columns = 4
 	action_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	action_content.add_theme_constant_override("separation", 6)
+	action_content.add_theme_constant_override("h_separation", 6)
+	action_content.add_theme_constant_override("v_separation", 4)
 	bottom_v.add_child(action_content)
 
 	# 4b. Floating Selected Ability Description Box (positioned directly above selected/hovered ability)
@@ -365,7 +423,7 @@ func _build_ui() -> void:
 	ability_desc_panel.anchor_bottom = 1.0
 	ability_desc_panel.offset_left = 12
 	ability_desc_panel.offset_right = 402
-	ability_desc_panel.offset_top = -194
+	ability_desc_panel.offset_top = -206
 	ability_desc_panel.offset_bottom = -102
 	ability_desc_panel.visible = false
 	ability_desc_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -389,6 +447,12 @@ func _build_ui() -> void:
 	ability_desc_body.add_theme_font_size_override("font_size", 11)
 	ability_desc_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	desc_v.add_child(ability_desc_body)
+
+	ability_desc_tags = HFlowContainer.new()
+	ability_desc_tags.add_theme_constant_override("h_separation", 4)
+	ability_desc_tags.add_theme_constant_override("v_separation", 2)
+	ability_desc_tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	desc_v.add_child(ability_desc_tags)
 
 	ability_desc_meta = Label.new()
 	ability_desc_meta.add_theme_color_override("font_color", Color("#7eb2a8"))
@@ -671,7 +735,7 @@ func _refresh_bottom_bar() -> void:
 			active_info_label.add_theme_color_override("font_color", Color("#f6cf78"))
 		else:
 			var step_str: String = "Free Step READY (works at 0 AP!)" if not bool(active_hero.get("free_move_used", false)) else ("Dash: 1 AP" if GameState.ap >= 1 else "No move left")
-			active_info_label.text = "%s  •  [1-6] Cast  •  [Tab] Next Hero" % step_str
+			active_info_label.text = "%s  •  [1-9] Cast  •  [Tab] Next Hero" % step_str
 			active_info_label.add_theme_color_override("font_color", Color("#52b788") if not bool(active_hero.get("free_move_used", false)) else Color("#8e9bb2"))
 	else:
 		active_info_label.text = "WASD / Click explored floor to move • Scroll to zoom"
@@ -681,6 +745,9 @@ func _refresh_bottom_bar() -> void:
 	_skill_btn_map.clear()
 
 	if not in_combat:
+		action_content.columns = 2
+		if bottom_panel != null:
+			bottom_panel.offset_top = -96
 		_hovered_skill_id = ""
 		if ability_desc_panel != null:
 			ability_desc_panel.visible = false
@@ -713,9 +780,13 @@ func _refresh_bottom_bar() -> void:
 			ability_desc_panel.visible = false
 		return
 
-	# Compact Combat Ability Hotbar (1-6)
+	# Adaptive Combat Ability Hotbar (1-9): 1 row up to 6 skills, 2 rows of 4 for 7+ skills
 	var h_uid: String = str(active_hero["uid"])
 	var skills: Array = active_hero.get("skills", [])
+	var multi_row: bool = skills.size() >= 7
+	action_content.columns = 4 if multi_row else maxi(1, skills.size())
+	if bottom_panel != null:
+		bottom_panel.offset_top = -110 if multi_row else -96
 	for idx in range(skills.size()):
 		var skill_id: String = str(skills[idx])
 		var eff := SkillInterpreter.get_effective_skill(DataLoader, active_hero, skill_id)
@@ -752,7 +823,7 @@ func _refresh_bottom_bar() -> void:
 			str(eff.get("description", "")),
 			", ".join(eff.get("tags", []))
 		]
-		sk_btn.add_theme_font_size_override("font_size", 11)
+		sk_btn.add_theme_font_size_override("font_size", 10 if multi_row else 11)
 		var bg := Color("#362615") if is_armed else (Color("#1d2638") if bool(eff.get("is_variant", false)) else Color("#151c29"))
 		var bd := Color("#f6cf78") if is_armed else (Color("#e58942") if bool(eff.get("is_variant", false)) else Color("#394660"))
 		_style_button(sk_btn, bg, bd)
@@ -852,9 +923,16 @@ func _refresh_ability_description_box() -> void:
 	ability_desc_body.text = body_text
 
 	var tags_arr: Array = eff.get("tags", [])
-	var tags_str: String = ", ".join(tags_arr) if not tags_arr.is_empty() else "none"
-	ability_desc_meta.text = "Tags: %s%s" % [tags_str, "   •   ARMED (Esc to cancel)" if is_armed else ""]
+	if ability_desc_tags != null:
+		_clear_children(ability_desc_tags)
+		ability_desc_tags.add_child(_build_tag_pill_row(tags_arr))
 
+	ability_desc_meta.text = "ARMED (Esc to cancel)" if is_armed else ""
+	ability_desc_meta.visible = is_armed
+
+	if bottom_panel != null:
+		ability_desc_panel.offset_bottom = bottom_panel.offset_top - 6
+		ability_desc_panel.offset_top = ability_desc_panel.offset_bottom - 110
 	ability_desc_panel.visible = true
 	call_deferred("_position_ability_desc_panel", shown_sid)
 
@@ -987,13 +1065,33 @@ func _open_level_up_modal(hero: Dictionary, choices: Array) -> void:
 	_clear_children(modal_body)
 	_clear_children(modal_footer)
 	modal_title.text = "LEVEL %d — STAGE 1/2: ABILITY DRAFT (%s)" % [int(hero["level"]), hero["name"]]
+	modal_subtitle.text = "Pick 1 of %d Abilities/Upgrades (Axis-Weighted Affinity; Rare/Epic require Achievements; Stat Pick follows next):" % choices.size()
 
-	var habit_parts: Array[String] = []
-	if combat_manager != null:
-		for pair in combat_manager.evo.get_hero_top_tags(hero, 4):
-			habit_parts.append("%s x%d" % [pair[0], pair[1]])
-	var habits_str: String = ", ".join(habit_parts) if not habit_parts.is_empty() else "Balanced Starter"
-	modal_subtitle.text = "Habits: %s  •  Pick 1 of %d Abilities/Upgrades (Class-Weighted; Stat Increase follows next):" % [habits_str, choices.size()]
+	var habit_row := HBoxContainer.new()
+	habit_row.add_theme_constant_override("separation", 8)
+	var h_lbl := Label.new()
+	h_lbl.text = "Combat Habits:"
+	h_lbl.add_theme_color_override("font_color", Color("#f6cf78"))
+	h_lbl.add_theme_font_size_override("font_size", 10)
+	habit_row.add_child(h_lbl)
+	var combat_tags: Dictionary = hero.get("tracker", {}).get("tags", {})
+	if combat_tags.is_empty():
+		var none_lbl := Label.new()
+		none_lbl.text = "None yet"
+		none_lbl.add_theme_color_override("font_color", Color("#7d8aa3"))
+		none_lbl.add_theme_font_size_override("font_size", 10)
+		habit_row.add_child(none_lbl)
+	else:
+		habit_row.add_child(_build_tag_pill_row(combat_tags.keys(), combat_tags, 6))
+	var seed_tags: Dictionary = hero.get("pillar_seed_tags", {})
+	if not seed_tags.is_empty():
+		var sep := Label.new()
+		sep.text = "  •  Affinity Bias:"
+		sep.add_theme_color_override("font_color", Color("#7eb2a8"))
+		sep.add_theme_font_size_override("font_size", 10)
+		habit_row.add_child(sep)
+		habit_row.add_child(_build_tag_pill_row(seed_tags.keys(), seed_tags, 5))
+	modal_body.add_child(habit_row)
 
 	var grid := GridContainer.new()
 	grid.columns = 3
@@ -1009,9 +1107,19 @@ func _open_level_up_modal(hero: Dictionary, choices: Array) -> void:
 		var chips: Array = c.get("bonus_chips", [])
 		var chip_line: String = " | ".join(chips) if not chips.is_empty() else ""
 
+		var card_panel := PanelContainer.new()
+		card_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card_panel.custom_minimum_size = Vector2(290, 152)
+		var bg_col := Color("#1a2030") if not bool(c.get("is_cross_class", false)) else Color("#181f24")
+		card_panel.add_theme_stylebox_override("panel", _make_box_style(bg_col, rcol, 6, 1, 8, 6))
+
+		var card_v := VBoxContainer.new()
+		card_v.add_theme_constant_override("separation", 4)
+		card_panel.add_child(card_v)
+
 		var btn := Button.new()
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(290, 140)
+		btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.text = "[%s] %s\n%s\n\n%s\n%s%s" % [
@@ -1023,15 +1131,20 @@ func _open_level_up_modal(hero: Dictionary, choices: Array) -> void:
 			("\n" + chip_line) if chip_line != "" else ""
 		]
 		btn.add_theme_font_size_override("font_size", 11)
-		var bg_col := Color("#1a2030") if not bool(c.get("is_cross_class", false)) else Color("#181f24")
-		_style_button(btn, bg_col, rcol, Color("#edf2fa"))
+		_style_button(btn, bg_col, Color(rcol.r, rcol.g, rcol.b, 0.35), Color("#edf2fa"))
 		var choice_i: int = idx
 		btn.pressed.connect(func() -> void:
 			_close_modal()
 			if combat_manager != null:
 				combat_manager.apply_level_up_choice(h_uid, choice_i)
 		)
-		grid.add_child(btn)
+		card_v.add_child(btn)
+
+		var c_tags: Array = c.get("tags", [])
+		if not c_tags.is_empty():
+			card_v.add_child(_build_tag_pill_row(c_tags, {}, 6))
+
+		grid.add_child(card_panel)
 
 	modal_backdrop.visible = true
 
@@ -1089,51 +1202,384 @@ func _open_stat_up_modal(hero: Dictionary, choices: Array) -> void:
 func _open_squad_modal() -> void:
 	if ability_desc_panel != null:
 		ability_desc_panel.visible = false
-	modal_card.custom_minimum_size = Vector2(760, 0)
-	_squad_draft = GameState.selected_party_ids.duplicate()
+	modal_card.custom_minimum_size = Vector2(1040, 590)
+	_squad_build_drafts.clear()
+	if not GameState.selected_party_builds.is_empty():
+		for b in GameState.selected_party_builds:
+			if b is Dictionary:
+				_squad_build_drafts.append(CrawlerBuilder.normalize_and_autofill_build(DataLoader, b))
+	else:
+		for pid in GameState.selected_party_ids:
+			var spec: Dictionary = CrawlerBuilder.preset_to_build_spec(DataLoader, str(pid))
+			if not spec.is_empty():
+				_squad_build_drafts.append(spec)
+	if _squad_build_drafts.is_empty():
+		var fallback: Dictionary = CrawlerBuilder.preset_to_build_spec(DataLoader, str(DataLoader.default_party[0]))
+		if not fallback.is_empty():
+			_squad_build_drafts.append(fallback)
+	_active_builder_slot = clampi(_active_builder_slot, 0, maxi(0, _squad_build_drafts.size() - 1))
 	GameState.modal_open = true
 	_rebuild_squad_modal()
 	modal_backdrop.visible = true
 
 
+func _set_builder_pillar_points(slot_idx: int, pillar_id: String, requested: int) -> void:
+	if slot_idx < 0 or slot_idx >= _squad_build_drafts.size():
+		return
+	var spec: Dictionary = _squad_build_drafts[slot_idx]
+	var weights: Dictionary = spec["pillar_weights"]
+	var budget: int = int(DataLoader.pillars_data.get("point_budget", 10))
+	var other_sum: int = 0
+	for k in weights.keys():
+		if str(k) != pillar_id:
+			other_sum += int(weights[k])
+	var max_allowed: int = clampi(budget - other_sum, 0, int(DataLoader.pillars_data.get("max_points_per_pillar", 10)))
+	weights[pillar_id] = clampi(requested, 0, max_allowed)
+	spec["pillar_weights"] = weights
+	_squad_build_drafts[slot_idx] = CrawlerBuilder.normalize_and_autofill_build(DataLoader, spec)
+	_rebuild_squad_modal()
+
+
 func _rebuild_squad_modal() -> void:
 	_clear_children(modal_body)
 	_clear_children(modal_footer)
-	modal_title.text = "ASSEMBLE CRAWLER SQUAD (%d-%d CRAWLERS)" % [DataLoader.min_party_size, DataLoader.max_party_size]
-	modal_subtitle.text = "Selected: %d/%d — Deploy solo or up to a 3-crawler squad." % [_squad_draft.size(), DataLoader.max_party_size]
 
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	modal_body.add_child(grid)
+	var party_cnt: int = _squad_build_drafts.size()
+	var mode_lbl: String = str(DataLoader.party_size_labels.get(str(party_cnt), "Squad (%d)" % party_cnt))
+	modal_title.text = "10-POINT PILLAR CRAWLER BUILDER — %s" % mode_lbl.to_upper()
+	var rules: Dictionary = DataLoader.pillars_data.get("builder_rules", {})
+	var cap_min: int = int(rules.get("specialist_capstone_points", 8))
+	var passive_min: int = int(rules.get("passive_unlock_points", 4))
+	var budget: int = int(DataLoader.pillars_data.get("point_budget", 10))
+	modal_subtitle.text = "Allocate exactly %d pts per Crawler across Archetype Pillars.  ●2 Skill  ●%d Passive/Hybrid  ●%d Capstone." % [budget, passive_min, cap_min]
 
-	for cls in DataLoader.classes_list:
-		var cid: String = str(cls["id"])
-		var picked: bool = _squad_draft.has(cid)
-		var btn := Button.new()
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var pas: Dictionary = cls.get("passive", {})
-		btn.text = "%s%s — %d HP | Move %d\n%s\nPassive: %s" % [
-			"[X] " if picked else "[ ] ",
-			cls["name"],
-			int(cls["max_hp"]),
-			int(cls.get("move_range", 3)),
-			cls.get("title", ""),
-			pas.get("description", "")
-		]
-		btn.add_theme_font_size_override("font_size", 11)
-		_style_button(btn, Color("#242f42") if picked else Color("#141925"), Color("#f0c965") if picked else Color("#2f384d"))
-		btn.pressed.connect(func() -> void:
-			if _squad_draft.has(cid):
-				if _squad_draft.size() > DataLoader.min_party_size:
-					_squad_draft.erase(cid)
-			elif _squad_draft.size() < DataLoader.max_party_size:
-				_squad_draft.append(cid)
+	# Squad slot tabs + Add/Remove
+	var slot_row := HBoxContainer.new()
+	slot_row.add_theme_constant_override("separation", 6)
+	for s_idx in range(_squad_build_drafts.size()):
+		var prev_tab: Dictionary = CrawlerBuilder.compute_preview(DataLoader, _squad_build_drafts[s_idx])
+		var tab := Button.new()
+		tab.text = "Slot %d: %s" % [s_idx + 1, str(prev_tab["emergent_title"])]
+		tab.add_theme_font_size_override("font_size", 11)
+		var is_cur: bool = (s_idx == _active_builder_slot)
+		_style_button(tab, Color("#243047") if is_cur else Color("#141925"), Color("#f0c965") if is_cur else Color("#344057"))
+		var target_i: int = s_idx
+		tab.pressed.connect(func() -> void:
+			_active_builder_slot = target_i
 			_rebuild_squad_modal()
 		)
-		grid.add_child(btn)
+		slot_row.add_child(tab)
+
+	var slot_spacer := Control.new()
+	slot_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slot_row.add_child(slot_spacer)
+
+	if _squad_build_drafts.size() < DataLoader.max_party_size:
+		var add_btn := Button.new()
+		add_btn.text = "+ Add Crawler"
+		add_btn.add_theme_font_size_override("font_size", 11)
+		_style_button(add_btn, Color("#172622"), Color("#52b788"))
+		add_btn.pressed.connect(func() -> void:
+			var next_preset: String = str(DataLoader.presets_list[_squad_build_drafts.size() % DataLoader.presets_list.size()]["id"])
+			_squad_build_drafts.append(CrawlerBuilder.preset_to_build_spec(DataLoader, next_preset))
+			_active_builder_slot = _squad_build_drafts.size() - 1
+			_rebuild_squad_modal()
+		)
+		slot_row.add_child(add_btn)
+
+	if _squad_build_drafts.size() > DataLoader.min_party_size:
+		var rm_btn := Button.new()
+		rm_btn.text = "- Remove"
+		rm_btn.add_theme_font_size_override("font_size", 11)
+		_style_button(rm_btn, Color("#2b1b1d"), Color("#a34e49"))
+		rm_btn.pressed.connect(func() -> void:
+			_squad_build_drafts.remove_at(_active_builder_slot)
+			_active_builder_slot = clampi(_active_builder_slot, 0, maxi(0, _squad_build_drafts.size() - 1))
+			_rebuild_squad_modal()
+		)
+		slot_row.add_child(rm_btn)
+
+	modal_body.add_child(slot_row)
+
+	if _squad_build_drafts.is_empty():
+		return
+	var cur_spec: Dictionary = CrawlerBuilder.normalize_and_autofill_build(DataLoader, _squad_build_drafts[_active_builder_slot])
+	_squad_build_drafts[_active_builder_slot] = cur_spec
+	var preview: Dictionary = CrawlerBuilder.compute_preview(DataLoader, cur_spec)
+	var validation: Dictionary = CrawlerBuilder.validate_build(DataLoader, cur_spec)
+	var weights: Dictionary = cur_spec["pillar_weights"]
+	var total_pts: int = 0
+	for k in weights.keys():
+		total_pts += int(weights[k])
+
+	# 1-Click Presets row
+	var preset_row := HBoxContainer.new()
+	preset_row.add_theme_constant_override("separation", 5)
+	var pr_lbl := Label.new()
+	pr_lbl.text = "Presets:"
+	pr_lbl.add_theme_color_override("font_color", Color("#9aa6bc"))
+	pr_lbl.add_theme_font_size_override("font_size", 10)
+	preset_row.add_child(pr_lbl)
+	for pr in DataLoader.presets_list:
+		var pr_id: String = str(pr["id"])
+		var pbtn := Button.new()
+		pbtn.text = str(pr["name"])
+		pbtn.add_theme_font_size_override("font_size", 10)
+		var is_match: bool = str(cur_spec.get("preset_id", "")) == pr_id
+		_style_button(pbtn, Color("#292117") if is_match else Color("#151b26"), Color("#d6a24a") if is_match else Color("#354159"))
+		pbtn.pressed.connect(func() -> void:
+			_squad_build_drafts[_active_builder_slot] = CrawlerBuilder.preset_to_build_spec(DataLoader, pr_id)
+			_rebuild_squad_modal()
+		)
+		preset_row.add_child(pbtn)
+	modal_body.add_child(preset_row)
+
+	# Split body: Left Pillar Sliders (ScrollContainer) + Right Live Preview (2-Card Summary)
+	var split := HBoxContainer.new()
+	split.add_theme_constant_override("separation", 14)
+	split.custom_minimum_size = Vector2(0, 390)
+	modal_body.add_child(split)
+
+	var left_v := VBoxContainer.new()
+	left_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_v.custom_minimum_size = Vector2(500, 0)
+	left_v.add_theme_constant_override("separation", 6)
+	split.add_child(left_v)
+
+	var pts_hdr := Label.new()
+	pts_hdr.text = "PILLAR POINTS: %d / %d  (%d remaining)" % [total_pts, budget, budget - total_pts]
+	pts_hdr.add_theme_color_override("font_color", Color("#52b788") if total_pts == budget else Color("#f28479"))
+	pts_hdr.add_theme_font_size_override("font_size", 12)
+	left_v.add_child(pts_hdr)
+
+	var pillar_scroll := ScrollContainer.new()
+	pillar_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_v.add_child(pillar_scroll)
+
+	var pillar_list_v := VBoxContainer.new()
+	pillar_list_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pillar_list_v.add_theme_constant_override("separation", 8)
+	pillar_scroll.add_child(pillar_list_v)
+
+	var quotas: Dictionary = preview["quotas"]
+	for p in DataLoader.pillars_list:
+		var pid: String = str(p["id"])
+		var pts: int = int(weights.get(pid, 0))
+		var p_col := Color(str(p.get("accent_color", "#d6a24a")))
+		var p_box := PanelContainer.new()
+		p_box.add_theme_stylebox_override("panel", _make_box_style(Color("#151c2a"), p_col if pts >= 2 else Color("#2b3446"), 6, 1, 8, 6))
+		pillar_list_v.add_child(p_box)
+
+		var row_v := VBoxContainer.new()
+		row_v.add_theme_constant_override("separation", 3)
+		p_box.add_child(row_v)
+
+		var top_r := HBoxContainer.new()
+		top_r.add_theme_constant_override("separation", 6)
+		row_v.add_child(top_r)
+
+		var pname := Label.new()
+		pname.text = "%s (%d pts)" % [str(p["name"]), pts]
+		pname.add_theme_color_override("font_color", p_col.lightened(0.2))
+		pname.add_theme_font_size_override("font_size", 12)
+		top_r.add_child(pname)
+
+		var pips := Label.new()
+		var p2: String = "●2" if pts >= 2 else "○2"
+		var p4: String = "●%d" % passive_min if pts >= passive_min else "○%d" % passive_min
+		var p8: String = "●%d" % cap_min if pts >= cap_min else "○%d" % cap_min
+		pips.text = "  %s  %s  %s   (Quota: %d skill)" % [p2, p4, p8, int(quotas.get(pid, 0))]
+		pips.add_theme_color_override("font_color", Color("#9aa6bc"))
+		pips.add_theme_font_size_override("font_size", 10)
+		pips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		top_r.add_child(pips)
+
+		var ctrl_r := HBoxContainer.new()
+		ctrl_r.add_theme_constant_override("separation", 6)
+		row_v.add_child(ctrl_r)
+
+		var minus_btn := Button.new()
+		minus_btn.text = "-"
+		minus_btn.custom_minimum_size = Vector2(28, 24)
+		_style_button(minus_btn, Color("#1c2433"), Color("#4b5a78"))
+		minus_btn.disabled = pts <= 0
+		minus_btn.pressed.connect(func() -> void:
+			_set_builder_pillar_points(_active_builder_slot, pid, pts - 1)
+		)
+		ctrl_r.add_child(minus_btn)
+
+		var slider := HSlider.new()
+		slider.min_value = 0
+		slider.max_value = budget
+		slider.step = 1
+		slider.value = pts
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slider.value_changed.connect(func(val: float) -> void:
+			var target_v: int = int(roundf(val))
+			if target_v != pts:
+				_set_builder_pillar_points(_active_builder_slot, pid, target_v)
+		)
+		ctrl_r.add_child(slider)
+
+		var plus_btn := Button.new()
+		plus_btn.text = "+"
+		plus_btn.custom_minimum_size = Vector2(28, 24)
+		_style_button(plus_btn, Color("#1c2433"), Color("#4b5a78"))
+		plus_btn.disabled = (pts >= budget or total_pts >= budget)
+		plus_btn.pressed.connect(func() -> void:
+			_set_builder_pillar_points(_active_builder_slot, pid, pts + 1)
+		)
+		ctrl_r.add_child(plus_btn)
+
+	# Right Live Preview Pane (2-card summary + starter skill toggles)
+	var right_panel := PanelContainer.new()
+	right_panel.custom_minimum_size = Vector2(465, 0)
+	right_panel.add_theme_stylebox_override("panel", _make_box_style(Color("#131926"), Color("#3e4c66"), 7, 1, 12, 10))
+	split.add_child(right_panel)
+
+	var right_v := VBoxContainer.new()
+	right_v.add_theme_constant_override("separation", 7)
+	right_panel.add_child(right_v)
+
+	var hero_title := Label.new()
+	hero_title.text = "%s — %s" % [str(preview["emergent_title"]), str(preview["subtitle"])]
+	hero_title.add_theme_color_override("font_color", Color("#f6cf78"))
+	hero_title.add_theme_font_size_override("font_size", 14)
+	right_v.add_child(hero_title)
+
+	var stats_lbl := Label.new()
+	stats_lbl.text = "HP %d  •  Move %d  •  Start Block +%d" % [int(preview["max_hp"]), int(preview["move_range"]), int(preview["start_block_bonus"])]
+	stats_lbl.add_theme_color_override("font_color", Color("#7eb2a8"))
+	stats_lbl.add_theme_font_size_override("font_size", 12)
+	right_v.add_child(stats_lbl)
+
+	var bias_hdr := Label.new()
+	bias_hdr.text = "DRAFT AFFINITY BIAS (Steers level-up odds; evolutions earned in combat)"
+	bias_hdr.add_theme_color_override("font_color", Color("#9aa6bc"))
+	bias_hdr.add_theme_font_size_override("font_size", 9)
+	right_v.add_child(bias_hdr)
+	var seed_map: Dictionary = preview["pillar_seed_tags"]
+	right_v.add_child(_build_tag_pill_row(seed_map.keys(), seed_map, 8))
+
+	# Starter Skills selector (3 picks)
+	var sk_hdr := Label.new()
+	sk_hdr.text = "STARTING SKILLS (%d / 3)" % preview["selected_skills"].size()
+	sk_hdr.add_theme_color_override("font_color", Color("#d6a24a"))
+	sk_hdr.add_theme_font_size_override("font_size", 10)
+	right_v.add_child(sk_hdr)
+
+	var sk_grid := GridContainer.new()
+	sk_grid.columns = 2
+	sk_grid.add_theme_constant_override("h_separation", 4)
+	sk_grid.add_theme_constant_override("v_separation", 3)
+	right_v.add_child(sk_grid)
+
+	var sel_skills: Array = preview["selected_skills"]
+	for p in DataLoader.pillars_list:
+		var pid: String = str(p["id"])
+		if int(quotas.get(pid, 0)) <= 0:
+			continue
+		for raw_sid in p.get("starter_skills", []):
+			var sid: String = str(raw_sid)
+			var sk: Dictionary = DataLoader.skills_by_id.get(sid, {})
+			if sk.is_empty():
+				continue
+			var picked: bool = sel_skills.has(sid)
+			var sb := Button.new()
+			sb.text = "%s%s" % ["[X] " if picked else "[ ] ", str(sk["name"])]
+			sb.tooltip_text = str(sk.get("description", ""))
+			sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			sb.add_theme_font_size_override("font_size", 10)
+			_style_button(sb, Color("#243047") if picked else Color("#141925"), Color("#f0c965") if picked else Color("#2f384d"))
+			sb.pressed.connect(func() -> void:
+				var updated: Dictionary = cur_spec.duplicate(true)
+				var s_arr: Array = updated["selected_skills"]
+				if s_arr.has(sid):
+					s_arr.erase(sid)
+				else:
+					s_arr.append(sid)
+				updated["selected_skills"] = s_arr
+				updated["preset_id"] = ""
+				_squad_build_drafts[_active_builder_slot] = CrawlerBuilder.normalize_and_autofill_build(DataLoader, updated)
+				_rebuild_squad_modal()
+			)
+			sk_grid.add_child(sb)
+
+	# Card 1: Primary Passive Selector
+	var pas_card := PanelContainer.new()
+	pas_card.add_theme_stylebox_override("panel", _make_box_style(Color("#182133"), Color("#6bb5e8"), 6, 1, 8, 6))
+	var pas_v := VBoxContainer.new()
+	pas_v.add_theme_constant_override("separation", 3)
+	pas_card.add_child(pas_v)
+	var pas_hdr := Label.new()
+	pas_hdr.text = "PRIMARY PASSIVE"
+	pas_hdr.add_theme_color_override("font_color", Color("#6bb5e8"))
+	pas_hdr.add_theme_font_size_override("font_size", 10)
+	pas_v.add_child(pas_hdr)
+
+	var eligible_passive_pillars: Array = []
+	for p in DataLoader.pillars_list:
+		if int(weights.get(str(p["id"]), 0)) >= passive_min:
+			eligible_passive_pillars.append(p)
+
+	if eligible_passive_pillars.size() > 1:
+		var pradio := HBoxContainer.new()
+		pradio.add_theme_constant_override("separation", 4)
+		for ep in eligible_passive_pillars:
+			var ep_id: String = str(ep["id"])
+			var is_sel: bool = str(preview["selected_passive_pillar"]) == ep_id
+			var rb := Button.new()
+			rb.text = str(ep["primary_passive"]["name"])
+			rb.add_theme_font_size_override("font_size", 10)
+			_style_button(rb, Color("#243047") if is_sel else Color("#141925"), Color("#6bb5e8") if is_sel else Color("#2f384d"))
+			rb.pressed.connect(func() -> void:
+				cur_spec["selected_passive_pillar"] = ep_id
+				cur_spec["preset_id"] = ""
+				_squad_build_drafts[_active_builder_slot] = cur_spec
+				_rebuild_squad_modal()
+			)
+			pradio.add_child(rb)
+		pas_v.add_child(pradio)
+
+	var p0: Dictionary = preview["passives"][0] if not preview["passives"].is_empty() else {}
+	var p0_lbl := Label.new()
+	p0_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	p0_lbl.text = "%s — %s" % [str(p0.get("name", "None")), str(p0.get("description", ""))]
+	p0_lbl.add_theme_color_override("font_color", Color("#e5ebf5"))
+	p0_lbl.add_theme_font_size_override("font_size", 10)
+	pas_v.add_child(p0_lbl)
+	right_v.add_child(pas_card)
+
+	# Card 2: Single Mutually Exclusive Archetype Perk
+	var perk_dict: Dictionary = preview["archetype_perk"]
+	var perk_kind: String = str(preview["archetype_perk_kind"])
+	var perk_badge: String = "SPECIALIST CAPSTONE" if perk_kind == "specialist_capstone" else ("HYBRID SYNERGY (4+4)" if perk_kind == "hybrid_perk" else ("CROSS-TRAINED FALLBACK" if perk_kind == "versatile_generalist" else "JACK OF ALL TRADES"))
+	var perk_col := Color("#f0c965") if perk_kind == "specialist_capstone" else (Color("#e58942") if perk_kind == "hybrid_perk" else Color("#52b788"))
+	var perk_card := PanelContainer.new()
+	perk_card.add_theme_stylebox_override("panel", _make_box_style(Color("#1d1a24"), perk_col, 6, 1, 8, 6))
+	var perk_v := VBoxContainer.new()
+	perk_v.add_theme_constant_override("separation", 2)
+	perk_card.add_child(perk_v)
+	var perk_hdr := Label.new()
+	perk_hdr.text = "★ %s" % perk_badge
+	perk_hdr.add_theme_color_override("font_color", perk_col)
+	perk_hdr.add_theme_font_size_override("font_size", 10)
+	perk_v.add_child(perk_hdr)
+	var perk_txt := Label.new()
+	perk_txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	perk_txt.text = "%s — %s" % [str(perk_dict.get("name", "None")), str(perk_dict.get("description", ""))]
+	perk_txt.add_theme_color_override("font_color", Color("#edf2fa"))
+	perk_txt.add_theme_font_size_override("font_size", 10)
+	perk_v.add_child(perk_txt)
+	right_v.add_child(perk_card)
+
+	var all_valid: bool = bool(validation["valid"])
+	for b in _squad_build_drafts:
+		var v_res: Dictionary = CrawlerBuilder.validate_build(DataLoader, b)
+		if not bool(v_res["valid"]):
+			all_valid = false
+			break
 
 	var cancel := Button.new()
 	cancel.text = "Cancel"
@@ -1142,13 +1588,13 @@ func _rebuild_squad_modal() -> void:
 	modal_footer.add_child(cancel)
 
 	var deploy := Button.new()
-	deploy.text = "Deploy Squad"
-	deploy.disabled = _squad_draft.size() < DataLoader.min_party_size
+	deploy.text = "Deploy Squad (%s)" % mode_lbl
+	deploy.disabled = not all_valid
 	_style_button(deploy, Color("#3a2812"), Color("#d6a24a"), Color("#f6d88b"))
 	deploy.pressed.connect(func() -> void:
 		_close_modal()
 		if combat_manager != null:
-			combat_manager.start_new_run(_squad_draft)
+			combat_manager.start_new_run(_squad_build_drafts)
 	)
 	modal_footer.add_child(deploy)
 

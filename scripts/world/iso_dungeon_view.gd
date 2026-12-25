@@ -349,7 +349,9 @@ func _draw_unit_token(unit: Dictionary, font: Font) -> void:
 	else:
 		var body_top: float = base_y - 26.0 * scale + bob
 		var body_w: float = 20.0 * scale
-		var cloak_col := Color("#f25c54") if is_hit else Color(str(meta.get("secondary", "#755220")))
+		var sec_override: String = str(unit.get("secondary_color_override", ""))
+		var cloak_hex: String = sec_override if sec_override != "" else str(meta.get("secondary", "#755220"))
+		var cloak_col := Color("#f25c54") if is_hit else Color(cloak_hex)
 		var crest_col := Color("#ff9e96") if is_hit else Color(str(meta.get("primary", "#d6a24a")))
 		var shape_name: String = str(meta.get("shape", "shield"))
 
@@ -388,7 +390,8 @@ func _draw_unit_token(unit: Dictionary, font: Font) -> void:
 			draw_circle(Vector2(base_x, body_top + 4.0 * scale), rad, crest_col)
 			draw_arc(Vector2(base_x, body_top + 4.0 * scale), rad, 0.0, TAU, 20, Color(0.04, 0.05, 0.07, 0.85), 1.4, true)
 
-		var badge: String = str(meta.get("badge", "?"))
+		var badge_override: String = str(unit.get("badge_override", ""))
+		var badge: String = badge_override if badge_override != "" else str(meta.get("badge", "?"))
 		draw_string(font, Vector2(base_x - 12.0, body_top + 7.5 * scale), badge, HORIZONTAL_ALIGNMENT_CENTER, 24.0, int(roundf(9.0 * scale)), Color("#0e1118"))
 
 	var max_hp: int = int(unit.get("max_hp", 0))
@@ -416,7 +419,8 @@ func _draw_unit_token(unit: Dictionary, font: Font) -> void:
 			var total_w: float = float(active_keys.size()) * 7.0
 			for idx in range(active_keys.size()):
 				var skey: String = active_keys[idx]
-				var scol := Color(str(GameState.STATUS_DEFINITIONS.get(skey, {}).get("color", "#cccccc")))
+				var sdef: Dictionary = DataLoader.get_status_def(skey)
+				var scol := Color(str(sdef.get("color", "#cccccc")))
 				draw_circle(Vector2(base_x - total_w * 0.5 + float(idx) * 7.0 + 3.5, bar_y - 5.0), 2.5, scol)
 
 	if is_active_hero and GameState.mode == "combat":

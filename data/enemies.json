@@ -1,5 +1,9 @@
 {
-  "default_encounter": ["goblin_raider", "ash_wisp", "crypt_knight"],
+  "default_encounter": [
+    "goblin_raider",
+    "ash_wisp",
+    "crypt_knight"
+  ],
   "enemies": [
     {
       "id": "goblin_raider",
@@ -16,7 +20,16 @@
           "damage_type": "physical",
           "summary": "23 dmg (Rng 2)",
           "effects": [
-            { "type": "damage", "damage_type": "physical", "target": "front_hero", "value": 23 }
+            {
+              "type": "damage",
+              "damage_type": "physical",
+              "target": "front_hero",
+              "value": 23
+            }
+          ],
+          "tags": [
+            "melee",
+            "physical"
           ]
         },
         {
@@ -26,13 +39,23 @@
           "damage_type": "poison",
           "summary": "18 dmg + 4 Poison (Rng 4)",
           "effects": [
-            { "type": "damage", "damage_type": "poison", "target": "random_hero", "value": 18 },
+            {
+              "type": "damage",
+              "damage_type": "poison",
+              "target": "random_hero",
+              "value": 18
+            },
             {
               "type": "apply_status",
               "target": "same_target",
               "status": "poison",
               "value": 4
             }
+          ],
+          "tags": [
+            "ranged",
+            "poison",
+            "status"
           ]
         }
       ]
@@ -43,7 +66,10 @@
       "max_hp": 34,
       "xp_reward": 24,
       "move_range": 4,
-      "resistances": ["fire", "poison"],
+      "resistances": [
+        "fire",
+        "poison"
+      ],
       "intent_pattern": [
         {
           "name": "Cinder Spark",
@@ -52,8 +78,23 @@
           "damage_type": "fire",
           "summary": "16 fire dmg + 2 Burn (Rng 4)",
           "effects": [
-            { "type": "damage", "damage_type": "fire", "target": "random_hero", "value": 16 },
-            { "type": "apply_status", "target": "same_target", "status": "burn", "value": 2 }
+            {
+              "type": "damage",
+              "damage_type": "fire",
+              "target": "random_hero",
+              "value": 16
+            },
+            {
+              "type": "apply_status",
+              "target": "same_target",
+              "status": "burn",
+              "value": 2
+            }
+          ],
+          "tags": [
+            "ranged",
+            "fire",
+            "status"
           ]
         },
         {
@@ -63,8 +104,22 @@
           "damage_type": "none",
           "summary": "+11 Block + 1 Bless",
           "effects": [
-            { "type": "block", "target": "self", "value": 11 },
-            { "type": "apply_status", "target": "self", "status": "bless", "value": 1 }
+            {
+              "type": "block",
+              "target": "self",
+              "value": 11
+            },
+            {
+              "type": "apply_status",
+              "target": "self",
+              "status": "bless",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "block",
+            "status",
+            "radiant"
           ]
         }
       ]
@@ -75,7 +130,10 @@
       "max_hp": 58,
       "xp_reward": 28,
       "move_range": 3,
-      "resistances": ["poison", "necrotic"],
+      "resistances": [
+        "poison",
+        "necrotic"
+      ],
       "intent_pattern": [
         {
           "name": "Bile Spit",
@@ -84,8 +142,23 @@
           "damage_type": "poison",
           "summary": "17 poison dmg + 4 Poison (Rng 3)",
           "effects": [
-            { "type": "damage", "damage_type": "poison", "target": "random_hero", "value": 17 },
-            { "type": "apply_status", "target": "same_target", "status": "poison", "value": 4 }
+            {
+              "type": "damage",
+              "damage_type": "poison",
+              "target": "random_hero",
+              "value": 17
+            },
+            {
+              "type": "apply_status",
+              "target": "same_target",
+              "status": "poison",
+              "value": 4
+            }
+          ],
+          "tags": [
+            "ranged",
+            "poison",
+            "status"
           ]
         },
         {
@@ -95,8 +168,22 @@
           "damage_type": "necrotic",
           "summary": "20 necrotic dmg + Self Heal 8 (Rng 2)",
           "effects": [
-            { "type": "damage", "damage_type": "necrotic", "target": "front_hero", "value": 20 },
-            { "type": "heal", "target": "self", "value": 8 }
+            {
+              "type": "damage",
+              "damage_type": "necrotic",
+              "target": "front_hero",
+              "value": 20
+            },
+            {
+              "type": "heal",
+              "target": "self",
+              "value": 8
+            }
+          ],
+          "tags": [
+            "melee",
+            "necrotic",
+            "heal"
           ]
         }
       ]
@@ -107,7 +194,10 @@
       "max_hp": 80,
       "xp_reward": 38,
       "move_range": 2,
-      "resistances": ["physical", "radiant"],
+      "resistances": [
+        "physical",
+        "radiant"
+      ],
       "intent_pattern": [
         {
           "name": "Tower Guard",
@@ -116,8 +206,22 @@
           "damage_type": "none",
           "summary": "+18 Block + 1 Bless",
           "effects": [
-            { "type": "block", "target": "self", "value": 18 },
-            { "type": "apply_status", "target": "self", "status": "bless", "value": 1 }
+            {
+              "type": "block",
+              "target": "self",
+              "value": 18
+            },
+            {
+              "type": "apply_status",
+              "target": "self",
+              "status": "bless",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "block",
+            "status",
+            "radiant"
           ]
         },
         {
@@ -127,8 +231,24 @@
           "damage_type": "physical",
           "summary": "22 dmg + 2 Vulnerable (Rng 2)",
           "effects": [
-            { "type": "damage", "damage_type": "physical", "target": "front_hero", "value": 22 },
-            { "type": "apply_status", "target": "same_target", "status": "vulnerable", "value": 2 }
+            {
+              "type": "damage",
+              "damage_type": "physical",
+              "target": "front_hero",
+              "value": 22
+            },
+            {
+              "type": "apply_status",
+              "target": "same_target",
+              "status": "vulnerable",
+              "value": 2
+            }
+          ],
+          "tags": [
+            "melee",
+            "physical",
+            "status",
+            "control"
           ]
         }
       ]
@@ -136,20 +256,39 @@
     {
       "id": "hex_weaver",
       "name": "Dread Hexweaver",
-      "max_hp": 52,
+      "max_hp": 55,
       "xp_reward": 36,
       "move_range": 3,
-      "resistances": ["necrotic", "radiant"],
+      "resistances": [
+        "necrotic",
+        "radiant"
+      ],
       "intent_pattern": [
         {
           "name": "Curse of Frailty",
           "intent_type": "aoe_attack",
           "range": 99,
           "damage_type": "necrotic",
-          "summary": "7 necrotic dmg + 1 Vulnerable to all heroes",
+          "summary": "8 necrotic dmg + 1 Vulnerable to all heroes",
           "effects": [
-            { "type": "damage", "damage_type": "necrotic", "target": "all_heroes", "value": 7 },
-            { "type": "apply_status", "target": "all_heroes", "status": "vulnerable", "value": 1 }
+            {
+              "type": "damage",
+              "damage_type": "necrotic",
+              "target": "all_heroes",
+              "value": 8
+            },
+            {
+              "type": "apply_status",
+              "target": "all_heroes",
+              "status": "vulnerable",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "aoe",
+            "necrotic",
+            "status",
+            "control"
           ]
         },
         {
@@ -157,9 +296,18 @@
           "intent_type": "attack",
           "range": 5,
           "damage_type": "necrotic",
-          "summary": "16 necrotic dmg (Rng 5)",
+          "summary": "17 necrotic dmg (Rng 5)",
           "effects": [
-            { "type": "damage", "damage_type": "necrotic", "target": "random_hero", "value": 16 }
+            {
+              "type": "damage",
+              "damage_type": "necrotic",
+              "target": "random_hero",
+              "value": 17
+            }
+          ],
+          "tags": [
+            "ranged",
+            "necrotic"
           ]
         }
       ]
@@ -170,7 +318,9 @@
       "max_hp": 99,
       "xp_reward": 40,
       "move_range": 3,
-      "resistances": ["physical"],
+      "resistances": [
+        "physical"
+      ],
       "intent_pattern": [
         {
           "name": "Cleave",
@@ -179,7 +329,16 @@
           "damage_type": "physical",
           "summary": "10 dmg to all heroes",
           "effects": [
-            { "type": "damage", "damage_type": "physical", "target": "all_heroes", "value": 10 }
+            {
+              "type": "damage",
+              "damage_type": "physical",
+              "target": "all_heroes",
+              "value": 10
+            }
+          ],
+          "tags": [
+            "aoe",
+            "physical"
           ]
         },
         {
@@ -189,8 +348,22 @@
           "damage_type": "none",
           "summary": "+17 Block + 1 Bless",
           "effects": [
-            { "type": "block", "target": "self", "value": 17 },
-            { "type": "apply_status", "target": "self", "status": "bless", "value": 1 }
+            {
+              "type": "block",
+              "target": "self",
+              "value": 17
+            },
+            {
+              "type": "apply_status",
+              "target": "self",
+              "status": "bless",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "block",
+            "status",
+            "radiant"
           ]
         }
       ]
@@ -199,25 +372,39 @@
       "id": "crypt_lord",
       "name": "Crypt Lord",
       "is_boss": true,
-      "max_hp": 252,
+      "max_hp": 265,
       "xp_reward": 85,
       "move_range": 3,
-      "resistances": ["fire", "necrotic"],
+      "resistances": [
+        "fire",
+        "necrotic"
+      ],
       "intent_pattern": [
         {
           "name": "Soul Rend",
           "intent_type": "debuff_attack",
           "range": 4,
           "damage_type": "necrotic",
-          "summary": "18 dmg + 2 Vulnerable (Rng 4)",
+          "summary": "20 dmg + 2 Vulnerable (Rng 4)",
           "effects": [
-            { "type": "damage", "damage_type": "necrotic", "target": "front_hero", "value": 18 },
+            {
+              "type": "damage",
+              "damage_type": "necrotic",
+              "target": "front_hero",
+              "value": 20
+            },
             {
               "type": "apply_status",
               "target": "same_target",
               "status": "vulnerable",
               "value": 2
             }
+          ],
+          "tags": [
+            "ranged",
+            "necrotic",
+            "status",
+            "control"
           ]
         },
         {
@@ -225,15 +412,25 @@
           "intent_type": "aoe_attack",
           "range": 99,
           "damage_type": "fire",
-          "summary": "11 dmg + 2 Burn to all heroes",
+          "summary": "12 dmg + 2 Burn to all heroes",
           "effects": [
-            { "type": "damage", "damage_type": "fire", "target": "all_heroes", "value": 11 },
+            {
+              "type": "damage",
+              "damage_type": "fire",
+              "target": "all_heroes",
+              "value": 12
+            },
             {
               "type": "apply_status",
               "target": "all_heroes",
               "status": "burn",
               "value": 2
             }
+          ],
+          "tags": [
+            "aoe",
+            "fire",
+            "status"
           ]
         },
         {
@@ -241,15 +438,24 @@
           "intent_type": "defend",
           "range": 0,
           "damage_type": "none",
-          "summary": "+22 Block + 2 Bless",
+          "summary": "+24 Block + 2 Bless",
           "effects": [
-            { "type": "block", "target": "self", "value": 22 },
+            {
+              "type": "block",
+              "target": "self",
+              "value": 24
+            },
             {
               "type": "apply_status",
               "target": "self",
               "status": "bless",
               "value": 2
             }
+          ],
+          "tags": [
+            "block",
+            "status",
+            "radiant"
           ]
         }
       ]
