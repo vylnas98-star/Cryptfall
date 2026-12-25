@@ -3,11 +3,13 @@
     {
       "id": "shield_bash",
       "name": "Shield Bash",
-      "class_id": "fighter",
+      "class_id": "man_at_arms",
       "ap_cost": 1,
       "cooldown": 0,
       "target": "single_enemy",
-      "description": "Deal 6 damage, gain 6 Block, and apply 2 Vulnerable.",
+      "range": 1,
+      "aoe_radius": 0,
+      "description": "Melee (Rng 1): Deal 6 damage, gain 6 Block, and apply 2 Vulnerable.",
       "effects": [
         { "type": "damage", "value": 6 },
         { "type": "block", "target": "self", "value": 6 },
@@ -17,24 +19,58 @@
     {
       "id": "iron_wall",
       "name": "Iron Wall",
-      "class_id": "fighter",
+      "class_id": "man_at_arms",
       "ap_cost": 1,
       "cooldown": 2,
       "target": "self",
-      "description": "Gain 12 Block and 2 Taunt.",
+      "range": 0,
+      "aoe_radius": 0,
+      "description": "Self: Gain 12 Block and 2 Taunt.",
       "effects": [
         { "type": "block", "target": "self", "value": 12 },
         { "type": "apply_status", "target": "self", "status": "taunt", "value": 2 }
       ]
     },
     {
+      "id": "seismic_slam",
+      "name": "Seismic Slam",
+      "class_id": "siegebreaker",
+      "ap_cost": 2,
+      "cooldown": 2,
+      "target": "tile_aoe",
+      "range": 2,
+      "aoe_radius": 1,
+      "description": "Blast (Rng 2, 3x3): Deal 11 damage and apply 2 Vulnerable to all enemies in area.",
+      "effects": [
+        { "type": "damage", "value": 11 },
+        { "type": "apply_status", "status": "vulnerable", "value": 2 }
+      ]
+    },
+    {
+      "id": "phalanx_oath",
+      "name": "Phalanx Oath",
+      "class_id": "ironclad_warden",
+      "ap_cost": 1,
+      "cooldown": 2,
+      "target": "all_heroes",
+      "range": 0,
+      "aoe_radius": 0,
+      "description": "Squad: All heroes gain 8 Block and caster gains 2 Taunt.",
+      "effects": [
+        { "type": "block", "value": 8 },
+        { "type": "apply_status", "target": "self", "status": "taunt", "value": 2 }
+      ]
+    },
+    {
       "id": "venom_shiv",
       "name": "Venom Shiv",
-      "class_id": "rogue",
+      "class_id": "scoundrel",
       "ap_cost": 1,
       "cooldown": 0,
       "target": "single_enemy",
-      "description": "Deal 5 damage and apply 3 Poison.",
+      "range": 1,
+      "aoe_radius": 0,
+      "description": "Melee (Rng 1): Deal 5 damage and apply 3 Poison.",
       "effects": [
         { "type": "damage", "value": 5 },
         { "type": "apply_status", "status": "poison", "value": 3 }
@@ -43,11 +79,13 @@
     {
       "id": "backstab",
       "name": "Backstab",
-      "class_id": "rogue",
+      "class_id": "scoundrel",
       "ap_cost": 1,
       "cooldown": 1,
       "target": "single_enemy",
-      "description": "Deal 8 damage. Deals 2x damage if target is Vulnerable or Poisoned.",
+      "range": 1,
+      "aoe_radius": 0,
+      "description": "Melee (Rng 1): Deal 8 damage. 2x damage if target is Vulnerable or Poisoned.",
       "effects": [
         {
           "type": "damage",
@@ -58,13 +96,46 @@
       ]
     },
     {
+      "id": "plague_flask",
+      "name": "Plague Flask",
+      "class_id": "gutter_alchemist",
+      "ap_cost": 1,
+      "cooldown": 2,
+      "target": "tile_aoe",
+      "range": 3,
+      "aoe_radius": 1,
+      "description": "Lob (Rng 3, 3x3): Deal 5 damage and apply 3 Poison to enemies in area.",
+      "effects": [
+        { "type": "damage", "value": 5 },
+        { "type": "apply_status", "status": "poison", "value": 3 }
+      ]
+    },
+    {
+      "id": "hamstring_lunge",
+      "name": "Hamstring Lunge",
+      "class_id": "cutthroat_duelist",
+      "ap_cost": 1,
+      "cooldown": 1,
+      "target": "single_enemy",
+      "range": 2,
+      "aoe_radius": 0,
+      "description": "Reach (Rng 2): Deal 9 damage, apply 2 Vulnerable, and gain 5 Block.",
+      "effects": [
+        { "type": "damage", "value": 9 },
+        { "type": "apply_status", "status": "vulnerable", "value": 2 },
+        { "type": "block", "target": "self", "value": 5 }
+      ]
+    },
+    {
       "id": "firebolt",
       "name": "Firebolt",
-      "class_id": "wizard",
+      "class_id": "flash_elementalist",
       "ap_cost": 1,
       "cooldown": 0,
       "target": "single_enemy",
-      "description": "Deal 6 damage and apply 2 Burn.",
+      "range": 4,
+      "aoe_radius": 0,
+      "description": "Ranged (Rng 4): Deal 6 damage and apply 2 Burn.",
       "effects": [
         { "type": "damage", "value": 6 },
         { "type": "apply_status", "status": "burn", "value": 2 }
@@ -73,24 +144,59 @@
     {
       "id": "arcane_detonation",
       "name": "Arcane Detonation",
-      "class_id": "wizard",
+      "class_id": "flash_elementalist",
       "ap_cost": 2,
       "cooldown": 2,
       "target": "all_enemies",
-      "description": "Deal 5 damage to all enemies and detonate Burn for 4 damage per stack.",
+      "range": 5,
+      "aoe_radius": 0,
+      "description": "Room AoE: Deal 5 damage to all enemies and detonate Burn for 4 damage per stack.",
       "effects": [
         { "type": "damage", "value": 5 },
         { "type": "detonate_status", "status": "burn", "damage_per_stack": 4 }
       ]
     },
     {
+      "id": "napalm_burst",
+      "name": "Napalm Burst",
+      "class_id": "cinder_pyromaniac",
+      "ap_cost": 2,
+      "cooldown": 2,
+      "target": "tile_aoe",
+      "range": 4,
+      "aoe_radius": 1,
+      "description": "Blast (Rng 4, 3x3): Deal 6 damage and apply 4 Burn to all enemies in area.",
+      "effects": [
+        { "type": "damage", "value": 6 },
+        { "type": "apply_status", "status": "burn", "value": 4 }
+      ]
+    },
+    {
+      "id": "chain_scorch",
+      "name": "Chain Scorch",
+      "class_id": "arc_conduit",
+      "ap_cost": 1,
+      "cooldown": 1,
+      "target": "single_enemy",
+      "range": 4,
+      "aoe_radius": 0,
+      "description": "Ranged (Rng 4): Deal 9 damage, apply 2 Burn and 1 Vulnerable.",
+      "effects": [
+        { "type": "damage", "value": 9 },
+        { "type": "apply_status", "status": "burn", "value": 2 },
+        { "type": "apply_status", "status": "vulnerable", "value": 1 }
+      ]
+    },
+    {
       "id": "radiant_mend",
       "name": "Radiant Mend",
-      "class_id": "cleric",
+      "class_id": "penance_medic",
       "ap_cost": 1,
       "cooldown": 0,
       "target": "single_ally",
-      "description": "Heal an ally for 10 HP and apply 2 Bless.",
+      "range": 4,
+      "aoe_radius": 0,
+      "description": "Support (Rng 4): Heal an ally for 10 HP and apply 2 Bless.",
       "effects": [
         { "type": "heal", "value": 10 },
         { "type": "apply_status", "status": "bless", "value": 2 }
@@ -99,24 +205,59 @@
     {
       "id": "smite",
       "name": "Smite",
-      "class_id": "cleric",
+      "class_id": "penance_medic",
       "ap_cost": 1,
       "cooldown": 0,
       "target": "single_enemy",
-      "description": "Deal 7 damage and apply 1 Vulnerable.",
+      "range": 3,
+      "aoe_radius": 0,
+      "description": "Ranged (Rng 3): Deal 7 damage and apply 1 Vulnerable.",
       "effects": [
         { "type": "damage", "value": 7 },
         { "type": "apply_status", "status": "vulnerable", "value": 1 }
       ]
     },
     {
+      "id": "sanctuary_pulse",
+      "name": "Sanctuary Pulse",
+      "class_id": "hospice_zealot",
+      "ap_cost": 2,
+      "cooldown": 2,
+      "target": "all_heroes",
+      "range": 0,
+      "aoe_radius": 0,
+      "description": "Squad: Heal all heroes for 9 HP and grant 2 Bless (triggers overheal shields).",
+      "effects": [
+        { "type": "heal", "value": 9 },
+        { "type": "apply_status", "status": "bless", "value": 2 }
+      ]
+    },
+    {
+      "id": "judgment_flare",
+      "name": "Judgment Flare",
+      "class_id": "inquisitor_bellringer",
+      "ap_cost": 1,
+      "cooldown": 1,
+      "target": "single_enemy",
+      "range": 4,
+      "aoe_radius": 0,
+      "description": "Ranged (Rng 4): Deal 10 damage, apply 2 Vulnerable and 2 Burn.",
+      "effects": [
+        { "type": "damage", "value": 10 },
+        { "type": "apply_status", "status": "vulnerable", "value": 2 },
+        { "type": "apply_status", "status": "burn", "value": 2 }
+      ]
+    },
+    {
       "id": "raise_skeleton",
       "name": "Raise Skeleton",
-      "class_id": "necromancer",
+      "class_id": "bone_caller",
       "ap_cost": 1,
       "cooldown": 0,
       "target": "self",
-      "description": "Summon a Skeleton minion (4 ATK, max 3).",
+      "range": 0,
+      "aoe_radius": 0,
+      "description": "Summon: Raise 1 Skeleton pet beside Bone Caller (4 ATK, max 3).",
       "effects": [
         {
           "type": "summon",
@@ -130,15 +271,50 @@
     {
       "id": "bone_shatter",
       "name": "Bone Shatter",
-      "class_id": "necromancer",
+      "class_id": "bone_caller",
       "ap_cost": 1,
       "cooldown": 1,
       "target": "all_enemies",
+      "range": 5,
+      "aoe_radius": 0,
       "requires_minions": 1,
-      "description": "Sacrifice 1 Skeleton to deal 14 damage to all enemies.",
+      "description": "Room AoE: Sacrifice 1 Skeleton pet to deal 14 damage to all enemies.",
       "effects": [
         { "type": "sacrifice_minion", "value": 1 },
         { "type": "damage", "value": 14 }
+      ]
+    },
+    {
+      "id": "skeletal_legion",
+      "name": "Skeletal Legion",
+      "class_id": "ossified_marshal",
+      "ap_cost": 2,
+      "cooldown": 2,
+      "target": "all_heroes",
+      "range": 0,
+      "aoe_radius": 0,
+      "description": "Summon 2 Skeleton pets (up to cap 3) and grant all heroes 5 Block.",
+      "effects": [
+        { "type": "summon", "target": "self", "unit": "skeleton", "name": "Skeleton", "attack": 4, "max_count": 3 },
+        { "type": "summon", "target": "self", "unit": "skeleton", "name": "Skeleton", "attack": 4, "max_count": 3 },
+        { "type": "block", "value": 5 }
+      ]
+    },
+    {
+      "id": "corpse_rupture",
+      "name": "Corpse Rupture",
+      "class_id": "marrow_bomber",
+      "ap_cost": 1,
+      "cooldown": 1,
+      "target": "tile_aoe",
+      "range": 4,
+      "aoe_radius": 1,
+      "requires_minions": 1,
+      "description": "Blast (Rng 4, 3x3): Sacrifice 1 Skeleton to deal 12 damage + 3 Poison in area.",
+      "effects": [
+        { "type": "sacrifice_minion", "value": 1 },
+        { "type": "damage", "value": 12 },
+        { "type": "apply_status", "status": "poison", "value": 3 }
       ]
     }
   ]

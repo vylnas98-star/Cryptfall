@@ -5,11 +5,14 @@
       "id": "goblin_raider",
       "name": "Goblin Raider",
       "max_hp": 22,
+      "xp_reward": 20,
+      "move_range": 3,
       "intent_pattern": [
         {
           "name": "Rusty Shiv",
           "intent_type": "attack",
-          "summary": "7 dmg to front hero",
+          "range": 1,
+          "summary": "7 dmg (Rng 1)",
           "effects": [
             { "type": "damage", "target": "front_hero", "value": 7 }
           ]
@@ -17,7 +20,8 @@
         {
           "name": "Dirty Trick",
           "intent_type": "debuff_attack",
-          "summary": "4 dmg + 2 Poison to random hero",
+          "range": 2,
+          "summary": "4 dmg + 2 Poison (Rng 2)",
           "effects": [
             { "type": "damage", "target": "random_hero", "value": 4 },
             {
@@ -34,10 +38,13 @@
       "id": "crypt_knight",
       "name": "Crypt Knight",
       "max_hp": 55,
+      "xp_reward": 40,
+      "move_range": 3,
       "intent_pattern": [
         {
           "name": "Raise Shield",
           "intent_type": "defend",
+          "range": 0,
           "summary": "+12 Block",
           "effects": [
             { "type": "block", "target": "self", "value": 12 }
@@ -46,6 +53,7 @@
         {
           "name": "Cleave",
           "intent_type": "aoe_attack",
+          "range": 2,
           "summary": "9 dmg to all heroes",
           "effects": [
             { "type": "damage", "target": "all_heroes", "value": 9 }
@@ -58,10 +66,13 @@
       "name": "Crypt Lord",
       "is_boss": true,
       "max_hp": 95,
+      "xp_reward": 85,
+      "move_range": 3,
       "intent_pattern": [
         {
           "name": "Dark Bulwark",
           "intent_type": "defend",
+          "range": 0,
           "summary": "+15 Block + 2 Bless",
           "effects": [
             { "type": "block", "target": "self", "value": 15 },
@@ -76,7 +87,8 @@
         {
           "name": "Soul Rend",
           "intent_type": "debuff_attack",
-          "summary": "12 dmg + 2 Vulnerable to front hero",
+          "range": 2,
+          "summary": "12 dmg + 2 Vulnerable (Rng 2)",
           "effects": [
             { "type": "damage", "target": "front_hero", "value": 12 },
             {
@@ -90,6 +102,7 @@
         {
           "name": "Ash Storm",
           "intent_type": "aoe_attack",
+          "range": 99,
           "summary": "10 dmg + 2 Burn to all heroes",
           "effects": [
             { "type": "damage", "target": "all_heroes", "value": 10 },

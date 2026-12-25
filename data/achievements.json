@@ -1,0 +1,60 @@
+{
+  "achievements": [
+    {
+      "id": "ach_first_combat",
+      "trigger": "on_combat_engaged",
+      "title": "NEW ACHIEVEMENT! Smile for the Camera",
+      "description": "You wandered straight into an active kill-box on Floor 1. Viewer ratings just ticked up!",
+      "xp_bonus": 10,
+      "viewers_bonus": 180
+    },
+    {
+      "id": "ach_first_blood",
+      "trigger": "on_first_kill",
+      "title": "NEW ACHIEVEMENT! Workplace Hazard",
+      "description": "You dropped your first Floor 1 denizen. HR has been notified and does not care.",
+      "xp_bonus": 10,
+      "viewers_bonus": 220
+    },
+    {
+      "id": "ach_pyromania",
+      "trigger": "on_detonate",
+      "title": "NEW ACHIEVEMENT! Fire Code Violation",
+      "description": "Detonating Burn indoors voids the catacombs' fire insurance. The audience loves it.",
+      "xp_bonus": 15,
+      "viewers_bonus": 340
+    },
+    {
+      "id": "ach_unpaid_labor",
+      "trigger": "on_summon",
+      "title": "NEW ACHIEVEMENT! Unpaid Interns",
+      "description": "Summoned a Skeleton straight off the dungeon tile. Zero payroll, maximum enthusiasm.",
+      "xp_bonus": 10,
+      "viewers_bonus": 160
+    },
+    {
+      "id": "ach_sponsor_box",
+      "trigger": "on_sponsor_box",
+      "title": "NEW ACHIEVEMENT! Sponsored Content",
+      "description": "You cracked open a Sponsor Box. Please nod approvingly toward the nearest ceiling lens.",
+      "xp_bonus": 10,
+      "viewers_bonus": 260
+    },
+    {
+      "id": "ach_class_evolved",
+      "trigger": "on_class_evolved",
+      "title": "NEW ACHIEVEMENT! Mid-Season Rebrand",
+      "description": "A crawler unlocked a Tier-2 specialization! Merchandising is already printing shirts.",
+      "xp_bonus": 15,
+      "viewers_bonus": 420
+    },
+    {
+      "id": "ach_boss_slayer",
+      "trigger": "on_boss_defeated",
+      "title": "NEW ACHIEVEMENT! Floor 1 Headliner",
+      "description": "You flattened the Crypt Lord on live broadcast. The stairwell down is officially yours!",
+      "xp_bonus": 30,
+      "viewers_bonus": 1200
+    }
+  ]
+}

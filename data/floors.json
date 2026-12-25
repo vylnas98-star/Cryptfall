@@ -1,0 +1,134 @@
+{
+  "revive_hp_ratio": 0.25,
+  "campfire_heal_ratio": 0.4,
+  "reward_relic_choices": 3,
+  "floors": [
+    {
+      "id": "floor_1",
+      "number": 1,
+      "name": "Floor 1: Broadcast Catacombs",
+      "subtitle": "Live from Sector 4 — Sponsored by Borrowed Bones Co.",
+      "vision_radius": 5,
+      "spawn": { "x": 2, "y": 2 },
+      "stairs": { "x": 19, "y": 2 },
+      "grid": [
+        "######################",
+        "#.....#........#.....#",
+        "#.S.P.#........#...>.#",
+        "#.....+........#.....#",
+        "#.....#........#.....#",
+        "#.....#........#.....#",
+        "###+#####+########+###",
+        "#.....#........#.....#",
+        "#..B..#........#..C..#",
+        "#..P..#........+.....#",
+        "#.....#........#..P..#",
+        "#######........#.....#",
+        "######################"
+      ],
+      "encounters": [
+        {
+          "id": "crypt_entrance",
+          "type": "skirmish",
+          "name": "Crypt Entrance",
+          "bounds": { "x1": 7, "y1": 1, "x2": 14, "y2": 5 },
+          "trigger_tiles": [
+            { "x": 7, "y": 3 },
+            { "x": 8, "y": 3 },
+            { "x": 8, "y": 2 },
+            { "x": 8, "y": 4 }
+          ],
+          "spawns": [
+            { "enemy_id": "goblin_raider", "x": 11, "y": 2 },
+            { "enemy_id": "goblin_raider", "x": 12, "y": 4 }
+          ]
+        },
+        {
+          "id": "bone_hall",
+          "type": "elite",
+          "name": "Bone Hall",
+          "bounds": { "x1": 7, "y1": 7, "x2": 14, "y2": 11 },
+          "trigger_tiles": [
+            { "x": 9, "y": 7 },
+            { "x": 9, "y": 8 },
+            { "x": 10, "y": 7 },
+            { "x": 8, "y": 7 }
+          ],
+          "spawns": [
+            { "enemy_id": "goblin_raider", "x": 8, "y": 10 },
+            { "enemy_id": "goblin_raider", "x": 13, "y": 8 },
+            { "enemy_id": "crypt_knight", "x": 12, "y": 10 }
+          ]
+        },
+        {
+          "id": "sanctum_of_ash",
+          "type": "boss",
+          "name": "Sanctum of Ash",
+          "bounds": { "x1": 16, "y1": 1, "x2": 20, "y2": 5 },
+          "trigger_tiles": [
+            { "x": 18, "y": 5 },
+            { "x": 17, "y": 5 },
+            { "x": 19, "y": 5 },
+            { "x": 18, "y": 4 }
+          ],
+          "spawns": [
+            { "enemy_id": "crypt_lord", "x": 18, "y": 2 },
+            { "enemy_id": "goblin_raider", "x": 17, "y": 3 }
+          ]
+        }
+      ],
+      "interactables": [
+        {
+          "id": "prop_waiver",
+          "kind": "prop",
+          "x": 4,
+          "y": 2,
+          "name": "Broadcast Waiver Kiosk",
+          "xp_reward": 10,
+          "viewers_bonus": 120,
+          "text": "SIGNPOST: \"Welcome, Crawlers! Dying on prime-time television automatically forfeits your shoe deposit.\""
+        },
+        {
+          "id": "box_janitor",
+          "kind": "sponsor_box",
+          "x": 3,
+          "y": 8,
+          "name": "Bronze Sponsor Box",
+          "xp_reward": 15,
+          "viewers_bonus": 250,
+          "text": "A slightly dented Bronze Sponsor Box humming with crowd applause! Claim a relic or heal up."
+        },
+        {
+          "id": "prop_vending",
+          "kind": "prop",
+          "x": 3,
+          "y": 9,
+          "name": "Haunted Vending Machine",
+          "xp_reward": 10,
+          "viewers_bonus": 140,
+          "text": "Dispenses lukewarm Goblin Energy™ and unsolicited career advice. You politely decline both."
+        },
+        {
+          "id": "campfire_vestibule",
+          "kind": "campfire",
+          "x": 18,
+          "y": 8,
+          "name": "Safe Room Breakroom",
+          "xp_reward": 10,
+          "viewers_bonus": 90,
+          "text": "A warm Safe Room brazier with a 'DO NOT FEED THE BOSS' mug beside it. Restores 40% Max HP."
+        },
+        {
+          "id": "prop_sign",
+          "kind": "prop",
+          "x": 18,
+          "y": 10,
+          "name": "Wet Gore Warning Cone",
+          "xp_reward": 10,
+          "viewers_bonus": 150,
+          "text": "CAUTION: Freshly mopped ossuary ahead. The Crypt Lord hates muddy boots."
+        }
+      ]
+    }
+  ]
+}
