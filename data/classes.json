@@ -1,19 +1,32 @@
 {
-  "default_party": ["man_at_arms", "flash_elementalist", "bone_caller"],
+  "default_party": [
+    "man_at_arms",
+    "flash_elementalist",
+    "bone_caller"
+  ],
   "min_party_size": 1,
   "max_party_size": 3,
-  "level_thresholds": [0, 55, 130, 220],
+  "level_thresholds": [
+    0,
+    55,
+    130,
+    220
+  ],
   "evolution_level": 2,
-  "level_up_hp_bonus": 3,
+  "level_up_hp_bonus": 2,
   "classes": [
     {
       "id": "man_at_arms",
       "name": "Man-at-Arms",
       "title": "Dented Frontliner",
       "flavor": "Paid by the bruise. Prefers doors that open outward.",
-      "max_hp": 42,
+      "max_hp": 47,
       "move_range": 3,
-      "skills": ["shield_bash", "iron_wall"],
+      "skills": [
+        "shield_bash",
+        "iron_wall",
+        "pommel_shove"
+      ],
       "passive": {
         "name": "Spiked Bulwark",
         "trigger": "on_block_gained",
@@ -31,7 +44,7 @@
           "name": "Siegebreaker",
           "title": "Structural Liability",
           "description": "Specialize in shattering armor and knocking whole rooms sideways.",
-          "hp_bonus": 5,
+          "hp_bonus": 3,
           "move_bonus": 1,
           "unlock_skill": "seismic_slam"
         },
@@ -40,9 +53,18 @@
           "name": "Ironclad Warden",
           "title": "Walking Bunker",
           "description": "Fortify the entire squad with shared shields and disciplined Taunt.",
-          "hp_bonus": 6,
+          "hp_bonus": 4,
           "move_bonus": 0,
           "unlock_skill": "phalanx_oath"
+        },
+        {
+          "id": "shock_vanguard",
+          "name": "Shock Vanguard",
+          "title": "Battering Ram Enthusiast",
+          "description": "Crush vulnerable targets behind a wall of steel.",
+          "hp_bonus": 3,
+          "move_bonus": 1,
+          "unlock_skill": "bulwark_charge"
         }
       ]
     },
@@ -51,9 +73,13 @@
       "name": "Scoundrel",
       "title": "Alley Opportunist",
       "flavor": "Never starts a fair fight; rarely loses an unfair one.",
-      "max_hp": 37,
+      "max_hp": 41,
       "move_range": 4,
-      "skills": ["venom_shiv", "backstab"],
+      "skills": [
+        "venom_shiv",
+        "backstab",
+        "smoke_bomb"
+      ],
       "passive": {
         "name": "Blood Momentum",
         "trigger": "on_kill",
@@ -70,7 +96,7 @@
           "name": "Gutter Alchemist",
           "title": "OSHA Nightmare",
           "description": "Lob unstable toxin flasks to melt entire clusters of dungeon trash.",
-          "hp_bonus": 4,
+          "hp_bonus": 2,
           "move_bonus": 0,
           "unlock_skill": "plague_flask"
         },
@@ -79,9 +105,18 @@
           "name": "Cutthroat Duelist",
           "title": "Back-Alley Surgeon",
           "description": "Close gaps fast, expose weak spots, and stay slippery in melee.",
-          "hp_bonus": 5,
+          "hp_bonus": 3,
           "move_bonus": 1,
           "unlock_skill": "hamstring_lunge"
+        },
+        {
+          "id": "venom_savant",
+          "name": "Venom Catalyst",
+          "title": "Hazard Pay Collector",
+          "description": "Ignite accumulated Poison stacks for sudden burst executions.",
+          "hp_bonus": 2,
+          "move_bonus": 0,
+          "unlock_skill": "toxic_catalyst"
         }
       ]
     },
@@ -90,9 +125,13 @@
       "name": "Flash Elementalist",
       "title": "Pyro Showrunner",
       "flavor": "Technically licensed in 0 jurisdictions. Ratings spike whenever things ignite.",
-      "max_hp": 34,
+      "max_hp": 38,
       "move_range": 3,
-      "skills": ["firebolt", "arcane_detonation"],
+      "skills": [
+        "firebolt",
+        "arcane_detonation",
+        "cinder_whip"
+      ],
       "passive": {
         "name": "Kindled Cinders",
         "trigger": "on_status_applied",
@@ -110,7 +149,7 @@
           "name": "Cinder Pyromaniac",
           "title": "Prime-Time Arsonist",
           "description": "Carpet tile clusters in heavy Burn stacks ready for massive detonations.",
-          "hp_bonus": 4,
+          "hp_bonus": 2,
           "move_bonus": 0,
           "unlock_skill": "napalm_burst"
         },
@@ -119,9 +158,18 @@
           "name": "Arc Conduit",
           "title": "Overclocked Caster",
           "description": "Sear distant targets with high-voltage fire that cracks their guard.",
-          "hp_bonus": 5,
+          "hp_bonus": 3,
           "move_bonus": 1,
           "unlock_skill": "chain_scorch"
+        },
+        {
+          "id": "helios_broadcast",
+          "name": "Helios Showrunner",
+          "title": "Blinding Ratings",
+          "description": "Blanket rooms in blinding solar fire that leaves enemies exposed.",
+          "hp_bonus": 2,
+          "move_bonus": 0,
+          "unlock_skill": "solar_flare"
         }
       ]
     },
@@ -130,9 +178,13 @@
       "name": "Penance Medic",
       "title": "Field Triage Zealot",
       "flavor": "Patches holes with holy light and passive-aggressive lectures.",
-      "max_hp": 35,
+      "max_hp": 39,
       "move_range": 3,
-      "skills": ["radiant_mend", "smite"],
+      "skills": [
+        "radiant_mend",
+        "smite",
+        "martyr_vow"
+      ],
       "passive": {
         "name": "Aegis of Grace",
         "trigger": "on_overheal",
@@ -149,7 +201,7 @@
           "name": "Hospice Zealot",
           "title": "Miracle Malpractice",
           "description": "Flood the whole squad with healing, Bless, and overheal shields.",
-          "hp_bonus": 5,
+          "hp_bonus": 3,
           "move_bonus": 0,
           "unlock_skill": "sanctuary_pulse"
         },
@@ -158,9 +210,18 @@
           "name": "Inquisitor Bellringer",
           "title": "Smite & Audit",
           "description": "Deliver long-range radiant punishment that brands foes with Burn and Vulnerable.",
-          "hp_bonus": 4,
+          "hp_bonus": 2,
           "move_bonus": 1,
           "unlock_skill": "judgment_flare"
+        },
+        {
+          "id": "sanctified_auditor",
+          "name": "Sanctified Auditor",
+          "title": "Sacred Zoning Board",
+          "description": "Consecrate combat zones with searing AoE radiance while mending yourself.",
+          "hp_bonus": 3,
+          "move_bonus": 0,
+          "unlock_skill": "consecrate_ground"
         }
       ]
     },
@@ -169,19 +230,23 @@
       "name": "Bone Caller",
       "title": "Unpaid Intern Manager",
       "flavor": "Recruits skeleton pets straight from the dungeon floor. Zero benefits.",
-      "max_hp": 34,
+      "max_hp": 38,
       "move_range": 3,
-      "skills": ["raise_skeleton", "bone_shatter"],
+      "skills": [
+        "raise_skeleton",
+        "bone_shatter",
+        "grave_tether"
+      ],
       "passive": {
         "name": "Grave Harvest",
         "trigger": "on_any_death",
-        "description": "Whenever any combatant dies, summon a Skeleton pet beside Bone Caller (5 ATK, max 3).",
+        "description": "Whenever any combatant dies, summon a Skeleton pet beside Bone Caller (4 ATK, max 3).",
         "effect": {
           "type": "summon",
           "target": "self",
           "unit": "skeleton",
           "name": "Skeleton",
-          "attack": 5,
+          "attack": 4,
           "ai_behavior": "rush_nearest",
           "max_count": 3
         }
@@ -192,7 +257,7 @@
           "name": "Ossified Marshal",
           "title": "Middle-Management Lich",
           "description": "Flood the grid with Skeleton followers and shield the squad.",
-          "hp_bonus": 5,
+          "hp_bonus": 3,
           "move_bonus": 0,
           "unlock_skill": "skeletal_legion"
         },
@@ -201,9 +266,18 @@
           "name": "Marrow Bomber",
           "title": "Controlled Demolitionist",
           "description": "Detonate Skeleton pets in toxic shrapnel bursts across enemy tiles.",
-          "hp_bonus": 4,
+          "hp_bonus": 2,
           "move_bonus": 1,
           "unlock_skill": "corpse_rupture"
+        },
+        {
+          "id": "bone_artillerist",
+          "name": "Bone Artillerist",
+          "title": "Calcified Marksman",
+          "description": "Command active minions to unleash armor-piercing bone volleys.",
+          "hp_bonus": 2,
+          "move_bonus": 0,
+          "unlock_skill": "ossuary_barrage"
         }
       ]
     }

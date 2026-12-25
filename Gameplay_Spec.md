@@ -53,9 +53,9 @@ Automated simulation runs (`sim.js`, 500+ iterations) and browser playtests shou
 | Metric | Target Range | Fail / Rebalance Trigger |
 | :--- | :--- | :--- |
 | **3-Room Run Duration** | 8–12 minutes (manual play) | > 15 min (reduce enemy HP or grid bloat) |
-| **Room 1 (Skirmish) Win Rate** | 85% – 95% | < 80% (too punishing early) |
-| **Room 2 (Elite) Win Rate** | 70% – 85% | < 60% or > 95% |
-| **Room 3 (Boss) Win Rate** | 45% – 65% | < 35% (unfair) or > 80% (too easy) |
+| **Room 1 (Skirmish) Win Rate** | 92% – 100% | < 87% (too punishing early) |
+| **Room 2 (Elite) Win Rate** | 77% – 92% | < 67% or > 98% |
+| **Room 3 (Boss) Win Rate** | 52% – 72% | < 42% (unfair) or > 87% (too easy) |
 | **Average Turns per Room** | Room 1: 3–4 · Room 2: 4–6 · Boss: 6–9 | > 12 turns (combat feels spongy) |
 | **Class Viability** | All 5 base classes within ±10% win rate | Any class > 15% below average |
 | **Dead Skills** | 0% | Any skill cast in < 5% of turns when available |

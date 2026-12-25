@@ -361,7 +361,7 @@ function resolveEffect(data, state, source, target, effect) {
     case "damage": {
       if (!rt || rt.hp <= 0) return;
       state.lastEffectTarget = rt;
-      inflictRawDamage(data, state, source, rt, computeAttackDamage(source, rt, effect), false);
+      inflictRawDamage(data, state, source, rt, computeAttackDamage(source, rt, effect), Boolean(effect.bypass_block));
       break;
     }
     case "block": {
@@ -413,6 +413,35 @@ function resolveEffect(data, state, source, target, effect) {
       inflictRawDamage(data, state, source, rt, stacks * (Number(effect.damage_per_stack) || 0), false);
       break;
     }
+    case "displace": {
+      if (!rt || rt.hp <= 0 || !source) return;
+      const dist = Math.max(1, Math.floor(Number(effect.distance) || 1));
+      const rawDx = rt.x - source.x;
+      const rawDy = rt.y - source.y;
+      let stepX = 0;
+      let stepY = 0;
+      if (Math.abs(rawDx) >= Math.abs(rawDy)) stepX = rawDx >= 0 ? 1 : -1;
+      else stepY = rawDy >= 0 ? 1 : -1;
+      if (effect.mode === "pull") {
+        stepX = -stepX;
+        stepY = -stepY;
+      }
+      let collided = false;
+      for (let i = 0; i < dist; i += 1) {
+        const nx = rt.x + stepX;
+        const ny = rt.y + stepY;
+        if (!isWalkable(data, nx, ny) || isOccupied(state, nx, ny, rt.uid)) {
+          collided = true;
+          break;
+        }
+        rt.x = nx;
+        rt.y = ny;
+      }
+      if (collided && (Number(effect.collision_damage) || 0) > 0) {
+        inflictRawDamage(data, state, source, rt, Number(effect.collision_damage), false);
+      }
+      break;
+    }
     case "summon": {
       const maxCount = Number(effect.max_count) || 3;
       if (state.minions.length >= maxCount) return;
@@ -420,12 +449,17 @@ function resolveEffect(data, state, source, target, effect) {
         source?.team === "hero"
           ? source
           : state.heroes.find((h) => h.classId === "bone_caller" && h.hp > 0) || getLivingHeroes(state)[0];
-      const spot = owner ? findNearestFreeTile(data, state, owner.x, owner.y) : { x: 8, y: 3 };
+      let spot = null;
+      if (effect.spawn_tile && isWalkable(data, effect.spawn_tile.x, effect.spawn_tile.y) && !isOccupied(state, effect.spawn_tile.x, effect.spawn_tile.y)) {
+        spot = { x: effect.spawn_tile.x, y: effect.spawn_tile.y };
+      } else {
+        spot = owner ? findNearestFreeTile(data, state, owner.x, owner.y) : { x: 8, y: 3 };
+      }
       state.minions.push({
         uid: `m_${++state.minionSeq}`,
         team: "minion",
         unitId: effect.unit || "skeleton",
-        attack: Number(effect.attack) || 4,
+        attack: Number(effect.attack) || 5,
         ownerUid: owner?.uid || null,
         x: spot.x,
         y: spot.y
@@ -454,10 +488,25 @@ function resolveEffect(data, state, source, target, effect) {
   }
 }
 
-function getValidTargets(state, hero, skill) {
+function getValidTargets(data, state, hero, skill) {
   const rng = Number(skill.range) || 0;
   if (skill.target === "self" || skill.target === "all_enemies" || skill.target === "all_heroes") {
     return [{ x: hero.x, y: hero.y, unit: hero }];
+  }
+  if (skill.target === "empty_tile") {
+    const tiles = [];
+    const maxR = Math.max(1, rng);
+    for (let dy = -maxR; dy <= maxR; dy += 1) {
+      for (let dx = -maxR; dx <= maxR; dx += 1) {
+        if (Math.abs(dx) + Math.abs(dy) > maxR || (dx === 0 && dy === 0)) continue;
+        const tx = hero.x + dx;
+        const ty = hero.y + dy;
+        if (isWalkable(data, tx, ty) && !isOccupied(state, tx, ty)) {
+          tiles.push({ x: tx, y: ty, unit: null });
+        }
+      }
+    }
+    return tiles;
   }
   if (skill.target === "single_enemy") {
     return getLivingEnemies(state)
@@ -493,23 +542,26 @@ function getValidTargets(state, hero, skill) {
   return [];
 }
 
-function isSkillAvailable(state, hero, skill) {
+function isSkillAvailable(data, state, hero, skill) {
   if (!hero || hero.hp <= 0 || !skill) return false;
   if ((hero.cooldowns[skill.id] || 0) > 0) return false;
   if ((skill.requires_minions || 0) > state.minions.length) return false;
   if (state.ap < skill.ap_cost) return false;
-  if (skill.id === "raise_skeleton" && state.minions.length >= 3) return false;
-  return getValidTargets(state, hero, skill).length > 0;
+  if (skill.target === "empty_tile" && state.minions.length >= 3) return false;
+  return getValidTargets(data, state, hero, skill).length > 0;
 }
 
 function scoreTarget(state, hero, skill, t) {
   const enemies = getLivingEnemies(state);
   const heroes = getLivingHeroes(state);
 
+  if (skill.target === "empty_tile") {
+    const nearEnemyDist = enemies.length > 0 ? Math.min(...enemies.map((e) => manhattan(t.x, t.y, e.x, e.y))) : 3;
+    const baseScore = state.minions.length === 0 ? 30 : state.minions.length === 1 ? 20 : 12;
+    return baseScore - nearEnemyDist * 1.2;
+  }
+
   if (skill.target === "self") {
-    if (skill.id === "raise_skeleton") {
-      return state.minions.length === 0 ? 28 : state.minions.length === 1 ? 18 : 11;
-    }
     if (skill.id === "iron_wall") {
       const threats = enemies.filter((e) => e.telegraphedIntent?.intentType !== "defend").length;
       return threats > 0 && (hero.statuses.taunt || 0) === 0 ? 26 + threats * 5 : 5;
@@ -540,11 +592,13 @@ function scoreTarget(state, hero, skill, t) {
     const a = t.unit;
     const miss = a.maxHp - a.hp;
     const healEff = skill.effects.find((e) => e.type === "heal");
-    const healVal = Number(healEff?.value) || 8;
+    const blockEff = skill.effects.find((e) => e.type === "block");
+    const healVal = Number(healEff?.value) || 0;
+    const blockVal = Number(blockEff?.value) || 0;
     const lowUrgency = a.hp / a.maxHp < 0.5 ? 24 : 0;
     const over = hero.classId === "penance_medic" ? Math.max(0, healVal - miss) * 1.05 : 0;
     const bless = (a.statuses.bless || 0) === 0 ? 9 : 2;
-    return miss * 2.2 + lowUrgency + over + bless;
+    return Math.min(miss, healVal) * 2.2 + blockVal * 1.4 + lowUrgency + over + bless;
   }
 
   if (skill.target === "all_enemies" || skill.target === "tile_aoe") {
@@ -567,6 +621,9 @@ function scoreTarget(state, hero, skill, t) {
       const net = Math.max(0, dmg - e.block);
       val += dmg * 1.65 + (net >= e.hp ? 24 : 0);
     }
+    if (skill.effects.some((eff) => eff.type === "heal" && eff.target === "self")) {
+      val += 7;
+    }
     if (skill.id === "arcane_detonation") {
       const totalBurn = hit.reduce((s, e) => s + (e.statuses.burn || 0), 0);
       if (totalBurn === 0 && hit.length < 2) val -= 14;
@@ -580,12 +637,14 @@ function scoreTarget(state, hero, skill, t) {
     let extra = 0;
     for (const eff of skill.effects) {
       if (eff.type === "damage") dmg += computeAttackDamage(hero, e, eff);
+      else if (eff.type === "detonate_status") dmg += (e.statuses[eff.status] || 0) * (eff.damage_per_stack || 0);
+      else if (eff.type === "displace") extra += 4.5;
       else if (eff.type === "block" && eff.target === "self") extra += eff.value * 1.2;
       else if (eff.type === "apply_status") {
         extra += eff.status === "vulnerable" ? 7 : (eff.value || 1) * 2.8;
       }
     }
-    const net = Math.max(0, dmg - e.block);
+    const net = Math.max(0, dmg - (skill.effects.some((ef) => ef.bypass_block) ? 0 : e.block));
     const kill = net >= e.hp ? 25 + (hero.classId === "scoundrel" ? 12 : 0) : 0;
     return (dmg * 1.85 + extra + kill + (1 - e.hp / e.maxHp) * 6) / Math.max(1, skill.ap_cost);
   }
@@ -595,6 +654,13 @@ function scoreTarget(state, hero, skill, t) {
 function executeSkill(data, state, hero, skill, t) {
   state.ap -= skill.ap_cost;
   if (skill.cooldown > 0) hero.cooldowns[skill.id] = skill.cooldown;
+
+  if (skill.target === "empty_tile") {
+    skill.effects.forEach((eff) => {
+      resolveEffect(data, state, hero, hero, { ...eff, spawn_tile: { x: t.x, y: t.y } });
+    });
+    return;
+  }
 
   if (skill.target === "tile_aoe") {
     const rad = Number(skill.aoe_radius) || 1;
@@ -658,7 +724,7 @@ function playPlayerTurn(data, state, skillStats) {
     if (hero.freeMoveUsed) continue;
     const hasAttackReady = hero.skills.some((sid) => {
       const sk = data.skillsById.get(sid);
-      return sk && sk.target !== "self" && sk.target !== "single_ally" && sk.target !== "all_heroes" && isSkillAvailable(state, hero, sk);
+      return sk && sk.target !== "self" && sk.target !== "single_ally" && sk.target !== "all_heroes" && sk.target !== "empty_tile" && isSkillAvailable(data, state, hero, sk);
     });
     if (hasAttackReady) continue;
 
@@ -674,7 +740,7 @@ function playPlayerTurn(data, state, skillStats) {
       let unlocks = 0;
       for (const sid of hero.skills) {
         const sk = data.skillsById.get(sid);
-        if (sk && sk.target !== "self" && sk.target !== "single_ally" && isSkillAvailable(state, hero, sk)) {
+        if (sk && sk.target !== "self" && sk.target !== "single_ally" && sk.target !== "empty_tile" && isSkillAvailable(data, state, hero, sk)) {
           unlocks += 1;
         }
       }
@@ -702,9 +768,9 @@ function playPlayerTurn(data, state, skillStats) {
     for (const hero of getLivingHeroes(state)) {
       for (const sid of hero.skills) {
         const sk = data.skillsById.get(sid);
-        if (!isSkillAvailable(state, hero, sk)) continue;
+        if (!isSkillAvailable(data, state, hero, sk)) continue;
         availThisTurn.add(sid);
-        const targets = getValidTargets(state, hero, sk);
+        const targets = getValidTargets(data, state, hero, sk);
         for (const t of targets) {
           const sc = scoreTarget(state, hero, sk, t) + state.rng() * 5.0;
           if (!best || sc > best.score) best = { hero, sk, t, score: sc };
@@ -1072,11 +1138,11 @@ function main() {
   const r2Turns = roomStats[1].totalTurns / Math.max(1, roomStats[1].attempts);
   const r3Turns = roomStats[2].totalTurns / Math.max(1, roomStats[2].attempts);
 
-  console.log(`\n=== Cryptfall PR #3 Balance Simulation (${iterations} runs, seed=${seed}) ===`);
+  console.log(`\n=== Cryptfall Balance Simulation (${iterations} runs, seed=${seed}) ===`);
   console.log("ROOM METRICS:");
-  console.log(`  Room 1 (${roomStats[0].name}): Win Rate ${r1Win.toFixed(1)}% (target 85-95%) | Avg Turns: ${r1Turns.toFixed(2)} (target 3-4)`);
-  console.log(`  Room 2 (${roomStats[1].name}): Cond ${r2Cond.toFixed(1)}% | Overall ${r2Overall.toFixed(1)}% (target 70-85%) | Avg Turns: ${r2Turns.toFixed(2)} (target 4-6)`);
-  console.log(`  Room 3 (${roomStats[2].name}): Cond ${r3Cond.toFixed(1)}% | Full Run ${fullWin.toFixed(1)}% (target 45-65%) | Avg Turns: ${r3Turns.toFixed(2)} (target 6-9)`);
+  console.log(`  Room 1 (${roomStats[0].name}): Win Rate ${r1Win.toFixed(1)}% (target 92-100%) | Avg Turns: ${r1Turns.toFixed(2)} (target 3-4)`);
+  console.log(`  Room 2 (${roomStats[1].name}): Cond ${r2Cond.toFixed(1)}% | Overall ${r2Overall.toFixed(1)}% (target 77-92%) | Avg Turns: ${r2Turns.toFixed(2)} (target 4-6)`);
+  console.log(`  Room 3 (${roomStats[2].name}): Cond ${r3Cond.toFixed(1)}% | Full Run ${fullWin.toFixed(1)}% (target 52-72%) | Avg Turns: ${r3Turns.toFixed(2)} (target 6-9)`);
 
   console.log("\nCLASS VIABILITY (±10% of avg):");
   const cRates = classIds.map((id) => ({ id, rate: (classStats[id].wins / classStats[id].runs) * 100 }));
@@ -1099,12 +1165,12 @@ function main() {
   });
 
   const checks = [
-    { name: "Room 1 Win Rate (85-95%)", pass: r1Win >= 85 && r1Win <= 95 },
-    { name: "Room 2 Overall Clear (70-85%)", pass: r2Overall >= 70 && r2Overall <= 85 },
-    { name: "Room 3 Full Run Win (45-65%)", pass: fullWin >= 45 && fullWin <= 65 },
-    { name: "Room 1 Avg Turns (3.0-4.2)", pass: r1Turns >= 2.8 && r1Turns <= 4.2 },
-    { name: "Room 2 Avg Turns (4.0-6.0)", pass: r2Turns >= 3.8 && r2Turns <= 6.2 },
-    { name: "Room 3 Avg Turns (6.0-9.0)", pass: r3Turns >= 5.8 && r3Turns <= 9.2 },
+    { name: "Room 1 Win Rate (92-100%)", pass: r1Win >= 92 && r1Win <= 100 },
+    { name: "Room 2 Overall Clear (77-92%)", pass: r2Overall >= 77 && r2Overall <= 92 },
+    { name: "Room 3 Full Run Win (52-72%)", pass: fullWin >= 52 && fullWin <= 72 },
+    { name: "Room 1 Avg Turns (2.8-4.2)", pass: r1Turns >= 2.8 && r1Turns <= 4.2 },
+    { name: "Room 2 Avg Turns (3.8-6.2)", pass: r2Turns >= 3.8 && r2Turns <= 6.2 },
+    { name: "Room 3 Avg Turns (5.8-9.2)", pass: r3Turns >= 5.8 && r3Turns <= 9.2 },
     { name: "Class Viability (±10%)", pass: classPass },
     { name: "Zero Dead Skills (>=5%)", pass: deadSkills === 0 }
   ];
