@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "design_model": "primal_hunter_ability_evolutions",
   "controlled_tags": [
     "melee",
@@ -18,6 +18,7 @@
   ],
   "weighted_draft_formula": "1 + (matching_tag_uses * 0.5)",
   "achievement_weight_multiplier": 2.5,
+  "achievement_locked_rarities": ["Rare", "Epic"],
   "rarity_order": ["Epic", "Rare", "Uncommon", "Common"],
   "rarity_weights": {
     "Epic": 3.0,
@@ -69,6 +70,47 @@
       }
     },
     {
+      "id": "evo_common_iron_sinew",
+      "name": "Iron Sinew",
+      "tier": 2,
+      "rarity": "Common",
+      "allowed_base": "any",
+      "tags": ["block", "melee", "heal"],
+      "requires": {},
+      "description": "Harden your resilience: gain +8 Max HP immediately.",
+      "grants": {
+        "hp_bonus": 8
+      }
+    },
+    {
+      "id": "evo_common_spell_focus",
+      "name": "Arcane Calibration",
+      "tier": 2,
+      "rarity": "Common",
+      "allowed_base": "any",
+      "tags": ["fire", "necrotic", "radiant", "poison"],
+      "requires": {},
+      "description": "Gain +3 Max HP and add +2 damage to one status or elemental skill.",
+      "grants": {
+        "hp_bonus": 3,
+        "skill_modifier": { "match_tag": "status", "op": "modify_damage", "delta": 2 }
+      }
+    },
+    {
+      "id": "evo_common_strider_drills",
+      "name": "Broadcast Cardio",
+      "tier": 2,
+      "rarity": "Common",
+      "allowed_base": "any",
+      "tags": ["ranged", "control", "burst"],
+      "requires": {},
+      "description": "Gain +1 Move Range and +4 Max HP for sharper Free Step positioning.",
+      "grants": {
+        "hp_bonus": 4,
+        "move_bonus": 1
+      }
+    },
+    {
       "id": "evo_uncommon_siege_impact",
       "name": "Siege Impact",
       "tier": 2,
@@ -84,6 +126,23 @@
         "hp_bonus": 4,
         "unlock_variant": "shield_bash_battering_ram",
         "unlock_skill": "seismic_slam"
+      }
+    },
+    {
+      "id": "evo_uncommon_bulwark_charge",
+      "name": "Vanguard Momentum",
+      "tier": 2,
+      "rarity": "Uncommon",
+      "allowed_base": "man_at_arms",
+      "tags": ["melee", "burst", "block"],
+      "requires": {
+        "tags": { "melee": 2 }
+      },
+      "relevant_achievements": ["ach_first_blood"],
+      "description": "Unlocks Bulwark Charge (1 AP heavy lunge + 8 Block) and grants +4 Max HP.",
+      "grants": {
+        "hp_bonus": 4,
+        "unlock_skill": "bulwark_charge"
       }
     },
     {
@@ -124,6 +183,23 @@
       }
     },
     {
+      "id": "evo_uncommon_toxic_catalyst",
+      "name": "Venom Alchemist",
+      "tier": 2,
+      "rarity": "Uncommon",
+      "allowed_base": "scoundrel",
+      "tags": ["poison", "burst", "ranged"],
+      "requires": {
+        "tags": { "poison": 2 }
+      },
+      "relevant_achievements": ["ach_first_blood"],
+      "description": "Unlocks Toxic Catalyst (detonate Poison stacks for burst damage) and grants +4 Max HP.",
+      "grants": {
+        "hp_bonus": 4,
+        "unlock_skill": "toxic_catalyst"
+      }
+    },
+    {
       "id": "evo_rare_artery_reaper",
       "name": "Artery Reaper",
       "tier": 2,
@@ -159,6 +235,23 @@
         "hp_bonus": 4,
         "unlock_variant": "arcane_detonation_smoldering_nova",
         "unlock_skill": "napalm_burst"
+      }
+    },
+    {
+      "id": "evo_uncommon_solar_flare",
+      "name": "Helios Showrunner",
+      "tier": 2,
+      "rarity": "Uncommon",
+      "allowed_base": "flash_elementalist",
+      "tags": ["fire", "aoe", "control"],
+      "requires": {
+        "tags": { "fire": 2 }
+      },
+      "relevant_achievements": ["ach_first_blood"],
+      "description": "Unlocks Solar Flare (1 AP 3x3 fire blast + Burn + Vulnerable) and grants +3 Max HP.",
+      "grants": {
+        "hp_bonus": 3,
+        "unlock_skill": "solar_flare"
       }
     },
     {
@@ -222,6 +315,23 @@
       }
     },
     {
+      "id": "evo_uncommon_consecrate",
+      "name": "Sanctified Auditor",
+      "tier": 2,
+      "rarity": "Uncommon",
+      "allowed_base": "penance_medic",
+      "tags": ["radiant", "aoe", "heal"],
+      "requires": {
+        "tags": { "radiant": 2 }
+      },
+      "relevant_achievements": ["ach_first_blood"],
+      "description": "Unlocks Consecrate Ground (3x3 radiant blast + Vulnerable + self heal) and grants +4 Max HP.",
+      "grants": {
+        "hp_bonus": 4,
+        "unlock_skill": "consecrate_ground"
+      }
+    },
+    {
       "id": "evo_rare_ossuary_commander",
       "name": "Ossuary Commander",
       "tier": 2,
@@ -238,6 +348,23 @@
         "hp_bonus": 5,
         "unlock_variant": "raise_skeleton_bone_archer",
         "unlock_skill": "skeletal_legion"
+      }
+    },
+    {
+      "id": "evo_uncommon_ossuary_barrage",
+      "name": "Bone Artillerist",
+      "tier": 2,
+      "rarity": "Uncommon",
+      "allowed_base": "bone_caller",
+      "tags": ["necrotic", "summon", "burst"],
+      "requires": {
+        "tags": { "summon": 2 }
+      },
+      "relevant_achievements": ["ach_skeleton_crew"],
+      "description": "Unlocks Ossuary Barrage (1 AP Block-piercing bone volley while minion is active) and grants +4 Max HP.",
+      "grants": {
+        "hp_bonus": 4,
+        "unlock_skill": "ossuary_barrage"
       }
     },
     {

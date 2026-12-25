@@ -148,13 +148,39 @@ func _pick_weighted_choice(pool: Array) -> Dictionary:
 	return pool.pop_back()
 
 
+func _is_achievement_locked(rarity: String, achievement_ids: Array) -> bool:
+	if not dl.achievement_locked_rarities.has(rarity):
+		return false
+	if achievement_ids.is_empty():
+		return false
+	return get_matching_achievement_names(achievement_ids).is_empty()
+
+
+func _variant_milestone_achievements(milestone_key: String) -> Array:
+	match milestone_key:
+		"kill_resistant_enemy":
+			return ["ach_resist_breaker"]
+		"damage_blocked":
+			return ["ach_iron_bastion"]
+		"overheal_converted":
+			return ["ach_overheal_shield"]
+		"summon_kills":
+			return ["ach_unpaid_labor", "ach_skeleton_crew"]
+		"kills":
+			return ["ach_executioner"]
+		"burn_detonated":
+			return ["ach_pyromania"]
+		_:
+			return []
+
+
 func generate_level_up_choices(hero: Dictionary) -> Array:
-	var evolution_pool: Array = []
-	var new_skill_pool: Array = []
-	var fallback_pool: Array = []
+	var upgrade_pool: Array = []
+	var universal_pool: Array = []
 	var covered_variants: Dictionary = {}
 
 	# 1. Eligible tag/milestone evolutions from data/evolutions.json
+	# Rare & Epic evolutions are HARD-LOCKED unless a linked achievement is unlocked!
 	for evo in dl.evolutions_list:
 		var evo_id: String = str(evo["id"])
 		if hero["claimed_evolutions"].has(evo_id):
@@ -163,6 +189,10 @@ func generate_level_up_choices(hero: Dictionary) -> Array:
 		if allowed_base != "any" and allowed_base != str(hero["class_id"]):
 			continue
 
+		var req_dict: Dictionary = evo.get("requires", {}) if evo.get("requires") is Dictionary else {}
+		var rarity: String = str(evo.get("rarity", "Common"))
+		var is_universal: bool = req_dict.is_empty() and rarity == "Common"
+
 		var primary_met: bool = meets_requirement_block(hero, evo.get("requires", {}))
 		var alt_met: bool = false
 		if evo.has("alt_requires") and evo["alt_requires"] is Dictionary:
@@ -170,15 +200,15 @@ func generate_level_up_choices(hero: Dictionary) -> Array:
 		if not primary_met and not alt_met:
 			continue
 
-		var req_dict: Dictionary = evo.get("requires", {}) if evo.get("requires") is Dictionary else {}
-		var rarity: String = str(evo.get("rarity", "Common"))
-		var is_fallback: bool = req_dict.is_empty() and rarity == "Common"
+		var rel_achs: Array = evo.get("relevant_achievements", []) if evo.get("relevant_achievements") is Array else []
+		if not is_universal and _is_achievement_locked(rarity, rel_achs):
+			continue
 
 		var evo_tags: Array = evo.get("tags", [])
 		var tag_uses: int = compute_tag_affinity(hero, evo_tags)
 		var base_tag_weight: float = 1.0 + float(tag_uses) * 0.5
 		var rarity_mult: float = float(dl.rarity_weights.get(rarity, 1.0))
-		var matched_achs := get_matching_achievement_names(evo.get("relevant_achievements", []))
+		var matched_achs := get_matching_achievement_names(rel_achs)
 		var ach_mult: float = dl.achievement_weight_multiplier if not matched_achs.is_empty() else 1.0
 
 		var reason_parts: Array[String] = []
@@ -192,7 +222,7 @@ func generate_level_up_choices(hero: Dictionary) -> Array:
 			if not top_used.is_empty():
 				reason_parts.append("Tags: %s" % ", ".join(top_used))
 		if not matched_achs.is_empty():
-			reason_parts.append("Achievement Boost: %s" % matched_achs[0])
+			reason_parts.append("Achievement Unlocked: %s" % matched_achs[0])
 		elif alt_met and not primary_met:
 			reason_parts.append("Unlocked by Resistance Kill")
 
@@ -221,19 +251,20 @@ func generate_level_up_choices(hero: Dictionary) -> Array:
 			"evo": evo,
 			"name": str(evo["name"]),
 			"rarity": rarity,
-			"category_label": "Ability Evolution",
+			"is_ability_upgrade": not is_universal,
+			"category_label": "Universal Stat Pick" if is_universal else "Ability Upgrade",
 			"tags": evo_tags.duplicate(),
 			"description": str(evo.get("description", "")),
-			"reason": " • ".join(reason_parts) if not reason_parts.is_empty() else ("Universal Upgrade" if is_fallback else "Habit-Matched Evolution"),
+			"reason": " • ".join(reason_parts) if not reason_parts.is_empty() else ("Universal Conditioning" if is_universal else "Habit-Matched Upgrade"),
 			"bonus_chips": bonus_chips,
 			"weight": base_tag_weight * rarity_mult * ach_mult
 		}
-		if is_fallback:
-			fallback_pool.append(choice)
+		if is_universal:
+			universal_pool.append(choice)
 		else:
-			evolution_pool.append(choice)
+			upgrade_pool.append(choice)
 
-	# 2. Direct milestone-unlocked Skill Variants not already covered by an evolution offer
+	# 2. Direct achievement-locked Skill Variants not already covered by an evolution offer
 	for sid in hero.get("skills", []):
 		var skill_id: String = str(sid)
 		var base: Dictionary = dl.skills_by_id.get(skill_id, {})
@@ -255,73 +286,33 @@ func generate_level_up_choices(hero: Dictionary) -> Array:
 		if not is_unlocked:
 			continue
 
-		var tag_uses: int = compute_tag_affinity(hero, base.get("tags", []))
 		var rarity: String = "Epic" if ms_key == "kill_resistant_enemy" else "Rare"
+		var req_achs: Array = _variant_milestone_achievements(ms_key)
+		if _is_achievement_locked(rarity, req_achs):
+			continue
+
+		var tag_uses: int = compute_tag_affinity(hero, base.get("tags", []))
 		var rarity_mult: float = float(dl.rarity_weights.get(rarity, 2.2))
 
-		evolution_pool.append({
+		upgrade_pool.append({
 			"kind": "variant_upgrade",
 			"id": "var_%s" % vid,
 			"base_skill_id": skill_id,
 			"variant_id": vid,
 			"name": "%s -> %s" % [base["name"], variant["variant_name"]],
 			"rarity": rarity,
-			"category_label": "Skill Variant Upgrade",
+			"is_ability_upgrade": true,
+			"category_label": "Ability Upgrade",
 			"tags": base.get("tags", []).duplicate(),
 			"description": str(variant.get("tradeoff_summary", "")),
-			"reason": "Unlocked by milestone (%s)" % ms_key.replace("_", " "),
+			"reason": "Achievement & Milestone Unlocked (%s)" % ms_key.replace("_", " "),
 			"bonus_chips": ["Upgrades %s" % base["name"], str(variant["variant_name"])],
 			"weight": (1.0 + float(tag_uses) * 0.5) * rarity_mult * dl.achievement_weight_multiplier
 		})
 
-	# 3. Tag-weighted additional unowned skills from data/skills.json
-	var hero_owned_tags: Dictionary = {}
-	for sid in hero.get("skills", []):
-		var sk: Dictionary = dl.skills_by_id.get(str(sid), {})
-		for t in sk.get("tags", []):
-			hero_owned_tags[str(t)] = true
-	for t in hero["tracker"]["tags"].keys():
-		hero_owned_tags[str(t)] = true
-
-	for sk in dl.skills_list:
-		var sid: String = str(sk["id"])
-		if hero["skills"].has(sid):
-			continue
-		var sk_tags: Array = sk.get("tags", [])
-		var tag_uses: int = compute_tag_affinity(hero, sk_tags)
-		var shares_tag: bool = false
-		for t in sk_tags:
-			if hero_owned_tags.has(str(t)):
-				shares_tag = true
-				break
-		if not shares_tag and tag_uses == 0:
-			continue
-
-		var weight: float = 1.0 + float(tag_uses) * 0.5
-		var rarity: String = "Rare" if tag_uses >= 5 else ("Uncommon" if tag_uses >= 2 else "Common")
-		var matched_tags: Array[String] = []
-		for t in sk_tags:
-			var cnt: int = int(hero["tracker"]["tags"].get(str(t), 0))
-			if cnt > 0:
-				matched_tags.append("%s x%d" % [str(t), cnt])
-
-		var range_val: int = int(sk.get("range", 0))
-		var target_str: String = str(gs.TARGET_LABELS.get(sk.get("target", ""), sk.get("target", "")))
-		new_skill_pool.append({
-			"kind": "new_skill",
-			"id": "skill_%s" % sid,
-			"skill_id": sid,
-			"name": str(sk["name"]),
-			"rarity": rarity,
-			"category_label": "New Ability",
-			"tags": sk_tags.duplicate(),
-			"description": str(sk.get("description", "")),
-			"reason": "Weighted by %s" % ", ".join(matched_tags) if not matched_tags.is_empty() else "Compatible Tag Synergy",
-			"bonus_chips": ["%d AP" % int(sk.get("ap_cost", 1)), "Rng %d" % range_val if range_val > 0 else target_str],
-			"weight": weight
-		})
-
-	# Compose 3 distinct choices (evolution -> new skill -> combined -> fallbacks -> safety net)
+	# Option 2 Composition (1 selection of 3 choices):
+	#   Slot 1: Strictly AT MOST 1 Ability Upgrade (Rare/Epic hard-locked without achievement)
+	#   Slots 2 & 3: 2 Universal / Stat picks from Common universal pool (or safety stat picks)
 	var chosen: Array = []
 	var used_ids: Dictionary = {}
 
@@ -339,18 +330,12 @@ func generate_level_up_choices(hero: Dictionary) -> Array:
 		chosen.append(pick)
 		return true
 
-	try_pick.call(evolution_pool)
-	if not try_pick.call(new_skill_pool):
-		try_pick.call(evolution_pool)
+	# Strictly at most 1 Ability Upgrade card
+	try_pick.call(upgrade_pool)
 
-	var combined: Array = []
-	combined.append_array(evolution_pool)
-	combined.append_array(new_skill_pool)
+	# Fill remaining slots (2 or 3) strictly with Universal/Stat picks
 	while chosen.size() < 3:
-		if not try_pick.call(combined):
-			break
-	while chosen.size() < 3:
-		if not try_pick.call(fallback_pool):
+		if not try_pick.call(universal_pool):
 			break
 
 	var safety_idx: int = 0
@@ -362,16 +347,22 @@ func generate_level_up_choices(hero: Dictionary) -> Array:
 			"id": "stat_boost_%d_%d" % [int(hero["level"]), safety_idx],
 			"name": "Combat Mastery" if is_first else "Vanguard Stamina",
 			"rarity": "Common",
-			"category_label": "Ability Upgrade",
+			"is_ability_upgrade": false,
+			"category_label": "Universal Stat Pick",
 			"tags": ["burst"],
 			"description": "Boost your primary attack skill by +2 damage and gain +3 Max HP." if is_first else "Gain +6 Max HP and heal 6 HP immediately.",
-			"reason": "Veteran Level Bonus",
+			"reason": "Veteran Conditioning",
 			"bonus_chips": ["+2 Skill DMG", "+3 Max HP"] if is_first else ["+6 Max HP"],
 			"hp_bonus": 3 if is_first else 6,
 			"dmg_delta": 2 if is_first else 0
 		})
 
+	# Keep the 1 Ability Upgrade prominently in slot 1 (leftmost), then Universal picks
 	chosen.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var au: int = 0 if bool(a.get("is_ability_upgrade", false)) else 1
+		var bu: int = 0 if bool(b.get("is_ability_upgrade", false)) else 1
+		if au != bu:
+			return au < bu
 		var ra: int = dl.rarity_order.find(str(a.get("rarity", "Common")))
 		var rb: int = dl.rarity_order.find(str(b.get("rarity", "Common")))
 		if ra < 0:

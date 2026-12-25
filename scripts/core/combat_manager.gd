@@ -1,7 +1,10 @@
 class_name CombatManager
 extends Node
-## Orchestrates free exploration, seamless transition into 4-phase isometric grid combat,
-## reward drafts, level-up ability drafts, and keyboard input.
+## Orchestrates free exploration, multi-floor descent, JSON autosave/load,
+## seamless transition into 4-phase isometric grid combat, targeted tile summoning,
+## PF2e non-split Free Step (works at 0 AP), reward/level-up drafts, and keyboard hotkeys.
+
+const SAVE_PATH: String = "user://save_run.json"
 
 @export var instant_mode: bool = false
 
@@ -20,28 +23,67 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("toggle_log"):
+		GameState.log_toggle_requested.emit()
+		get_viewport().set_input_as_handled()
+		return
+
 	if GameState.modal_open or GameState.is_busy or GameState.outcome != "":
 		return
+
 	if event.is_action_pressed("cancel_action"):
 		if not GameState.pending_skill.is_empty():
 			cancel_pending_skill()
 			get_viewport().set_input_as_handled()
 		return
 
-	if GameState.mode != "explore":
+	if GameState.mode == "explore":
+		if event.is_action_pressed("move_up"):
+			step_exploration(0, -1)
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("move_down"):
+			step_exploration(0, 1)
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("move_left"):
+			step_exploration(-1, 0)
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("move_right"):
+			step_exploration(1, 0)
+			get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed("move_up"):
-		step_exploration(0, -1)
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("move_down"):
-		step_exploration(0, 1)
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("move_left"):
-		step_exploration(-1, 0)
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("move_right"):
-		step_exploration(1, 0)
-		get_viewport().set_input_as_handled()
+
+	# Combat hotkeys: Space = End Turn, Tab = Next Living Hero, 1-6 = Cast/Arm Skill
+	if GameState.mode == "combat" and GameState.phase == "PLAYER":
+		if event.is_action_pressed("end_turn"):
+			end_player_turn()
+			get_viewport().set_input_as_handled()
+			return
+		if event.is_action_pressed("next_hero"):
+			cycle_active_hero()
+			get_viewport().set_input_as_handled()
+			return
+		if event is InputEventKey:
+			var ke := event as InputEventKey
+			if ke.pressed and not ke.echo and ke.keycode >= KEY_1 and ke.keycode <= KEY_6:
+				var slot_idx: int = int(ke.keycode) - int(KEY_1)
+				var hero := GameState.get_hero_by_uid(GameState.active_hero_uid)
+				var skills: Array = hero.get("skills", [])
+				if slot_idx >= 0 and slot_idx < skills.size():
+					handle_skill_button_click(str(hero["uid"]), str(skills[slot_idx]))
+					get_viewport().set_input_as_handled()
+
+
+func cycle_active_hero() -> void:
+	var living: Array = GameState.get_living_heroes()
+	if living.is_empty():
+		return
+	var cur_idx: int = -1
+	for i in range(living.size()):
+		if str(living[i]["uid"]) == GameState.active_hero_uid:
+			cur_idx = i
+			break
+	var next_hero: Dictionary = living[(cur_idx + 1) % living.size()]
+	select_active_hero(str(next_hero["uid"]))
 
 
 func _wait_seconds(sec: float) -> void:
@@ -51,58 +93,25 @@ func _wait_seconds(sec: float) -> void:
 
 
 # ==============================================================================
-# 1. RUN INITIALIZATION & FREE EXPLORATION
+# 1. RUN INITIALIZATION, MULTI-FLOOR DESCENT & SAVE/LOAD
 # ==============================================================================
 
-func start_new_run(custom_party_ids: Array = []) -> void:
-	if not custom_party_ids.is_empty():
-		GameState.selected_party_ids = custom_party_ids.duplicate()
-	elif GameState.selected_party_ids.is_empty():
-		GameState.selected_party_ids = DataLoader.default_party.duplicate()
-
-	GameState.combat_run_id += 1
-	GameState.explore_walk_token += 1
-
-	GameState.mode = "explore"
-	GameState.floor_index = 0
-	GameState.floor_data = DataLoader.floors[0] if not DataLoader.floors.is_empty() else {}
+func _load_floor(index: int, preserve_party: bool) -> void:
+	GameState.floor_index = clampi(index, 0, maxi(0, DataLoader.floors.size() - 1))
+	GameState.floor_data = DataLoader.floors[GameState.floor_index] if not DataLoader.floors.is_empty() else {}
 	GameState.grid_rows = GameState.floor_data.get("grid", [])
 	GameState.grid_h = GameState.grid_rows.size()
 	GameState.grid_w = str(GameState.grid_rows[0]).length() if GameState.grid_h > 0 else 0
 
+	GameState.mode = "explore"
 	GameState.cleared_encounters.clear()
 	GameState.active_encounter = {}
 	GameState.boss_defeated = false
-
-	GameState.viewers = 420
-	GameState.unlocked_achievements.clear()
 	GameState.explored_tiles.clear()
 	GameState.visible_tiles.clear()
-
-	GameState.relics.clear()
-	GameState.total_turns = 0
-	GameState.turn = 1
-	GameState.phase = "UPKEEP"
-	GameState.ap = GameState.base_ap
-	GameState.reward_choices.clear()
-	GameState.reward_reason = ""
-	GameState.last_revived_heroes.clear()
-	GameState.level_up_queue.clear()
-	GameState.active_level_up_hero_uid = ""
-	GameState.active_level_up_choices.clear()
-	GameState.modal_open = false
-
-	GameState.minions.clear()
 	GameState.enemies.clear()
 	GameState.pending_skill.clear()
 	GameState.is_busy = false
-	GameState.outcome = ""
-	GameState.last_effect_target = {}
-	GameState.last_overheal = 0
-	GameState.last_trigger_killer = {}
-	GameState.active_passive_locks.clear()
-	GameState.active_relic_locks.clear()
-	GameState.suppress_death_triggers = false
 
 	GameState.interactables.clear()
 	for raw_item in GameState.floor_data.get("interactables", []):
@@ -119,64 +128,116 @@ func start_new_run(custom_party_ids: Array = []) -> void:
 		Vector2i(sx, maxi(1, sy - 1))
 	]
 
-	GameState.heroes.clear()
-	for idx in range(GameState.selected_party_ids.size()):
-		var class_id: String = str(GameState.selected_party_ids[idx])
-		var cls: Dictionary = DataLoader.classes_by_id.get(class_id, {})
-		if cls.is_empty():
-			push_error("CombatManager: Unknown class id '%s'" % class_id)
-			continue
+	if preserve_party:
+		for idx in range(GameState.heroes.size()):
+			var hero: Dictionary = GameState.heroes[idx]
+			var pos: Vector2i = spawn_trail[idx] if idx < spawn_trail.size() else Vector2i(sx, sy)
+			if not GridUtils.is_tile_walkable(GameState, pos.x, pos.y):
+				pos = Vector2i(sx, sy)
+			hero["x"] = pos.x
+			hero["y"] = pos.y
+			hero["block"] = 0
+			hero["statuses"] = {}
+			hero["free_move_used"] = false
+		for minion in GameState.minions:
+			var spot := GridUtils.find_nearest_free_tile(GameState, sx, sy, str(minion["uid"]))
+			minion["x"] = spot.x
+			minion["y"] = spot.y
+	else:
+		GameState.heroes.clear()
+		for idx in range(GameState.selected_party_ids.size()):
+			var class_id: String = str(GameState.selected_party_ids[idx])
+			var cls: Dictionary = DataLoader.classes_by_id.get(class_id, {})
+			if cls.is_empty():
+				push_error("CombatManager: Unknown class id '%s'" % class_id)
+				continue
 
-		var cooldowns: Dictionary = {}
-		var skills_copy: Array = []
-		for sid in cls.get("skills", []):
-			var s_str: String = str(sid)
-			skills_copy.append(s_str)
-			cooldowns[s_str] = 0
+			var cooldowns: Dictionary = {}
+			var skills_copy: Array = []
+			for sid in cls.get("skills", []):
+				var s_str: String = str(sid)
+				skills_copy.append(s_str)
+				cooldowns[s_str] = 0
 
-		var pos: Vector2i = spawn_trail[idx] if idx < spawn_trail.size() else Vector2i(sx, sy)
-		GameState.heroes.append({
-			"uid": "hero_%d" % idx,
-			"team": "hero",
-			"class_id": str(cls["id"]),
-			"base_name": str(cls["name"]),
-			"name": str(cls["name"]),
-			"title": str(cls.get("title", "")),
-			"sprite_id": str(cls["id"]),
-			"level": 1,
-			"xp": 0,
-			"hp": int(cls["max_hp"]),
-			"max_hp": int(cls["max_hp"]),
-			"move_range": int(cls.get("move_range", 3)),
-			"free_move_used": false,
-			"block": 0,
-			"statuses": {},
-			"skills": skills_copy,
-			"cooldowns": cooldowns,
-			"passive": cls.get("passive", {}).duplicate(true),
-			"tracker": {
-				"tags": {},
-				"milestones": {
-					"kills": 0,
-					"damage_blocked": 0,
-					"overheal_converted": 0,
-					"burn_detonated": 0,
-					"summon_kills": 0,
-					"kill_resistant_enemy": 0
-				}
-			},
-			"unlocked_variants": {},
-			"active_variants": {},
-			"claimed_evolutions": [],
-			"skill_modifiers": [],
-			"x": pos.x,
-			"y": pos.y
-		})
+			var pos: Vector2i = spawn_trail[idx] if idx < spawn_trail.size() else Vector2i(sx, sy)
+			if not GridUtils.is_tile_walkable(GameState, pos.x, pos.y):
+				pos = Vector2i(sx, sy)
+			GameState.heroes.append({
+				"uid": "hero_%d" % idx,
+				"team": "hero",
+				"class_id": str(cls["id"]),
+				"base_name": str(cls["name"]),
+				"name": str(cls["name"]),
+				"title": str(cls.get("title", "")),
+				"sprite_id": str(cls["id"]),
+				"level": 1,
+				"xp": 0,
+				"hp": int(cls["max_hp"]),
+				"max_hp": int(cls["max_hp"]),
+				"move_range": int(cls.get("move_range", 3)),
+				"free_move_used": false,
+				"block": 0,
+				"statuses": {},
+				"skills": skills_copy,
+				"cooldowns": cooldowns,
+				"passive": cls.get("passive", {}).duplicate(true),
+				"tracker": {
+					"tags": {},
+					"milestones": {
+						"kills": 0,
+						"damage_blocked": 0,
+						"overheal_converted": 0,
+						"burn_detonated": 0,
+						"summon_kills": 0,
+						"kill_resistant_enemy": 0
+					}
+				},
+				"unlocked_variants": {},
+				"active_variants": {},
+				"claimed_evolutions": [],
+				"skill_modifiers": [],
+				"x": pos.x,
+				"y": pos.y
+			})
 
 	GameState.active_hero_uid = str(GameState.heroes[0]["uid"]) if not GameState.heroes.is_empty() else ""
-
 	GridUtils.update_visibility(GameState)
 	GameState.camera_focus_requested.emit(Vector2(float(sx), float(sy)), true)
+
+
+func start_new_run(custom_party_ids: Array = []) -> void:
+	if not custom_party_ids.is_empty():
+		GameState.selected_party_ids = custom_party_ids.duplicate()
+	elif GameState.selected_party_ids.is_empty():
+		GameState.selected_party_ids = DataLoader.default_party.duplicate()
+
+	GameState.combat_run_id += 1
+	GameState.explore_walk_token += 1
+
+	GameState.viewers = 420
+	GameState.unlocked_achievements.clear()
+	GameState.relics.clear()
+	GameState.total_turns = 0
+	GameState.turn = 1
+	GameState.phase = "UPKEEP"
+	GameState.ap = GameState.base_ap
+	GameState.reward_choices.clear()
+	GameState.reward_reason = ""
+	GameState.last_revived_heroes.clear()
+	GameState.level_up_queue.clear()
+	GameState.active_level_up_hero_uid = ""
+	GameState.active_level_up_choices.clear()
+	GameState.modal_open = false
+	GameState.minions.clear()
+	GameState.outcome = ""
+	GameState.last_effect_target = {}
+	GameState.last_overheal = 0
+	GameState.last_trigger_killer = {}
+	GameState.active_passive_locks.clear()
+	GameState.active_relic_locks.clear()
+	GameState.suppress_death_triggers = false
+
+	_load_floor(0, false)
 
 	GameState.clear_log()
 	GameState.append_log(
@@ -187,11 +248,120 @@ func start_new_run(custom_party_ids: Array = []) -> void:
 	for h in GameState.heroes:
 		names.append(str(h["name"]))
 	GameState.append_log(
-		"Party deployed (%s). Explore freely with WASD / Arrows / Click — combat shifts seamlessly to the isometric grid!" % ", ".join(names),
+		"Squad deployed (%s). WASD/Click to explore; 1-6 skills, Tab next hero, Space End Turn, L toggle log." % ", ".join(names),
 		"normal"
 	)
 	GameState.notify_state_changed()
 
+
+func descend_to_next_floor() -> bool:
+	if GameState.floor_index + 1 >= DataLoader.floors.size():
+		return false
+	GameState.explore_walk_token += 1
+	GameState.combat_run_id += 1
+	_load_floor(GameState.floor_index + 1, true)
+	GameState.append_log(
+		"=== DESCENDED TO %s — %s ===" % [GameState.floor_data.get("name", "Next Floor"), GameState.floor_data.get("subtitle", "")],
+		"system"
+	)
+	GameState.sfx_requested.emit("achievement")
+	save_run()
+	GameState.notify_state_changed()
+	return true
+
+
+func has_saved_run(path: String = SAVE_PATH) -> bool:
+	return FileAccess.file_exists(path)
+
+
+func save_run(path: String = SAVE_PATH) -> bool:
+	var explored_arr: Array = []
+	for pt in GameState.explored_tiles.keys():
+		if pt is Vector2i:
+			explored_arr.append([pt.x, pt.y])
+	var relic_ids: Array[String] = []
+	for r in GameState.relics:
+		relic_ids.append(str(r["id"]))
+
+	var payload := {
+		"version": 1,
+		"floor_index": GameState.floor_index,
+		"selected_party_ids": GameState.selected_party_ids,
+		"heroes": GameState.heroes,
+		"minions": GameState.minions,
+		"relic_ids": relic_ids,
+		"cleared_encounters": GameState.cleared_encounters.keys(),
+		"boss_defeated": GameState.boss_defeated,
+		"interactables": GameState.interactables,
+		"explored_tiles": explored_arr,
+		"unlocked_achievements": GameState.unlocked_achievements.keys(),
+		"viewers": GameState.viewers,
+		"total_turns": GameState.total_turns
+	}
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify(payload))
+	f.close()
+	return true
+
+
+func load_saved_run(path: String = SAVE_PATH) -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	var raw_text: String = FileAccess.get_file_as_string(path)
+	var parsed: Variant = JSON.parse_string(raw_text)
+	if not (parsed is Dictionary):
+		return false
+	var data: Dictionary = parsed
+
+	GameState.combat_run_id += 1
+	GameState.explore_walk_token += 1
+	GameState.selected_party_ids = data.get("selected_party_ids", DataLoader.default_party).duplicate()
+	_load_floor(int(data.get("floor_index", 0)), false)
+
+	GameState.heroes = data.get("heroes", []).duplicate(true)
+	GameState.minions = data.get("minions", []).duplicate(true)
+	GameState.interactables = data.get("interactables", GameState.interactables).duplicate(true)
+	GameState.boss_defeated = bool(data.get("boss_defeated", false))
+	GameState.viewers = int(data.get("viewers", 420))
+	GameState.total_turns = int(data.get("total_turns", 0))
+	GameState.outcome = ""
+	GameState.modal_open = false
+
+	GameState.cleared_encounters.clear()
+	for cid in data.get("cleared_encounters", []):
+		GameState.cleared_encounters[str(cid)] = true
+
+	GameState.unlocked_achievements.clear()
+	for aid in data.get("unlocked_achievements", []):
+		GameState.unlocked_achievements[str(aid)] = true
+
+	GameState.relics.clear()
+	for rid in data.get("relic_ids", []):
+		var r_obj: Dictionary = DataLoader.relics_by_id.get(str(rid), {})
+		if not r_obj.is_empty():
+			GameState.relics.append(r_obj)
+
+	GameState.explored_tiles.clear()
+	for pair in data.get("explored_tiles", []):
+		if pair is Array and pair.size() >= 2:
+			GameState.explored_tiles[Vector2i(int(pair[0]), int(pair[1]))] = true
+
+	var leader := GameState.get_party_leader()
+	GameState.active_hero_uid = str(leader.get("uid", ""))
+	GridUtils.update_visibility(GameState)
+	if not leader.is_empty():
+		GameState.camera_focus_requested.emit(Vector2(float(leader["x"]), float(leader["y"])), true)
+
+	GameState.append_log("Loaded saved run on %s." % str(GameState.floor_data.get("name", "Floor 1")), "system")
+	GameState.notify_state_changed()
+	return true
+
+
+# ==============================================================================
+# 2. FREE EXPLORATION
+# ==============================================================================
 
 func _position_followers_and_pets_after_leader_move(prev_leader_x: int, prev_leader_y: int) -> void:
 	var living_heroes := GameState.get_living_heroes()
@@ -255,6 +425,7 @@ func step_exploration(dx: int, dy: int) -> bool:
 	_position_followers_and_pets_after_leader_move(prev_x, prev_y)
 	GridUtils.update_visibility(GameState)
 	GameState.camera_focus_requested.emit(Vector2(float(nx), float(ny)), false)
+	GameState.sfx_requested.emit("step")
 
 	for item in GameState.interactables:
 		if int(item["x"]) == nx and int(item["y"]) == ny and not bool(item.get("used", false)):
@@ -265,12 +436,15 @@ func step_exploration(dx: int, dy: int) -> bool:
 	var stairs: Dictionary = GameState.floor_data.get("stairs", {})
 	if not stairs.is_empty() and nx == int(stairs["x"]) and ny == int(stairs["y"]):
 		if GameState.boss_defeated:
-			GameState.outcome = "victory"
-			GameState.modal_open = true
-			GameState.outcome_modal_requested.emit("victory")
+			if GameState.floor_index + 1 < DataLoader.floors.size():
+				descend_to_next_floor()
+			else:
+				GameState.outcome = "victory"
+				GameState.modal_open = true
+				GameState.outcome_modal_requested.emit("victory")
 		else:
 			GameState.append_log(
-				"The Stairwell Down is sealed by broadcast security! Defeat the Crypt Lord in the Sanctum of Ash first.",
+				"The Stairwell Down is sealed by broadcast security! Defeat this floor's Boss first.",
 				"status"
 			)
 			GameState.floater_requested.emit(Vector2i(nx, ny), "Boss Locked!", Color("#e05a47"))
@@ -346,6 +520,7 @@ func handle_interactable(item: Dictionary) -> void:
 			healed.append("%s +%d HP" % [hero["name"], int(hero["hp"]) - before])
 		GameState.append_log("[Safe Room] %s: %s (%s)" % [item.get("name", ""), item.get("text", ""), ", ".join(healed)], "heal")
 		GameState.floater_requested.emit(pos, "Rested +40% HP", Color("#52b788"))
+		GameState.sfx_requested.emit("heal")
 		evo.process_pending_level_up()
 		return
 
@@ -372,7 +547,7 @@ func find_triggered_encounter(x: int, y: int) -> Dictionary:
 
 
 # ==============================================================================
-# 2. SEAMLESS TRANSITION INTO ISOMETRIC GRID COMBAT
+# 3. SEAMLESS TRANSITION INTO ISOMETRIC GRID COMBAT
 # ==============================================================================
 
 func enter_grid_combat(encounter: Dictionary) -> void:
@@ -485,7 +660,7 @@ func enter_grid_combat(encounter: Dictionary) -> void:
 
 
 # ==============================================================================
-# 3. STRICT 4-PHASE COMBAT LOOP (UPKEEP -> PLAYER -> MINION -> ENEMY)
+# 4. STRICT 4-PHASE COMBAT LOOP (UPKEEP -> PLAYER -> MINION -> ENEMY)
 # ==============================================================================
 
 func pick_random_unowned_relics(count: int) -> Array:
@@ -531,6 +706,7 @@ func check_combat_outcome() -> bool:
 			GameState.cleared_encounters[str(enc["id"])] = true
 
 		var is_boss: bool = str(enc.get("type", "")) == "boss"
+		var is_final_floor: bool = (GameState.floor_index >= DataLoader.floors.size() - 1)
 		GameState.append_log("Encounter Cleared: %s on Turn %d!" % [enc.get("name", "Room"), GameState.turn], "system")
 
 		_revive_fallen_heroes_post_room()
@@ -546,12 +722,15 @@ func check_combat_outcome() -> bool:
 		if is_boss:
 			GameState.boss_defeated = true
 			evo.trigger_achievement("on_boss_defeated")
-			GameState.outcome = "victory"
-			GameState.modal_open = true
-			GameState.notify_state_changed()
-			GameState.outcome_modal_requested.emit("victory")
-			return true
+			if is_final_floor:
+				GameState.outcome = "victory"
+				GameState.modal_open = true
+				GameState.notify_state_changed()
+				GameState.outcome_modal_requested.emit("victory")
+				return true
+			GameState.append_log("Floor Boss defeated! The Stairwell Down (>) is now unlocked — step onto it to descend!", "relic")
 
+		save_run()
 		GameState.reward_choices = pick_random_unowned_relics(DataLoader.reward_relic_choices)
 		GameState.reward_reason = "%s cleared! Draft 1 Relic or Rest at Campfire before resuming exploration." % str(enc.get("name", "Encounter"))
 		GameState.modal_open = true
@@ -669,7 +848,7 @@ func run_upkeep_phase(run_id: int = -1) -> void:
 		GameState.active_hero_uid = str(living[0]["uid"]) if not living.is_empty() else ""
 
 	GameState.notify_state_changed()
-	await _wait_seconds(0.28)
+	await _wait_seconds(0.24)
 	if run_id != GameState.combat_run_id or GameState.mode != "combat" or check_combat_outcome():
 		return
 
@@ -686,6 +865,7 @@ func _move_unit_along_steps(unit: Dictionary, steps: Array[Vector2i], step_delay
 		unit["x"] = pos.x
 		unit["y"] = pos.y
 		GridUtils.update_visibility(GameState)
+		GameState.sfx_requested.emit("step")
 		GameState.notify_state_changed()
 		await _wait_seconds(step_delay)
 
@@ -760,9 +940,9 @@ func end_player_turn() -> void:
 			GameState.notify_state_changed()
 			if check_combat_outcome():
 				return
-			await _wait_seconds(0.24)
+			await _wait_seconds(0.22)
 	else:
-		await _wait_seconds(0.12)
+		await _wait_seconds(0.10)
 
 	if run_id != GameState.combat_run_id or GameState.mode != "combat" or check_combat_outcome():
 		return
@@ -855,7 +1035,7 @@ func end_player_turn() -> void:
 
 		if check_combat_outcome():
 			return
-		await _wait_seconds(0.32)
+		await _wait_seconds(0.30)
 
 	if run_id != GameState.combat_run_id or GameState.mode != "combat" or check_combat_outcome():
 		return
@@ -889,7 +1069,7 @@ func end_player_turn() -> void:
 					st.erase(skey)
 
 	GameState.notify_state_changed()
-	await _wait_seconds(0.15)
+	await _wait_seconds(0.14)
 	if run_id != GameState.combat_run_id or GameState.mode != "combat" or check_combat_outcome():
 		return
 
@@ -899,7 +1079,7 @@ func end_player_turn() -> void:
 
 
 # ==============================================================================
-# 4. COMBAT GRID TARGETING, MOVEMENT & SKILL EXECUTION
+# 5. COMBAT GRID TARGETING, PF2E FREE STEP (0 AP SAFE) & SKILL EXECUTION
 # ==============================================================================
 
 func get_skill_availability(hero: Dictionary, skill: Dictionary) -> Dictionary:
@@ -915,11 +1095,19 @@ func get_skill_availability(hero: Dictionary, skill: Dictionary) -> Dictionary:
 	var sid: String = str(skill.get("base_id", skill.get("id", "")))
 	var cd: int = int(hero["cooldowns"].get(sid, 0))
 	if cd > 0:
-		return {"usable": false, "reason": "Cooldown (%dt)" % cd}
+		return {"usable": false, "reason": "CD %dt" % cd}
 
 	var min_minions: int = int(skill.get("requires_minions", 0))
 	if min_minions > 0 and GameState.minions.size() < min_minions:
-		return {"usable": false, "reason": "Needs %d Skeleton" % min_minions}
+		return {"usable": false, "reason": "Needs %d Pet" % min_minions}
+
+	if str(skill.get("target", "")) == "empty_tile":
+		var max_c: int = 3
+		for eff in skill.get("effects", []):
+			if str(eff.get("type", "")) == "summon":
+				max_c = int(eff.get("max_count", 3))
+		if GameState.minions.size() >= max_c:
+			return {"usable": false, "reason": "Max %d Pets" % max_c}
 
 	var cost: int = int(skill.get("ap_cost", 1))
 	if GameState.ap < cost:
@@ -946,6 +1134,7 @@ func select_active_hero(hero_uid: String) -> void:
 
 	GameState.active_hero_uid = hero_uid
 	GameState.pending_skill.clear()
+	GameState.sfx_requested.emit("ui_click")
 	GameState.notify_state_changed()
 
 
@@ -971,20 +1160,26 @@ func handle_skill_button_click(hero_uid: String, skill_id: String) -> void:
 		return
 
 	GameState.pending_skill = {"hero_uid": hero_uid, "skill_id": skill_id}
+	GameState.sfx_requested.emit("ui_click")
 	GameState.notify_state_changed()
 
 
-func move_active_hero_in_combat(target_x: int, target_y: int) -> void:
+func move_active_hero_in_combat(target_x: int, target_y: int) -> bool:
 	var hero := GameState.get_hero_by_uid(GameState.active_hero_uid)
 	if hero.is_empty() or int(hero["hp"]) <= 0:
-		return
+		return false
 	if GameState.mode != "combat" or GameState.phase != "PLAYER" or GameState.is_busy:
-		return
+		return false
+
+	# PF2e-style non-split Free Step: guaranteed usable even when GameState.ap == 0!
+	var using_free: bool = not bool(hero.get("free_move_used", false))
+	if not using_free and GameState.ap < 1:
+		return false
 
 	var reachable := GridUtils.get_reachable_move_tiles(GameState, hero)
 	var target_pos := Vector2i(target_x, target_y)
 	if not reachable.has(target_pos):
-		return
+		return false
 
 	var path := GridUtils.find_shortest_path(
 		GameState,
@@ -994,24 +1189,22 @@ func move_active_hero_in_combat(target_x: int, target_y: int) -> void:
 		str(hero["uid"])
 	)
 	if path.is_empty():
-		return
+		return false
 
-	var using_free: bool = not bool(hero.get("free_move_used", false))
 	if using_free:
 		hero["free_move_used"] = true
 	else:
-		if GameState.ap < 1:
-			return
 		GameState.ap -= 1
 
 	GameState.is_busy = true
 	GameState.append_log(
-		"%s moves %d tile%s (%s)." % [hero["name"], path.size(), "s" if path.size() > 1 else "", "Free Step" if using_free else "1 AP Dash"],
+		"%s strides %d tile%s (%s)." % [hero["name"], path.size(), "s" if path.size() > 1 else "", "Free Step" if using_free else "1 AP Dash"],
 		"muted"
 	)
 	await _move_unit_along_steps(hero, path, 0.06)
 	GameState.is_busy = false
 	GameState.notify_state_changed()
+	return true
 
 
 func handle_enemy_target_click(enemy_uid: String) -> void:
@@ -1034,6 +1227,36 @@ func handle_enemy_target_click(enemy_uid: String) -> void:
 		execute_hero_skill(caster, skill, enemy)
 	elif t_mode == "tile_aoe":
 		execute_tile_aoe_skill(caster, skill, int(enemy["x"]), int(enemy["y"]))
+
+
+func execute_tile_summon_skill(hero: Dictionary, skill: Dictionary, target_tile: Vector2i) -> bool:
+	var max_r: int = int(skill.get("range", 3))
+	var dist := GridUtils.manhattan_dist(Vector2i(int(hero["x"]), int(hero["y"])), target_tile)
+	if dist < 1 or dist > max_r:
+		GameState.floater_requested.emit(target_tile, "Need Rng 1-%d!" % max_r, Color("#e05a47"))
+		return false
+	if not GridUtils.is_tile_walkable(GameState, target_tile.x, target_tile.y) or GridUtils.is_tile_occupied(GameState, target_tile.x, target_tile.y):
+		GameState.floater_requested.emit(target_tile, "Tile Occupied!", Color("#e05a47"))
+		return false
+
+	GameState.pending_skill.clear()
+	GameState.ap -= int(skill.get("ap_cost", 1))
+	var base_sid: String = str(skill.get("base_id", skill.get("id", "")))
+	if int(skill.get("cooldown", 0)) > 0:
+		hero["cooldowns"][base_sid] = int(skill["cooldown"])
+	evo.record_skill_tags(hero, skill)
+
+	GameState.lunge_triggered.emit(str(hero["uid"]), Vector2i(int(hero["x"]), int(hero["y"])), target_tile)
+	GameState.append_log("%s channels %s onto tile (%d,%d)." % [hero["name"], skill["name"], target_tile.x, target_tile.y], "skill")
+
+	for effect in skill.get("effects", []):
+		var eff_copy: Dictionary = effect.duplicate(true)
+		eff_copy["spawn_tile"] = target_tile
+		resolver.resolve_effect(hero, hero, eff_copy)
+
+	GameState.notify_state_changed()
+	check_combat_outcome()
+	return true
 
 
 func execute_tile_aoe_skill(hero: Dictionary, skill: Dictionary, center_x: int, center_y: int) -> bool:
@@ -1149,6 +1372,9 @@ func handle_tile_click(tile: Vector2i) -> void:
 		if caster.is_empty() or skill.is_empty():
 			return
 		var t_mode: String = str(skill.get("target", ""))
+		if t_mode == "empty_tile":
+			execute_tile_summon_skill(caster, skill, tile)
+			return
 		if t_mode == "tile_aoe":
 			execute_tile_aoe_skill(caster, skill, tile.x, tile.y)
 			return
@@ -1173,7 +1399,7 @@ func handle_tile_click(tile: Vector2i) -> void:
 
 
 # ==============================================================================
-# 5. REWARD & LEVEL-UP DRAFT ACTIONS
+# 6. REWARD & LEVEL-UP DRAFT ACTIONS
 # ==============================================================================
 
 func select_reward_relic(relic_id: String) -> void:
@@ -1183,6 +1409,7 @@ func select_reward_relic(relic_id: String) -> void:
 		GameState.append_log("Acquired Relic: %s — %s" % [relic["name"], relic["description"]], "relic")
 	GameState.reward_choices.clear()
 	GameState.modal_open = false
+	save_run()
 	GameState.notify_state_changed()
 	evo.process_pending_level_up()
 
@@ -1195,14 +1422,19 @@ func select_reward_campfire() -> void:
 		hero["hp"] = mini(int(hero["max_hp"]), before + heal_amt)
 		notes.append("%s +%d HP" % [hero["name"], int(hero["hp"]) - before])
 	GameState.append_log("Rested at Campfire: %s." % ", ".join(notes), "heal")
+	GameState.sfx_requested.emit("heal")
 	GameState.reward_choices.clear()
 	GameState.modal_open = false
+	save_run()
 	GameState.notify_state_changed()
 	evo.process_pending_level_up()
 
 
 func apply_level_up_choice(hero_uid: String, choice_index: int) -> bool:
-	return evo.apply_level_up_choice(hero_uid, choice_index)
+	var ok := evo.apply_level_up_choice(hero_uid, choice_index)
+	if ok:
+		save_run()
+	return ok
 
 
 func toggle_skill_variant(hero_uid: String, skill_id: String) -> bool:

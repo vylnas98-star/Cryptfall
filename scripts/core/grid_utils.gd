@@ -180,12 +180,18 @@ static func get_skill_range_tiles(gs: Node, hero: Dictionary, skill: Dictionary)
 	if max_r <= 0:
 		return tiles
 
+	var target_mode: String = str(skill.get("target", ""))
 	var hx: int = int(hero["x"])
 	var hy: int = int(hero["y"])
 	for gy in range(maxi(0, hy - max_r), mini(gs.grid_h - 1, hy + max_r) + 1):
 		for gx in range(maxi(0, hx - max_r), mini(gs.grid_w - 1, hx + max_r) + 1):
-			if manhattan_dist(Vector2i(hx, hy), Vector2i(gx, gy)) <= max_r and is_tile_walkable(gs, gx, gy):
-				tiles[Vector2i(gx, gy)] = true
+			var d: int = manhattan_dist(Vector2i(hx, hy), Vector2i(gx, gy))
+			if d > max_r or not is_tile_walkable(gs, gx, gy):
+				continue
+			if target_mode == "empty_tile":
+				if d == 0 or is_tile_occupied(gs, gx, gy):
+					continue
+			tiles[Vector2i(gx, gy)] = true
 	return tiles
 
 
@@ -209,6 +215,11 @@ static func get_aoe_preview_tiles(gs: Node, hovered: Vector2i, hero: Dictionary,
 				var ty: int = hovered.y + dy
 				if is_tile_walkable(gs, tx, ty):
 					tiles[Vector2i(tx, ty)] = true
+	elif target_mode == "empty_tile":
+		var max_r: int = int(skill.get("range", 3))
+		var d: int = manhattan_dist(Vector2i(hx, hy), hovered)
+		if d >= 1 and d <= max_r and is_tile_walkable(gs, hovered.x, hovered.y) and not is_tile_occupied(gs, hovered.x, hovered.y):
+			tiles[hovered] = true
 	elif target_mode == "single_enemy" or target_mode == "single_ally":
 		var max_r: int = int(skill.get("range", 1))
 		if manhattan_dist(Vector2i(hx, hy), hovered) <= max_r:

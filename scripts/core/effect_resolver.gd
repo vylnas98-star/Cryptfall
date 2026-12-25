@@ -132,8 +132,14 @@ func inflict_raw_damage(source: Dictionary, target: Dictionary, raw_damage: int,
 		var default_col: Color = Color("#f28479") if str(target.get("team", "")) == "hero" else (Color("#f2a65a") if pierced_resist else Color("#f6cf78"))
 		var col: Color = options.get("color", default_col)
 		gs.floater_requested.emit(t_pos, tag_text, col)
+		if remaining >= 10:
+			gs.shake_requested.emit(minf(8.0, 2.5 + float(remaining) * 0.22))
+			gs.sfx_requested.emit("heavy_hit")
+		else:
+			gs.sfx_requested.emit("hit")
 	elif absorbed > 0:
 		gs.floater_requested.emit(t_pos, "Blocked", Color("#7ec4f2"))
+		gs.sfx_requested.emit("block")
 
 	var source_label: String = str(options.get("label", source.get("name", "Effect")))
 	var notes: Array[String] = []
@@ -325,6 +331,7 @@ func resolve_effect(source: Dictionary, target: Dictionary, effect: Dictionary) 
 				resolved_target["gained_block_this_phase"] = true
 
 			gs.floater_requested.emit(Vector2i(int(resolved_target["x"]), int(resolved_target["y"])), "+%d Block" % amount, Color("#7ec4f2"))
+			gs.sfx_requested.emit("block")
 			gs.append_log("%s gains %d Block." % [resolved_target["name"], amount], "block")
 
 			if str(resolved_target.get("team", "")) == "hero":
@@ -352,6 +359,7 @@ func resolve_effect(source: Dictionary, target: Dictionary, effect: Dictionary) 
 				gs.floater_requested.emit(t_pos, "+%d HP" % actual_heal, Color("#52b788"))
 			elif overheal > 0:
 				gs.floater_requested.emit(t_pos, "Overheal +%d" % overheal, Color("#52b788"))
+			gs.sfx_requested.emit("heal")
 
 			gs.append_log(
 				"%s heals %s for %d HP%s." % [
@@ -416,6 +424,7 @@ func resolve_effect(source: Dictionary, target: Dictionary, effect: Dictionary) 
 
 			evo.add_viewers(160)
 			evo.trigger_achievement("on_detonate")
+			gs.shake_requested.emit(6.5)
 			gs.append_log("%s detonates %d %s on %s for %d damage!" % [source["name"], stacks, label, resolved_target["name"], detonate_dmg], "damage")
 			inflict_raw_damage(source, resolved_target, detonate_dmg, {
 				"label": "%s Detonation" % label,
@@ -435,7 +444,8 @@ func resolve_effect(source: Dictionary, target: Dictionary, effect: Dictionary) 
 				step_x = 1 if raw_dx >= 0 else -1
 			else:
 				step_y = 1 if raw_dy >= 0 else -1
-			if str(effect.get("mode", "push")) == "pull":
+			var is_pull: bool = str(effect.get("mode", "push")) == "pull"
+			if is_pull:
 				step_x = -step_x
 				step_y = -step_y
 
@@ -453,14 +463,15 @@ func resolve_effect(source: Dictionary, target: Dictionary, effect: Dictionary) 
 			var col_dmg: int = int(effect.get("collision_damage", 0))
 			var t_pos := Vector2i(int(resolved_target["x"]), int(resolved_target["y"]))
 			if collided and col_dmg > 0:
+				gs.shake_requested.emit(5.5)
 				gs.floater_requested.emit(t_pos, "Slam!", Color("#e58942"))
 				inflict_raw_damage(source, resolved_target, col_dmg, {
 					"label": "Collision",
 					"damage_type": "physical"
 				})
 			else:
-				gs.floater_requested.emit(t_pos, "Pushed!", Color("#d6a24a"))
-				gs.append_log("%s is pushed to (%d,%d)." % [resolved_target["name"], t_pos.x, t_pos.y], "status")
+				gs.floater_requested.emit(t_pos, "Pulled!" if is_pull else "Pushed!", Color("#d6a24a"))
+				gs.append_log("%s is %s to (%d,%d)." % [resolved_target["name"], "pulled" if is_pull else "pushed", t_pos.x, t_pos.y], "status")
 
 		"summon":
 			var max_count: int = int(effect.get("max_count", 3))
@@ -480,7 +491,10 @@ func resolve_effect(source: Dictionary, target: Dictionary, effect: Dictionary) 
 					owner_hero = gs.get_party_leader()
 
 			var spawn_spot := Vector2i(2, 2)
-			if not owner_hero.is_empty():
+			var explicit_tile: Variant = effect.get("spawn_tile", null)
+			if explicit_tile is Vector2i and GridUtils.is_tile_walkable(gs, explicit_tile.x, explicit_tile.y) and not GridUtils.is_tile_occupied(gs, explicit_tile.x, explicit_tile.y):
+				spawn_spot = explicit_tile
+			elif not owner_hero.is_empty():
 				spawn_spot = GridUtils.find_nearest_free_tile(gs, int(owner_hero["x"]), int(owner_hero["y"]))
 
 			_minion_seq += 1
@@ -502,13 +516,16 @@ func resolve_effect(source: Dictionary, target: Dictionary, effect: Dictionary) 
 
 			var eff_atk: int = gs.get_effective_minion_attack(minion)
 			gs.floater_requested.emit(spawn_spot, "+%s" % minion["name"], Color("#a3d4cb"))
+			gs.sfx_requested.emit("summon")
 			var rng_str: String = ", Rng %d" % int(minion["attack_range"]) if int(minion["attack_range"]) > 1 else ""
 			gs.append_log(
-				"%s summons a %s pet (%d ATK%s) following %s [%d/%d]." % [
+				"%s summons a %s pet (%d ATK%s) at (%d,%d) following %s [%d/%d]." % [
 					source["name"],
 					minion["name"],
 					eff_atk,
 					rng_str,
+					spawn_spot.x,
+					spawn_spot.y,
 					owner_hero.get("name", "Party"),
 					gs.minions.size(),
 					max_count

@@ -12,6 +12,9 @@ signal achievement_unlocked(achievement: Dictionary)
 signal reward_modal_requested
 signal level_up_modal_requested(hero: Dictionary, choices: Array)
 signal outcome_modal_requested(kind: String)
+signal shake_requested(intensity: float)
+signal sfx_requested(sfx_name: String)
+signal log_toggle_requested
 
 const BASE_PARTY_AP: int = 4
 
@@ -49,7 +52,8 @@ const TARGET_LABELS: Dictionary = {
 	"tile_aoe": "3x3 Blast",
 	"all_enemies": "Room AoE",
 	"single_ally": "Ally",
-	"all_heroes": "All Allies"
+	"all_heroes": "All Allies",
+	"empty_tile": "Open Tile"
 }
 
 const ROOM_TYPE_LABELS: Dictionary = {

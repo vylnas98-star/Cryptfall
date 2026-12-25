@@ -27,6 +27,7 @@ var rarity_weights: Dictionary = {
 	"Common": 0.9
 }
 var achievement_weight_multiplier: float = 2.5
+var achievement_locked_rarities: Array = ["Rare", "Epic"]
 
 var enemies_list: Array = []
 var enemies_by_id: Dictionary = {}
@@ -90,6 +91,7 @@ func load_all() -> bool:
 	rarity_order = evolutions_json.get("rarity_order", ["Epic", "Rare", "Uncommon", "Common"])
 	rarity_weights = evolutions_json.get("rarity_weights", rarity_weights)
 	achievement_weight_multiplier = float(evolutions_json.get("achievement_weight_multiplier", 2.5))
+	achievement_locked_rarities = evolutions_json.get("achievement_locked_rarities", ["Rare", "Epic"])
 
 	enemies_list = enemies_json.get("enemies", [])
 	enemies_by_id.clear()

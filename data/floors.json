@@ -130,6 +130,247 @@
           "text": "CAUTION: Freshly mopped ossuary ahead. The Crypt Lord hates muddy boots."
         }
       ]
+    },
+    {
+      "id": "floor_2",
+      "number": 2,
+      "name": "Floor 2: The Ash Catacombs",
+      "subtitle": "Prime-Time Sweepstakes — Double Sponsors, Double Hazards",
+      "vision_radius": 5,
+      "spawn": { "x": 2, "y": 9 },
+      "stairs": { "x": 19, "y": 9 },
+      "grid": [
+        "######################",
+        "#.....#........#.....#",
+        "#..B..+........+..C..#",
+        "#..P..#........#.....#",
+        "#.....#........#.....#",
+        "#.....#........#.....#",
+        "###+#####+########+###",
+        "#.....#........#.....#",
+        "#.....#........#.....#",
+        "#.S.P.+........#...>.#",
+        "#.....#........#..P..#",
+        "#.....#........#.....#",
+        "######################"
+      ],
+      "encounters": [
+        {
+          "id": "ash_corridor",
+          "type": "skirmish",
+          "name": "Ash Corridor",
+          "bounds": { "x1": 7, "y1": 7, "x2": 14, "y2": 11 },
+          "trigger_tiles": [
+            { "x": 7, "y": 9 },
+            { "x": 8, "y": 9 },
+            { "x": 8, "y": 8 },
+            { "x": 8, "y": 10 }
+          ],
+          "spawns": [
+            { "enemy_id": "goblin_raider", "x": 11, "y": 8 },
+            { "enemy_id": "goblin_raider", "x": 12, "y": 10 },
+            { "enemy_id": "crypt_knight", "x": 13, "y": 9 }
+          ]
+        },
+        {
+          "id": "cinder_gallery",
+          "type": "elite",
+          "name": "Cinder Gallery",
+          "bounds": { "x1": 7, "y1": 1, "x2": 14, "y2": 5 },
+          "trigger_tiles": [
+            { "x": 9, "y": 5 },
+            { "x": 10, "y": 5 },
+            { "x": 9, "y": 4 }
+          ],
+          "spawns": [
+            { "enemy_id": "crypt_knight", "x": 11, "y": 2 },
+            { "enemy_id": "crypt_knight", "x": 12, "y": 4 },
+            { "enemy_id": "goblin_raider", "x": 13, "y": 2 }
+          ]
+        },
+        {
+          "id": "furnace_throne",
+          "type": "boss",
+          "name": "Furnace Throne",
+          "bounds": { "x1": 16, "y1": 7, "x2": 20, "y2": 11 },
+          "trigger_tiles": [
+            { "x": 18, "y": 7 },
+            { "x": 17, "y": 7 },
+            { "x": 19, "y": 7 }
+          ],
+          "spawns": [
+            { "enemy_id": "crypt_lord", "x": 18, "y": 9 },
+            { "enemy_id": "crypt_knight", "x": 17, "y": 10 }
+          ]
+        }
+      ],
+      "interactables": [
+        {
+          "id": "prop_f2_welcome",
+          "kind": "prop",
+          "x": 4,
+          "y": 9,
+          "name": "Floor 2 Sponsorship Board",
+          "xp_reward": 15,
+          "viewers_bonus": 200,
+          "text": "ANNOUNCEMENT: \"Congrats on surviving Floor 1! Your dental coverage still does not apply.\""
+        },
+        {
+          "id": "box_f2_silver",
+          "kind": "sponsor_box",
+          "x": 3,
+          "y": 2,
+          "name": "Silver Sponsor Box",
+          "xp_reward": 20,
+          "viewers_bonus": 320,
+          "text": "A gleaming Silver Sponsor Box wrapped in glitter tape! Draft a relic or heal up."
+        },
+        {
+          "id": "prop_f2_memo",
+          "kind": "prop",
+          "x": 3,
+          "y": 3,
+          "name": "HR Skeleton Suggestion Box",
+          "xp_reward": 15,
+          "viewers_bonus": 160,
+          "text": "Overflowing with unsigned complaints from unpaid skeletal interns demanding calcium stipends."
+        },
+        {
+          "id": "campfire_f2",
+          "kind": "campfire",
+          "x": 18,
+          "y": 2,
+          "name": "Green Room Hearth",
+          "xp_reward": 15,
+          "viewers_bonus": 140,
+          "text": "A cozy green-room brazier with lukewarm soup and a 'BREAK A LEG (LITERALLY)' banner."
+        },
+        {
+          "id": "prop_f2_trophy",
+          "kind": "prop",
+          "x": 18,
+          "y": 10,
+          "name": "Scorched Camera Drone",
+          "xp_reward": 15,
+          "viewers_bonus": 180,
+          "text": "Still streaming at 4K despite melting slightly. Chat is spamming flame emotes."
+        }
+      ]
+    },
+    {
+      "id": "floor_3",
+      "number": 3,
+      "name": "Floor 3: The Broadcast Vault",
+      "subtitle": "Season Finale — Live Ratings Climax",
+      "vision_radius": 5,
+      "spawn": { "x": 2, "y": 2 },
+      "stairs": { "x": 19, "y": 9 },
+      "grid": [
+        "######################",
+        "#.....#........#.....#",
+        "#.S.P.+........+..B..#",
+        "#.....#........#..C..#",
+        "#.....#........#.....#",
+        "###+#####+########+###",
+        "#.....#........#.....#",
+        "#..P..#........#.....#",
+        "#.....+........+.....#",
+        "#.....#........#...>.#",
+        "#.....#........#.....#",
+        "######################"
+      ],
+      "encounters": [
+        {
+          "id": "studio_gauntlet",
+          "type": "elite",
+          "name": "Studio Gauntlet",
+          "bounds": { "x1": 7, "y1": 1, "x2": 14, "y2": 4 },
+          "trigger_tiles": [
+            { "x": 7, "y": 2 },
+            { "x": 8, "y": 2 },
+            { "x": 8, "y": 3 }
+          ],
+          "spawns": [
+            { "enemy_id": "crypt_knight", "x": 11, "y": 2 },
+            { "enemy_id": "crypt_knight", "x": 12, "y": 3 },
+            { "enemy_id": "goblin_raider", "x": 13, "y": 2 }
+          ]
+        },
+        {
+          "id": "vault_atrium",
+          "type": "elite",
+          "name": "Vault Atrium",
+          "bounds": { "x1": 7, "y1": 6, "x2": 14, "y2": 10 },
+          "trigger_tiles": [
+            { "x": 9, "y": 6 },
+            { "x": 10, "y": 6 },
+            { "x": 7, "y": 8 }
+          ],
+          "spawns": [
+            { "enemy_id": "crypt_knight", "x": 11, "y": 7 },
+            { "enemy_id": "goblin_raider", "x": 12, "y": 9 },
+            { "enemy_id": "goblin_raider", "x": 13, "y": 8 }
+          ]
+        },
+        {
+          "id": "finale_stage",
+          "type": "boss",
+          "name": "The Finale Stage",
+          "bounds": { "x1": 16, "y1": 6, "x2": 20, "y2": 10 },
+          "trigger_tiles": [
+            { "x": 16, "y": 8 },
+            { "x": 18, "y": 6 },
+            { "x": 17, "y": 8 }
+          ],
+          "spawns": [
+            { "enemy_id": "crypt_lord", "x": 18, "y": 8 },
+            { "enemy_id": "crypt_knight", "x": 18, "y": 9 },
+            { "enemy_id": "goblin_raider", "x": 17, "y": 7 }
+          ]
+        }
+      ],
+      "interactables": [
+        {
+          "id": "prop_f3_teleprompter",
+          "kind": "prop",
+          "x": 4,
+          "y": 2,
+          "name": "Smashed Teleprompter",
+          "xp_reward": 20,
+          "viewers_bonus": 260,
+          "text": "SCRIPT: \"AND NOW, WATCH THE CRAWLERS IMMEDIATELY REGRET THEIR BUILD CHOICES!\""
+        },
+        {
+          "id": "box_f3_gold",
+          "kind": "sponsor_box",
+          "x": 18,
+          "y": 2,
+          "name": "Gold Sponsor Box",
+          "xp_reward": 25,
+          "viewers_bonus": 450,
+          "text": "A gilded Gold Sponsor Box blaring brass fanfare! Claim a relic or recover."
+        },
+        {
+          "id": "campfire_f3",
+          "kind": "campfire",
+          "x": 18,
+          "y": 3,
+          "name": "VIP Green Room Brazier",
+          "xp_reward": 15,
+          "viewers_bonus": 180,
+          "text": "Warm embers before the season finale. Restores 40% Max HP."
+        },
+        {
+          "id": "prop_f3_plaque",
+          "kind": "prop",
+          "x": 3,
+          "y": 7,
+          "name": "Golden Ratings Plaque",
+          "xp_reward": 20,
+          "viewers_bonus": 220,
+          "text": "Engraved with: \"Top 1% Most Chaotic Squad — Season 47.\""
+        }
+      ]
     }
   ]
 }

@@ -4,7 +4,7 @@
     {
       "id": "goblin_raider",
       "name": "Goblin Raider",
-      "max_hp": 49,
+      "max_hp": 46,
       "xp_reward": 20,
       "move_range": 4,
       "resistances": [],
@@ -14,9 +14,9 @@
           "intent_type": "attack",
           "range": 2,
           "damage_type": "physical",
-          "summary": "25 dmg (Rng 2)",
+          "summary": "23 dmg (Rng 2)",
           "effects": [
-            { "type": "damage", "damage_type": "physical", "target": "front_hero", "value": 25 }
+            { "type": "damage", "damage_type": "physical", "target": "front_hero", "value": 23 }
           ]
         },
         {
@@ -24,9 +24,9 @@
           "intent_type": "debuff_attack",
           "range": 4,
           "damage_type": "poison",
-          "summary": "19 dmg + 4 Poison (Rng 4)",
+          "summary": "18 dmg + 4 Poison (Rng 4)",
           "effects": [
-            { "type": "damage", "damage_type": "poison", "target": "random_hero", "value": 19 },
+            { "type": "damage", "damage_type": "poison", "target": "random_hero", "value": 18 },
             {
               "type": "apply_status",
               "target": "same_target",
@@ -40,7 +40,7 @@
     {
       "id": "crypt_knight",
       "name": "Crypt Knight",
-      "max_hp": 106,
+      "max_hp": 99,
       "xp_reward": 40,
       "move_range": 3,
       "resistances": ["physical"],
@@ -50,9 +50,9 @@
           "intent_type": "aoe_attack",
           "range": 2,
           "damage_type": "physical",
-          "summary": "11 dmg to all heroes",
+          "summary": "10 dmg to all heroes",
           "effects": [
-            { "type": "damage", "damage_type": "physical", "target": "all_heroes", "value": 11 }
+            { "type": "damage", "damage_type": "physical", "target": "all_heroes", "value": 10 }
           ]
         },
         {
@@ -60,9 +60,9 @@
           "intent_type": "defend",
           "range": 0,
           "damage_type": "none",
-          "summary": "+18 Block + 1 Bless",
+          "summary": "+17 Block + 1 Bless",
           "effects": [
-            { "type": "block", "target": "self", "value": 18 },
+            { "type": "block", "target": "self", "value": 17 },
             { "type": "apply_status", "target": "self", "status": "bless", "value": 1 }
           ]
         }
@@ -72,7 +72,7 @@
       "id": "crypt_lord",
       "name": "Crypt Lord",
       "is_boss": true,
-      "max_hp": 285,
+      "max_hp": 265,
       "xp_reward": 85,
       "move_range": 3,
       "resistances": ["fire", "necrotic"],
@@ -82,9 +82,9 @@
           "intent_type": "debuff_attack",
           "range": 4,
           "damage_type": "necrotic",
-          "summary": "19 dmg + 2 Vulnerable (Rng 4)",
+          "summary": "18 dmg + 2 Vulnerable (Rng 4)",
           "effects": [
-            { "type": "damage", "damage_type": "necrotic", "target": "front_hero", "value": 19 },
+            { "type": "damage", "damage_type": "necrotic", "target": "front_hero", "value": 18 },
             {
               "type": "apply_status",
               "target": "same_target",
@@ -98,9 +98,9 @@
           "intent_type": "aoe_attack",
           "range": 99,
           "damage_type": "fire",
-          "summary": "13 dmg + 3 Burn to all heroes",
+          "summary": "12 dmg + 3 Burn to all heroes",
           "effects": [
-            { "type": "damage", "damage_type": "fire", "target": "all_heroes", "value": 13 },
+            { "type": "damage", "damage_type": "fire", "target": "all_heroes", "value": 12 },
             {
               "type": "apply_status",
               "target": "all_heroes",
@@ -114,9 +114,9 @@
           "intent_type": "defend",
           "range": 0,
           "damage_type": "none",
-          "summary": "+26 Block + 2 Bless",
+          "summary": "+24 Block + 2 Bless",
           "effects": [
-            { "type": "block", "target": "self", "value": 26 },
+            { "type": "block", "target": "self", "value": 24 },
             {
               "type": "apply_status",
               "target": "self",

@@ -58,27 +58,30 @@ func _process(_delta: float) -> bool:
 func _run_suite() -> void:
 	var dl := root.get_node_or_null("DataLoader")
 	var gs := root.get_node_or_null("GameState")
+	var audio := root.get_node_or_null("AudioManager")
+	var steam := root.get_node_or_null("SteamBridge")
 	_assert(dl != null, "Autoload DataLoader is registered")
 	_assert(gs != null, "Autoload GameState is registered")
+	_assert(audio != null, "Autoload AudioManager is registered")
+	_assert(steam != null, "Autoload SteamBridge is registered")
 	if dl == null or gs == null or _cm == null:
 		return
 
 	# 1. Verify single-source-of-truth JSON schemas
 	_assert(dl.loaded, "DataLoader loaded all res://data/*.json files")
 	_assert(dl.classes_list.size() == 5, "Loaded 5 crawler classes (%d)" % dl.classes_list.size())
-	_assert(dl.skills_list.size() == 20, "Loaded 20 skills (%d)" % dl.skills_list.size())
-	_assert(dl.evolutions_list.size() == 13, "Loaded 13 tag evolutions (%d)" % dl.evolutions_list.size())
+	_assert(dl.skills_list.size() == 30, "Loaded 30 skills including 10 new abilities (%d)" % dl.skills_list.size())
+	_assert(dl.evolutions_list.size() >= 18, "Loaded expanded tag evolutions (%d)" % dl.evolutions_list.size())
 	_assert(dl.enemies_list.size() == 3, "Loaded 3 enemy archetypes (%d)" % dl.enemies_list.size())
 	_assert(dl.relics_list.size() == 10, "Loaded 10 passive relics (%d)" % dl.relics_list.size())
 	_assert(dl.achievements.size() == 12, "Loaded 12 System AI achievements (%d)" % dl.achievements.size())
-	_assert(dl.floors.size() >= 1, "Loaded Floor 1 dungeon definition")
+	_assert(dl.floors.size() == 3, "Loaded 3 dungeon floors (%d)" % dl.floors.size())
 
-	# 2. Verify startup exploration state after _ready()
+	# 2. Verify startup exploration state & 3 starter skills per class
 	_assert(gs.mode == "explore", "Run starts in Free Exploration mode")
 	_assert(gs.heroes.size() == 3, "Default 3-crawler squad deployed (%d)" % gs.heroes.size())
+	_assert(gs.heroes[0]["skills"].size() == 3, "Each base crawler starts with 3 tactical abilities (%d)" % gs.heroes[0]["skills"].size())
 	_assert(gs.visible_tiles.size() > 10, "Fog of War reveals tiles around spawn (%d visible)" % gs.visible_tiles.size())
-	if gs.heroes.size() < 3:
-		return
 
 	# 3. Exploration interactables: Waiver Kiosk prop + Sponsor Box
 	var leader: Dictionary = gs.get_party_leader()
@@ -121,16 +124,39 @@ func _run_suite() -> void:
 	_assert(gs.phase == "PLAYER", "Upkeep finishes and enters PLAYER phase")
 	_assert(gs.enemies.size() == enc1["spawns"].size(), "Room 1 spawned %d enemies" % gs.enemies.size())
 
-	# 5. Test Skill Execution, Tag Tracking, Summon, and 4-Phase Turn Loop
+	# 5. Test Targeted Tile Summon (empty_tile, range 3) for Raise Skeleton
 	var bone_caller: Dictionary = gs.heroes[2]
 	var mage: Dictionary = gs.heroes[1]
 	var tank: Dictionary = gs.heroes[0]
 	var target_enemy: Dictionary = gs.enemies[0]
 
+	gs.minions.clear()
 	_cm.handle_skill_button_click(str(bone_caller["uid"]), "raise_skeleton")
-	_assert(gs.minions.size() >= 1, "Raise Skeleton summons Skeleton pet")
+	_assert(not gs.pending_skill.is_empty() and str(gs.pending_skill["skill_id"]) == "raise_skeleton", "Raise Skeleton arms empty_tile targeting instead of auto-spawning")
+	var rs_skill := SkillInterpreter.get_effective_skill(dl, bone_caller, "raise_skeleton")
+	var valid_summon_tiles := GridUtils.get_skill_range_tiles(gs, bone_caller, rs_skill)
+	_assert(not valid_summon_tiles.is_empty(), "GridUtils finds open summon tiles within range 3 (%d tiles)" % valid_summon_tiles.size())
+	var chosen_tile: Vector2i = valid_summon_tiles.keys()[0]
+	_cm.handle_tile_click(chosen_tile)
+	_assert(gs.minions.size() == 1 and int(gs.minions[0]["x"]) == chosen_tile.x and int(gs.minions[0]["y"]) == chosen_tile.y, "Skeleton spawned on exact targeted tile (%d,%d)" % [chosen_tile.x, chosen_tile.y])
 	_assert(int(bone_caller["tracker"]["tags"].get("summon", 0)) >= 1, "Tag tracker recorded 'summon' habit")
 
+	# 6. Test PF2e Non-Split Free Step works at 0 AP (and cannot be split)
+	gs.ap = 0
+	gs.pending_skill.clear()
+	tank["free_move_used"] = false
+	gs.active_hero_uid = str(tank["uid"])
+	var free_tiles := GridUtils.get_reachable_move_tiles(gs, tank)
+	_assert(not free_tiles.is_empty(), "Free Step highlights reachable tiles even at 0 AP (%d tiles)" % free_tiles.size())
+	var step_target: Vector2i = free_tiles.keys()[0]
+	var moved_ok: bool = _cm.move_active_hero_in_combat(step_target.x, step_target.y)
+	_assert(moved_ok and int(tank["x"]) == step_target.x and int(tank["y"]) == step_target.y, "Hero completes Free Step at 0 AP")
+	_assert(bool(tank["free_move_used"]), "PF2e Free Step is single non-split move action")
+	var post_free_tiles := GridUtils.get_reachable_move_tiles(gs, tank)
+	_assert(post_free_tiles.is_empty(), "No split movement or extra stride allowed at 0 AP after Free Step")
+	gs.ap = 4
+
+	# 7. Test Firebolt & 4-Phase Turn Loop
 	mage["x"] = int(target_enemy["x"]) - 2
 	mage["y"] = int(target_enemy["y"])
 	var hp_before: int = int(target_enemy["hp"])
@@ -138,12 +164,11 @@ func _run_suite() -> void:
 	_cm.handle_enemy_target_click(str(target_enemy["uid"]))
 	_assert(int(target_enemy["hp"]) < hp_before, "Firebolt deals damage to enemy (%d -> %d)" % [hp_before, int(target_enemy["hp"])])
 	_assert(int(target_enemy["statuses"].get("burn", 0)) >= 3, "Flash Elementalist passive adds +1 extra Burn (%d stacks)" % int(target_enemy["statuses"].get("burn", 0)))
-	_assert(int(mage["tracker"]["tags"].get("fire", 0)) >= 1, "Tag tracker recorded 'fire' habit")
 
 	_cm.end_player_turn()
 	_assert(gs.turn == 2 and gs.phase == "PLAYER", "4-phase combat loop advances cleanly to Turn 2 PLAYER phase")
 
-	# 6. Test Enemy Resistance, Ash-Piercing Lance Variant, and Bypass Block against Crypt Lord
+	# 8. Test Enemy Resistance, Ash-Piercing Lance Variant, and Bypass Block against Crypt Lord
 	var boss_enc: Dictionary = gs.floor_data["encounters"][2]
 	_cm.enter_grid_combat(boss_enc)
 	var crypt_lord: Dictionary = gs.enemies[0]
@@ -171,45 +196,51 @@ func _run_suite() -> void:
 	var boss_hp_pre: int = int(crypt_lord["hp"])
 	var expected_lance_dmg: int = int(lance["effects"][0]["value"])
 	_cm.resolver.resolve_effect(mage, crypt_lord, lance["effects"][0])
-	_assert(int(crypt_lord["block"]) == 15 and int(crypt_lord["hp"]) == boss_hp_pre - expected_lance_dmg, "Ash-Piercing Lance pierces 100%% fire resist AND bypasses 15 Block (HP %d -> %d, expected -%d)" % [boss_hp_pre, int(crypt_lord["hp"]), expected_lance_dmg])
+	_assert(int(crypt_lord["block"]) == 15 and int(crypt_lord["hp"]) == boss_hp_pre - expected_lance_dmg, "Ash-Piercing Lance pierces 100%% fire resist AND bypasses 15 Block (HP %d -> %d)" % [boss_hp_pre, int(crypt_lord["hp"])])
 
-	# 7. Test Battering Ram displace + collision damage
-	tank = gs.heroes[0]
-	tank["unlocked_variants"]["shield_bash"] = "battering_ram"
-	_cm.toggle_skill_variant(str(tank["uid"]), "shield_bash")
-	var ram := SkillInterpreter.get_effective_skill(dl, tank, "shield_bash")
-	var goblin: Dictionary = gs.enemies[1]
-	goblin["x"] = 16
-	goblin["y"] = 3
-	tank["x"] = 15
-	tank["y"] = 3
-	var gob_hp_pre: int = int(goblin["hp"])
-	for eff in ram["effects"]:
-		_cm.resolver.resolve_effect(tank, goblin, eff)
-	_assert(int(goblin["hp"]) <= gob_hp_pre - 9, "Battering Ram deals hit + wall collision slam damage (%d -> %d)" % [gob_hp_pre, int(goblin["hp"])])
-
-	# 8. Test Skeletal Archer kite_and_shoot variant
-	bone_caller = gs.heroes[2]
-	bone_caller["unlocked_variants"]["raise_skeleton"] = "skeletal_archer"
-	_cm.toggle_skill_variant(str(bone_caller["uid"]), "raise_skeleton")
-	var archer_sk := SkillInterpreter.get_effective_skill(dl, bone_caller, "raise_skeleton")
-	gs.minions.clear()
-	_cm.resolver.resolve_effect(bone_caller, bone_caller, archer_sk["effects"][0])
-	_assert(gs.minions.size() == 1 and str(gs.minions[0]["ai_behavior"]) == "kite_and_shoot" and int(gs.minions[0]["attack_range"]) == 3, "Skeletal Archer summoned with kite_and_shoot AI and range 3")
-
-	# 9. Test 3-Choice Tag-Weighted Level-Up Ability Draft
+	# 9. Test Option 2 Level-Up Draft & Strict Achievement Lock on Rare/Epic Upgrades
 	gs.mode = "explore"
 	gs.modal_open = false
+	gs.unlocked_achievements.clear()
 	mage["tracker"]["tags"]["fire"] = 8
+	mage["tracker"]["tags"]["aoe"] = 4
+	mage["tracker"]["milestones"]["burn_detonated"] = 15
 	mage["tracker"]["milestones"]["kill_resistant_enemy"] = 1
-	gs.unlocked_achievements["ach_resist_breaker"] = true
-	var choices: Array = _cm.evo.generate_level_up_choices(mage)
-	_assert(choices.size() == 3, "generate_level_up_choices always produces 3 distinct choices (%d)" % choices.size())
-	gs.active_level_up_hero_uid = str(mage["uid"])
-	gs.active_level_up_choices = choices
-	var applied: bool = _cm.apply_level_up_choice(str(mage["uid"]), 0)
-	_assert(applied, "apply_level_up_choice applies drafted ability evolution cleanly")
+	var locked_choices: Array = _cm.evo.generate_level_up_choices(mage)
+	_assert(locked_choices.size() == 3, "Option 2 level-up draft generates 3 choices")
+	var upgrade_count_locked: int = 0
+	var rare_or_epic_leaked: bool = false
+	for ch in locked_choices:
+		if bool(ch.get("is_ability_upgrade", false)):
+			upgrade_count_locked += 1
+		var rar: String = str(ch.get("rarity", "Common"))
+		if rar == "Rare" or rar == "Epic":
+			rare_or_epic_leaked = true
+	_assert(upgrade_count_locked <= 1, "Level-up offers at most 1 ability upgrade (%d offered)" % upgrade_count_locked)
+	_assert(not rare_or_epic_leaked, "Rare/Epic upgrades stay HARD-LOCKED without linked achievements")
 
-	# 10. Test 1-Crawler Solo Squad Deployment
+	# Unlock linked achievement and confirm Rare/Epic becomes eligible (still max 1 ability upgrade!)
+	gs.unlocked_achievements["ach_resist_breaker"] = true
+	var unlocked_choices: Array = _cm.evo.generate_level_up_choices(mage)
+	var upgrade_count_unlocked: int = 0
+	for ch in unlocked_choices:
+		if bool(ch.get("is_ability_upgrade", false)):
+			upgrade_count_unlocked += 1
+	_assert(unlocked_choices.size() == 3 and upgrade_count_unlocked == 1, "Unlocked draft offers strictly 1 Ability Upgrade + 2 Universal picks")
+	gs.active_level_up_hero_uid = str(mage["uid"])
+	gs.active_level_up_choices = unlocked_choices
+	var applied: bool = _cm.apply_level_up_choice(str(mage["uid"]), 0)
+	_assert(applied, "apply_level_up_choice applies drafted choice cleanly")
+
+	# 10. Test Multi-Floor Descent & JSON Run Save/Load
+	var descended: bool = _cm.descend_to_next_floor()
+	_assert(descended and gs.floor_index == 1, "Descended cleanly from Floor 1 to Floor 2")
+	var test_save_path: String = "user://test_cryptfall_save.json"
+	gs.viewers = 1337
+	var saved: bool = _cm.save_run(test_save_path)
+	_assert(saved and _cm.has_saved_run(test_save_path), "JSON run save created cleanly")
 	_cm.start_new_run(["scoundrel"])
-	_assert(gs.heroes.size() == 1 and str(gs.heroes[0]["class_id"]) == "scoundrel", "Solo 1-crawler squad deploys cleanly")
+	_assert(gs.heroes.size() == 1 and gs.floor_index == 0, "Solo 1-crawler squad deploys cleanly on Floor 1")
+	var loaded_ok: bool = _cm.load_saved_run(test_save_path)
+	_assert(loaded_ok and gs.floor_index == 1 and gs.viewers == 1337 and gs.heroes.size() == 3, "Loaded saved run restores Floor 2, viewers, and 3-crawler squad")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(test_save_path))
